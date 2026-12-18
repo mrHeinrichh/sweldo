@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Wallet } from 'lucide-react'
-import { navigate } from '../../app/router'
+import { ACTIVITY_PATH, navigate, useLocation } from '../../app/router'
 import { useWallet } from '../../state/wallet'
 import { Button } from '../../ui/Button'
 import { Dial } from '../../ui/Dial'
@@ -32,6 +32,7 @@ function savedRole(): Role | null {
  */
 export function FirstUse({ children, enabled = true }: { children: ReactNode; enabled?: boolean }) {
   const wallet = useWallet()
+  const here = useLocation()
   const [role, setRole] = useState<Role | null>(savedRole)
   const [picked, setPicked] = useState(0)
   const [askWallet, setAskWallet] = useState(false)
@@ -56,7 +57,8 @@ export function FirstUse({ children, enabled = true }: { children: ReactNode; en
   // Answered once a wallet connects, so disconnecting later doesn't ask again.
   if (askWallet && wallet.session) setAskWallet(false)
 
-  const asking = !enabled ? null : role === null ? 'role' : askWallet && !wallet.session ? 'wallet' : null
+  // The activity log asks a question of its own, and can be opened from the wallet picker here.
+  const asking = !enabled || here === ACTIVITY_PATH ? null : role === null ? 'role' : askWallet && !wallet.session ? 'wallet' : null
   return (
     <>
       <div inert={asking !== null} aria-hidden={asking !== null || undefined}>{children}</div>

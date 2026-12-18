@@ -8,6 +8,7 @@ import { Button } from '../../ui/Button'
 import { ExternalLink } from '../../ui/ExternalLink'
 import { Sheet } from '../../ui/Sheet'
 import { ActivityProgress } from '../../ui/ActivityProgress'
+import { ConnectActivityNote } from '../activity/ActivityLinks'
 import './wallet.css'
 
 /** The wallet picker. Closes itself once a wallet connects. */
@@ -64,6 +65,7 @@ function WalletChoices() {
         <ExternalLink href={freighterStoreUrl()} label={`Get Varial on ${freighterStoreName()}`} className="connect-get-link" />
         <ExternalLink href="https://xbull.app" label="Get xBull" className="connect-get-link" />
       </p>
+      <ConnectActivityNote />
     </div>
   )
 }

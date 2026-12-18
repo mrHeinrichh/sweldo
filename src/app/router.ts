@@ -3,6 +3,7 @@ import { House, UsersRound, Wallet, type LucideIcon } from 'lucide-react'
 import { PAYROLL_PATH } from '../features/payroll/steps'
 
 // Hash routes, the same URLs as the Flutter web build: /#/, /#/employer, /#/pay, /#/story.
+// /#/activity is web only.
 
 export type AppRoute = { path: string; label: string; icon: LucideIcon }
 
@@ -13,7 +14,8 @@ export const ROUTES: AppRoute[] = [
 ]
 
 export const STORY_PATH = '/story'
-const KNOWN = new Set([...ROUTES.map((route) => route.path), STORY_PATH])
+export const ACTIVITY_PATH = '/activity'
+const KNOWN = new Set([...ROUTES.map((route) => route.path), STORY_PATH, ACTIVITY_PATH])
 
 /** The payroll questions: full screen on phones, one address per question. */
 export const isPayrollFlow = (path: string) => path === PAYROLL_PATH || path.startsWith(`${PAYROLL_PATH}/`)

@@ -1,0 +1,70 @@
+/* The activity log: one question and the slip it records on. */
+.log-view { flex: 1; min-height: 0; display: flex; }
+.log-view > .question { min-width: 0; }
+/* The app's own bar stays above this question, so it gets a page's usual space under it. */
+@media (min-height: 640px) { .log-view .question-head { padding-top: 14px; } }
+@media (min-height: 701px) { .log-view .question-head { padding-top: 24px; } }
+
+.log-head { display: none; align-items: center; justify-content: space-between; gap: var(--s-md); min-height: 72px; padding: 0 var(--s-lg); border-bottom: 1px solid var(--rule); background: #fff; }
+.sw-paper-rows > .log-lines { margin: 0; padding: 0; list-style: none; background: none; }
+.log-lines > li { background: #fff; }
+.log-lines > li:nth-child(odd) { background: var(--greenbar); }
+.log-line-row {
+  display: flex; align-items: center; gap: var(--s-md); width: 100%; min-height: 60px; padding: 8px var(--s-lg);
+  border: 0; background: transparent; color: var(--ink); text-align: left; transition: background-color 160ms ease-out;
+}
+@media (hover: hover) { button.log-line-row:hover { background: rgba(91, 60, 196, .06); } }
+button.log-line-row:focus-visible { outline: 2px solid var(--stamp); outline-offset: -2px; }
+.log-line-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.log-line-row > svg { flex: none; color: var(--ink-faint); transition: transform 240ms var(--ease-move); }
+.log-line-row > svg.open { transform: rotate(180deg); }
+
+/* Ringed violet, as the questions mark where you are. Green stays for money that's ready. */
+.log-slip .sw-punch.is-ready { background: #fff; border-color: var(--stamp); }
+
+/* A record prints itself left to right, in jumps, the way a line printer lays type down. */
+.log-line.is-new .log-line-row > * { animation: log-print 320ms steps(9) both; }
+@keyframes log-print { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+.log-details { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-sm); padding: 0 var(--s-lg) var(--s-md); }
+.log-sample { padding-top: 6px; }
+.log-fields { align-self: stretch; margin: 0; }
+.log-fields > div { display: flex; align-items: center; justify-content: space-between; gap: var(--s-md); min-height: 40px; border-top: 1px solid var(--rule); }
+.log-fields dt { flex: none; font: 500 14px/1.3 var(--font); color: var(--ink-muted); }
+.log-fields dd { margin: 0; min-width: 0; font: 600 14px/1.3 var(--font); color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
+/* Room on the paper for what comes next, in the bands the lines above leave off at. */
+.log-lines > .log-blank { display: none; flex: 1 1 0; background: repeating-linear-gradient(#fff 0 60px, var(--greenbar) 60px 120px); }
+.log-lines > .log-blank:nth-child(odd) { background: repeating-linear-gradient(var(--greenbar) 0 60px, #fff 60px 120px); }
+
+/* From `lg` the slip feeds out of the bottom edge, beside the question. */
+@media (min-width: 1024px) {
+  .log-view > .question {
+    display: grid; grid-template: auto auto 1fr / minmax(0, 1fr) 420px; column-gap: 32px;
+    padding-right: max(32px, calc((100vw - 1120px) / 2 + 32px));
+  }
+  .log-view .question-head { grid-area: 1 / 1; }
+  .log-view .question-notice { grid-area: 2 / 1; }
+  .log-view .question-foot { grid-area: 3 / 1; align-self: start; padding-top: 24px; }
+  .log-view > .question.is-plain .question-body { grid-area: 1 / 2 / -1; align-self: end; padding: 32px 0 0; }
+  .log-slip { border-bottom: 0; border-radius: var(--r-card) var(--r-card) 0 0; box-shadow: 0 -10px 40px -12px rgba(20, 33, 58, .14); }
+  .log-head { display: flex; }
+  /* One height whatever is open, so a line never moves away from the pointer that opened it. */
+  .log-lines { display: flex; flex-direction: column; height: min(60vh, 480px); overflow-y: auto; }
+  .log-lines > .log-line { flex: none; }
+  .log-lines > .log-blank { display: block; }
+}
+
+/* Below `lg` the slip scrolls under the words by the button, so it fades out before they start. */
+@media (max-width: 1023px) {
+  .log-view .question-foot { margin-top: -14px; padding-top: 22px; }
+}
+/* Short phones: every line stays clear of the button. */
+@media (max-width: 1023px) and (max-height: 700px) {
+  .log-view > .question.is-plain .question-body { padding-top: 12px; padding-bottom: 12px; }
+  .log-line-row { min-height: 50px; padding-top: 4px; padding-bottom: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .log-line.is-new .log-line-row > * { animation: none; }
+  .log-line-row > svg { transition: none; }
+}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Compass, TriangleAlert } from 'lucide-react'
+import { ActivityLogLink } from '../features/activity/ActivityLinks'
 import { useTour } from '../features/tour/tour'
 import { ConnectWalletSheet } from '../features/wallet/ConnectWalletSheet'
 import { WalletButton } from '../features/wallet/WalletButton'
@@ -12,7 +13,7 @@ import { ContentWidth } from '../ui/Layout'
 import { SweldoLogo } from '../ui/Logo'
 import { PingDot } from '../ui/Motion'
 import { Collapse } from '../ui/Notice'
-import { isPayrollFlow, navigate, routeFor, ROUTES, useLocation } from './router'
+import { ACTIVITY_PATH, isPayrollFlow, navigate, routeFor, ROUTES, useLocation } from './router'
 import './shell.css'
 
 /** Frame shared by every destination: top bar, network warning, navigation. */
@@ -20,7 +21,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const path = useLocation()
   const wide = useWide()
   const sm = useUp('sm')
-  const current = routeFor(path)
+  // The activity log belongs to none of the three destinations.
+  const current = path === ACTIVITY_PATH ? null : routeFor(path)
   const scroller = useRef<HTMLElement>(null)
   const asking = isPayrollFlow(path)
 
@@ -62,7 +64,7 @@ export function Shell({ children }: { children: ReactNode }) {
         {/* The payroll questions are one page: its wheel keeps turning between them. */}
         <div className="page-transition" key={asking ? 'payroll' : path}>{children}</div>
       </main>
-      {!wide && !asking && <BottomNav currentPath={current.path} />}
+      {!wide && !asking && <BottomNav currentPath={current?.path} />}
       <ConnectWalletSheet />
     </div>
   )
@@ -105,7 +107,7 @@ function WrongNetworkBanner() {
   )
 }
 
-function BottomNav({ currentPath }: { currentPath: string }) {
+function BottomNav({ currentPath }: { currentPath?: string }) {
   return (
     <nav className="bottom-nav" aria-label="Main">
       {ROUTES.map((route) => {
@@ -152,6 +154,7 @@ function Footer() {
         {hasRegistry && (
           <ExternalLink href={explorer.contract(config.registryContractId)} label={`Payroll registry ${shortKey(config.registryContractId, 4)}`} className="footer-link" />
         )}
+        <ActivityLogLink />
       </ContentWidth>
     </footer>
   )
