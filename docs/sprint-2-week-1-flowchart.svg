@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="640" viewBox="0 0 1120 640" role="img" aria-labelledby="title desc">
+  <title id="title">Sweldo Sprint 2, Week 1: opt-in activity log</title>
+  <desc id="desc">Nothing is recorded until the person turns the activity log on. A wallet connection is then recorded at once. Payrolls and claims wait until Horizon shows a successful, matching transaction. Failed or different transactions are dropped and duplicates add nothing.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#555"/></marker>
+    <style>text{font-family:Arial,sans-serif;fill:#161616;font-size:17px}.heading{font-size:30px;font-weight:700}.sub{font-size:15px;fill:#555}.label{font-weight:700}.box{fill:#fff;stroke:#b6bec4;stroke-width:1.5}.read{fill:#eef8f2;stroke:#639e7c;stroke-width:1.5}.stop{fill:#f6f6f6;stroke:#b6bec4;stroke-width:1.5;stroke-dasharray:5 4}.arrow{fill:none;stroke:#555;stroke-width:2;marker-end:url(#arrow)}</style>
+  </defs>
+  <rect width="1120" height="640" fill="#fff"/>
+  <text x="40" y="50" class="heading">Sweldo / Sprint 2, Week 1</text>
+  <text x="40" y="80" class="sub">Opt-in activity log. Kept in this browser, checked against public Stellar Testnet.</text>
+
+  <rect class="box" x="40" y="120" width="300" height="100" rx="6"/>
+  <text x="60" y="152" class="label">Open Sweldo</text>
+  <text x="60" y="180">The activity log is off</text>
+  <text x="60" y="204" class="sub">No record, session ID or extra request</text>
+  <path class="arrow" d="M340 170H405"/>
+  <rect class="box" x="410" y="120" width="300" height="100" rx="6"/>
+  <text x="430" y="152" class="label">Turn on the activity log</text>
+  <text x="430" y="180">One question, one button</text>
+  <text x="430" y="204" class="sub">Earlier activity is not added</text>
+  <path class="arrow" d="M710 170H775"/>
+  <rect class="box" x="780" y="120" width="300" height="100" rx="6"/>
+  <text x="800" y="152" class="label">Use Sweldo as usual</text>
+  <text x="800" y="180">Connect, lock or claim</text>
+  <text x="800" y="204" class="sub">The wallet still signs everything</text>
+
+  <path class="arrow" d="M840 220V285"/>
+  <text x="828" y="258" class="sub" text-anchor="end">Connection approved</text>
+  <path class="arrow" d="M1000 220V440H985"/>
+  <text x="1010" y="300" class="sub">Payroll</text>
+  <text x="1010" y="320" class="sub">or claim</text>
+  <rect class="read" x="680" y="290" width="300" height="70" rx="6"/>
+  <text x="700" y="320" class="label">Recorded once</text>
+  <text x="700" y="345" class="sub">Same ID or hash adds nothing</text>
+
+  <rect class="box" x="680" y="400" width="300" height="80" rx="6"/>
+  <text x="700" y="432" class="label">Waiting for Stellar</text>
+  <text x="700" y="460" class="sub">Shown, but not counted yet</text>
+  <path class="arrow" d="M680 440H615"/>
+  <rect class="read" x="310" y="390" width="300" height="100" rx="6"/>
+  <text x="330" y="421" class="label">Ask Horizon</text>
+  <text x="330" y="449">Successful? Right action?</text>
+  <text x="330" y="474" class="sub">A cancellation is not a worker's claim</text>
+  <path class="arrow" d="M460 390V325H675"/>
+  <text x="480" y="315" class="sub">Yes, ledger time</text>
+  <path class="arrow" d="M310 440H245"/>
+  <text x="255" y="428" class="sub">No</text>
+  <rect class="stop" x="40" y="400" width="200" height="80" rx="6"/>
+  <text x="60" y="432" class="label">Dropped</text>
+  <text x="60" y="460" class="sub">Failed or different</text>
+  <path class="arrow" d="M460 490V525H830V485"/>
+  <text x="480" y="549" class="sub">Not listed yet, or Horizon is down: keep waiting and ask again</text>
+
+  <path d="M40 580H1080" stroke="#d5dadd"/>
+  <text x="40" y="612" class="sub">Turning it off stops capture at once, including anything waiting. CSV export, summary and clearing are Week 2.</text>
+</svg>

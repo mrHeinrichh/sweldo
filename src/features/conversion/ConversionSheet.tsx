@@ -3,10 +3,12 @@ import { ArrowRightLeft, ChevronDown, CircleCheck, Link, RefreshCw, X } from 'lu
 import { claimAndConvert, SubmissionUncertain } from '../../lib/claim-convert-wallet'
 import { QUOTE_LIFETIME_MS, quoteClaimConversion, type ConversionPair, type ConversionQuote, type ConversionReceipt } from '../../lib/claim-convert'
 import { server } from '../../lib/stellar'
+import { activityLog } from '../../state/activity'
 import { formatAmount } from '../../state/amount'
 import { explorer } from '../../state/config'
 import { conversionError } from '../../state/errors'
 import type { Payout } from '../../state/payouts'
+import { useWallet } from '../../state/wallet'
 import { Button } from '../../ui/Button'
 import { ExternalLink } from '../../ui/ExternalLink'
 import { useNow } from '../../ui/hooks'
@@ -44,6 +46,7 @@ function ConversionContent({ address, payout, pair, onClose, onReceipt }: {
   const [phase, setPhase] = useState<TransactionPhase>('preparing')
   const request = useRef(0)
   const now = useNow()
+  const { session } = useWallet()
   const locked = state.uncertainHash !== null
 
   const requestQuote = useCallback(async () => {
@@ -64,11 +67,15 @@ function ConversionContent({ address, payout, pair, onClose, onReceipt }: {
     if (!quote || state.signing || Date.now() >= quote.expiresAt) return
     setState({ quote, loading: false, signing: true, error: null, uncertainHash: null })
     setPhase('preparing')
+    const report = (hash: string) => { if (session) void activityLog.transactionSubmitted('worker_claim_confirmed', hash, session.kind) }
     try {
       const receipt = await claimAndConvert(server, quote, setPhase)
+      report(receipt.hash)
       onReceipt(receipt)
     } catch (error) {
       if (error instanceof SubmissionUncertain) {
+        // It may still have landed. The ledger decides whether it counts.
+        report(error.transactionHash)
         setState({ quote: null, loading: false, signing: false, error: error.message, uncertainHash: error.transactionHash })
       } else {
         setState({ quote: null, loading: false, signing: false, error: conversionError(error), uncertainHash: null })

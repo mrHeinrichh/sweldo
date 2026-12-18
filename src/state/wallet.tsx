@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import * as wallets from '../lib/wallets'
 import type { WalletKind } from '../lib/wallets'
 import { getXlmBalance } from '../lib/stellar'
+import { activityLog } from './activity'
 import { formatAmount } from './amount'
 import { friendlyError, isNotFound } from './errors'
 import { useToast } from './toast'
@@ -91,6 +92,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       setConnectingKind(null)
       setPairingUri(null)
       setSheetOpen(false)
+      if (connected.onTestnet) activityLog.walletConnected(kind)
       let balance: string | null = null
       let text: string
       try {

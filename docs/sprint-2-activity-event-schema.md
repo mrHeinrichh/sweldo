@@ -1,0 +1,111 @@
+# Sprint 2, Deliverable 1: activity event schema
+
+Version 1, December 2026. Code: [`src/lib/activity/`](../src/lib/activity/). Checks: `npm run sprint2:test`.
+
+The activity log is an opt-in record of what someone did in Sweldo on Stellar Testnet. It is kept in that person's browser. There is no analytics backend.
+
+## Consent
+
+Recording is off until the person presses **Turn on the activity log**. While it is off, Sweldo saves no record, creates no session ID and makes no extra Horizon request. Nothing that happened earlier is added later. Turning it off stops recording at once, including for a transaction that is still being checked.
+
+## The three events
+
+| `type` | Shown as | Recorded when | Confirmed by |
+| --- | --- | --- | --- |
+| `wallet_connected` | Wallet connected | The person approves a wallet connection on Testnet | The wallet |
+| `schedule_funding_confirmed` | Payroll locked | The transaction that locks a payroll is confirmed | Horizon |
+| `worker_claim_confirmed` | Pay claimed | A worker's claim is confirmed, with or without PHPT conversion | Horizon |
+
+A wallet restored from an earlier visit is not a new connection. Cancellations are not recorded: they are neither funding nor a worker's claim.
+
+## Fields
+
+| Field | Value |
+| --- | --- |
+| `schemaVersion` | `1` |
+| `eventId` | Random UUID for this record |
+| `type` | One of the three types above |
+| `time` | UTC, ISO 8601. Funding and claims use the time their ledger closed |
+| `sessionId` | Random UUID for one browser session |
+| `wallet` | `varial-extension`, `varial-app` or `xbull` |
+| `network` | `testnet` |
+| `transactionHash` | 64 lowercase hex characters. Funding and claims only |
+
+A record with any other field is rejected, so a name, email, wallet address, password or recovery phrase cannot enter the log.
+
+Sample records. The IDs, times and hashes are made up; they are not receipts.
+
+```json
+[
+  {
+    "schemaVersion": 1,
+    "eventId": "a7d3f0c1-5b82-4e69-8c14-9f6e2d0b7a53",
+    "type": "wallet_connected",
+    "time": "2026-12-17T04:28:41.120Z",
+    "sessionId": "c2f1b6d8-03a9-4e57-8b1c-6d9e4a7f2035",
+    "wallet": "varial-extension",
+    "network": "testnet"
+  },
+  {
+    "schemaVersion": 1,
+    "eventId": "5e0c7a52-8d41-4f6b-9a3e-2b7d10c4f8a6",
+    "type": "schedule_funding_confirmed",
+    "time": "2026-12-17T04:30:05.000Z",
+    "sessionId": "c2f1b6d8-03a9-4e57-8b1c-6d9e4a7f2035",
+    "wallet": "varial-extension",
+    "network": "testnet",
+    "transactionHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  },
+  {
+    "schemaVersion": 1,
+    "eventId": "e91b4d27-7f06-4c3a-a58d-1c2e8b5f9047",
+    "type": "worker_claim_confirmed",
+    "time": "2026-12-17T04:33:20.000Z",
+    "sessionId": "40d8e6b3-92c7-4a1f-b6e5-8f7a3c0d1b29",
+    "wallet": "xbull",
+    "network": "testnet",
+    "transactionHash": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+  }
+]
+```
+
+## Ledger confirmation
+
+After the wallet signs and Horizon accepts a transaction, it is held as **pending**. It becomes an event only if Horizon then shows all of the following:
+
+1. The transaction exists and `successful` is `true`. Horizon also lists the operations of failed transactions, so finding the operation is not enough.
+2. For funding, it contains a payroll payout: a claimable balance the worker can claim from payday and the employer can cancel before it.
+3. For a claim, the claimed balance came from such a payroll, and the claimant is its worker. An employer cancelling a payout uses the same ledger operation, so the claimant is compared with the payroll that created the balance.
+
+| Horizon's answer | Result |
+| --- | --- |
+| Confirmed and matching | One event |
+| Failed, or a different action | Dropped |
+| Not listed yet | Stays pending. Checked twice more within seconds, then whenever the log is opened or Sweldo is loaded |
+| Not listed an hour later | Dropped. Sweldo's transactions are only valid for 3 minutes |
+| Horizon unreachable | Stays pending until Horizon answers |
+
+Pending transactions are never counted as events.
+
+## Duplicates
+
+An event is added once per `eventId` and once per `transactionHash`. A reload, a second tab, a retry or the same hash reported as a different type adds nothing.
+
+## Where it is kept
+
+| Browser storage | Key | Holds |
+| --- | --- | --- |
+| Local | `sweldo-activity-consent-v1` | When recording was turned on. Removed when it is turned off |
+| Local | `sweldo-activity-log-v1` | Events and pending transactions |
+| Session | `sweldo-activity-session-v1` | The session ID. Gone when the tab closes or recording is turned off |
+
+## Limits
+
+- The log is not the payroll source of truth. Payroll state is still rebuilt from Horizon, and anyone can check a hash there.
+- People can edit their own browser storage. The Week 2 export therefore has to check each hash against Horizon again.
+- A session is a browser tab, not a person, and a wallet is not a verified person.
+- A transaction hash is public and leads to the wallets and amounts in it. The app says so before anyone turns the log on.
+- xBull cannot report its network. Sweldo asks it for Testnet and checks the signature against Testnet.
+- If Horizon times out while a funding transaction is being submitted, Sweldo has no hash and records nothing, even if it lands later. The log can undercount but not overcount.
+
+CSV export, the activity summary and the control that clears saved records are Week 2 work.

@@ -45,6 +45,9 @@
 .connect-option:not(:disabled):hover .connect-option-chevron { color: var(--stamp); transform: translateX(6px); }
 .connect-get { margin-top: var(--s-sm) !important; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .connect-get-link { font-size: 14px; }
+.connect-activity { margin-top: var(--s-md) !important; padding-top: var(--s-md); border-top: 1px solid var(--rule); }
+.connect-activity .sw-link { min-height: 32px; border: 0; background: none; cursor: pointer; }
+.connect-activity .sw-link:focus-visible { outline: 2px solid var(--stamp); outline-offset: 2px; }
 .wallet-recommended { display: inline-block; margin-left: 8px; padding: 3px 6px; border-radius: 4px; background: var(--stamp-wash); color: var(--stamp); font-size: 10px; vertical-align: middle; }
 .connect-qr {
   align-self: center; width: 240px; height: 240px; margin-top: var(--s-xl); padding: var(--s-md);

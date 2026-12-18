@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { claimBalance, getClaimableBalances, getClaimHistory, parseUnlockTime, type BalanceRecord } from '../lib/stellar'
 import type { ConversionReceipt } from '../lib/claim-convert'
 import type { NoticeData } from '../ui/Notice'
+import { activityLog } from './activity'
 import { formatAmount } from './amount'
 import { explorer } from './config'
 import { friendlyError } from './errors'
@@ -157,6 +158,7 @@ export function PayoutsProvider({ children }: { children: ReactNode }) {
     void load(target, true)
   }, [load])
 
+  const walletKind = session?.kind
   const claim = useCallback(async (payout: Payout) => {
     const target = addressRef.current
     if (!target || stateRef.current.claimingId) return
@@ -165,6 +167,7 @@ export function PayoutsProvider({ children }: { children: ReactNode }) {
       const response = await claimBalance(target, payout.balanceId, (transactionPhase) => {
         if (addressRef.current === target) setState((previous) => ({ ...previous, transactionPhase }))
       })
+      if (walletKind) void activityLog.transactionSubmitted('worker_claim_confirmed', response.hash, walletKind)
       const record: ClaimRecord = {
         id: payout.balanceId, balanceId: payout.balanceId, transactionHash: response.hash,
         claimedAt: new Date().toISOString(), amount: payout.amount, asset: payout.assetCode, source: 'local',
@@ -183,7 +186,7 @@ export function PayoutsProvider({ children }: { children: ReactNode }) {
       if (addressRef.current !== target) return
       setState((previous) => ({ ...previous, claimingId: null, notice: { tone: 'error', text: friendlyError(error) } }))
     }
-  }, [])
+  }, [walletKind])
 
   const conversionCompleted = useCallback((receipt: ConversionReceipt) => {
     const target = addressRef.current

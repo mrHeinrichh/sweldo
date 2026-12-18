@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Wallet } from 'lucide-react'
+import { ACTIVITY_PATH, navigate } from '../../app/router'
+import { useActivityLog } from '../../state/activity'
 import { explorer } from '../../state/config'
 import { useToast } from '../../state/toast'
 import { useWallet } from '../../state/wallet'
@@ -16,6 +18,7 @@ export function WalletButton() {
   const wallet = useWallet()
   const toast = useToast()
   const compact = !useWide()
+  const recording = useActivityLog().consentedAt !== null
   const [qrOpen, setQrOpen] = useState(false)
   const session = wallet.session
 
@@ -53,6 +56,7 @@ export function WalletButton() {
           { label: 'Copy address', onSelect: () => { void copy() }, atOnce: true },
           { label: 'Show my wallet code', onSelect: () => setQrOpen(true) },
           { label: 'See it on Stellar', href: explorer.account(session.address) },
+          { label: recording ? 'Activity log is on' : 'Activity log', onSelect: () => navigate(ACTIVITY_PATH) },
           { label: 'Disconnect', onSelect: wallet.disconnect },
         ]}
       >
