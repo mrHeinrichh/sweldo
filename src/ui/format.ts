@@ -7,6 +7,7 @@ export function shortKey(value: string, edge = 5) {
 
 const dateTimeFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 const clockFormat = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' })
+const dayFormat = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
 const shortDateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
 const timeFormat = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' })
 
@@ -14,6 +15,11 @@ const timeFormat = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '
 export function formatDateTime(value: Date) {
   return `${dateTimeFormat.format(value)} at ${clockFormat.format(value)}`
 }
+/** "Thu, Dec 24" */
+export const formatDay = (value: Date) => dayFormat.format(value)
+/** "Thu, Dec 24 at 9:00 AM" */
+export const formatDayTime = (value: Date) => `${dayFormat.format(value)} at ${clockFormat.format(value)}`
+export const formatClock = (value: Date) => clockFormat.format(value)
 export const formatShortDate = (value: Date) => shortDateFormat.format(value)
 export const formatTime = (value: Date) => timeFormat.format(value)
 

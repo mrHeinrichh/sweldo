@@ -46,11 +46,6 @@ export function prependSchedules(schedules: PayrollSchedule[], balanceIds: strin
   listeners.forEach((listener) => listener({ schedules, added: balanceIds, removed: [] }))
 }
 
-export function scheduleInitial(schedule: PayrollSchedule) {
-  const name = schedule.name.trim()
-  return name ? name[0].toUpperCase() : '?'
-}
-
 export function paydayAt(schedule: PayrollSchedule, index: number): Date | null {
   if (!schedule.firstUnlock || schedule.intervalSeconds == null) return null
   return new Date(new Date(schedule.firstUnlock).getTime() + index * schedule.intervalSeconds * 1000)

@@ -8,8 +8,6 @@
   cursor: pointer;
   transition: transform 200ms ease-out, box-shadow 200ms ease-out, background-color 200ms ease-out, border-color 200ms ease-out, color 200ms ease-out;
 }
-.sw-interactive:hover { transform: translateY(calc(var(--lift) * -1)); box-shadow: 0 10px 22px -6px var(--glow); }
-.sw-interactive:active { transform: scale(.97); box-shadow: none; }
 .sw-interactive:focus-visible,
 .sw-button:focus-visible,
 .sw-icon-button:focus-visible,
@@ -21,29 +19,24 @@
 .sw-button {
   --bg: var(--stamp); --bg-hover: var(--stamp-deep); --fg: #fff; --border: var(--stamp); --glow: rgba(91, 60, 196, .16);
   display: inline-flex; align-items: center; justify-content: center;
-  height: 44px; padding: 0 18px; min-width: 0;
-  border: 1px solid var(--border); border-radius: var(--r-field);
+  height: 44px; padding: 0 20px; min-width: 0;
+  border: 1px solid var(--border); border-radius: 999px;
   background: var(--bg); color: var(--fg);
   font: 600 14px/1.3 var(--font);
   cursor: pointer;
   transition: transform 200ms ease-out, box-shadow 200ms ease-out, background-color 200ms ease-out, border-color 200ms ease-out, opacity 200ms ease-out;
 }
-.sw-button.large { height: 52px; font-size: 16px; }
+.sw-button.large { height: 56px; padding: 0 28px; font-size: 17px; letter-spacing: -.01em; }
 .sw-button.expand { width: 100%; }
-.sw-button:not(:disabled):hover { background: var(--bg-hover); transform: translateY(-1.5px); box-shadow: 0 10px 22px -6px var(--glow); }
-.sw-button:not(:disabled):active { transform: scale(.97); box-shadow: none; }
 .sw-button:disabled { cursor: default; }
 .sw-button.is-disabled { opacity: .5; }
 .sw-button-row { display: inline-flex; align-items: center; gap: var(--s-sm); min-width: 0; animation: sw-fade-in 200ms ease-out; }
 .sw-button-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sw-button-icon { display: inline-flex; transition: transform 200ms cubic-bezier(.34, 1.56, .64, 1); }
 .sw-button-icon svg { width: 18px; height: 18px; }
-.sw-button:not(:disabled):hover .sw-button-icon { transform: scale(1.14); }
 .sw-button.tone-payday { --bg: var(--payday); --bg-hover: var(--payday-deep); --border: var(--payday); --glow: rgba(28, 116, 73, .16); }
 .sw-button.tone-secondary { --bg: #fff; --bg-hover: #fff; --fg: var(--ink); --border: var(--rule); --glow: rgba(20, 33, 58, .16); }
-.sw-button.tone-secondary:not(:disabled):hover { border-color: rgba(20, 33, 58, .35); }
 .sw-button.tone-quiet { --bg: transparent; --bg-hover: var(--stamp-wash); --fg: var(--stamp); --border: transparent; padding: 0 10px; }
-.sw-button.tone-quiet:not(:disabled):hover { transform: none; box-shadow: none; }
 .sw-button.tone-danger { --bg: #fff; --bg-hover: var(--danger-wash); --fg: var(--danger); --border: rgba(179, 38, 30, .35); --glow: rgba(179, 38, 30, .16); }
 
 .sw-icon-button {
@@ -57,6 +50,18 @@
 .sw-icon-button:not(:disabled):hover { background: var(--stamp-wash); border-color: var(--stamp); color: var(--stamp); transform: translateY(-1px); box-shadow: 0 10px 22px -6px rgba(20, 33, 58, .16); }
 .sw-icon-button:not(:disabled):hover .sw-icon-button-glyph { transform: rotate(43deg); }
 .sw-icon-button:not(:disabled):active { transform: scale(.97); }
+
+/* Hover belongs to pointers. On a phone it would stick to the last thing tapped. */
+@media (hover: hover) {
+  .sw-interactive:hover { transform: translateY(calc(var(--lift) * -1)); box-shadow: 0 10px 22px -6px var(--glow); }
+  .sw-button:not(:disabled):hover { background: var(--bg-hover); transform: translateY(-1.5px); box-shadow: 0 10px 22px -6px var(--glow); }
+  .sw-button:not(:disabled):hover .sw-button-icon { transform: scale(1.14); }
+  .sw-button.tone-secondary:not(:disabled):hover { border-color: rgba(20, 33, 58, .35); }
+  .sw-button.tone-quiet:not(:disabled):hover { transform: none; box-shadow: none; }
+}
+/* Pressing answers everywhere, and wins over hover. */
+.sw-interactive:active { transform: scale(.97); box-shadow: none; }
+.sw-button:not(:disabled):active { transform: scale(.97); box-shadow: none; }
 
 /* Notice */
 .sw-notice {
@@ -109,15 +114,10 @@
 @keyframes sw-pop { from { transform: scale(0); } }
 
 /* Layout */
-.sw-content { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+.sw-content { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 24px; }
 .sw-content.flush { padding: 0; }
 @media (min-width: 640px) { .sw-content { padding: 0 24px; } }
 @media (min-width: 1024px) { .sw-content { padding: 0 32px; } }
-.sw-panel { background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--r-panel); padding: var(--s-xl); min-width: 0; }
-.sw-section-heading { display: flex; align-items: flex-start; gap: var(--s-md); }
-.sw-section-heading > div:first-child { flex: 1; min-width: 0; }
-.sw-section-desc { margin-top: var(--s-xs) !important; }
-.sw-section-trailing { flex: none; }
 
 /* Payroll paper */
 .sw-paper {
@@ -182,14 +182,6 @@
 .sw-ping > span:first-child { animation: sw-ping 1.4s cubic-bezier(0, 0, .2, 1) infinite; }
 @keyframes sw-ping { 0% { transform: scale(1); opacity: .75; } 100% { transform: scale(2.2); opacity: 0; } }
 
-/* Skeleton */
-.sw-skeleton { display: block; background: var(--greenbar); animation: sw-pulse 2s ease-in-out infinite; }
-@keyframes sw-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
-
-/* Flip card */
-.sw-flip { transform-style: preserve-3d; }
-.sw-flip-face { backface-visibility: visible; }
-
 /* Reveal */
 .sw-reveal { opacity: 0; transform: translateY(24px); transition: opacity 600ms ease-out, transform 700ms var(--ease-enter); }
 .sw-reveal.shown { opacity: 1; transform: none; }
@@ -204,7 +196,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sw-reveal { opacity: 1; transform: none; }
-  .sw-ping > span:first-child, .sw-skeleton { animation: none; }
+  .sw-ping > span:first-child { animation: none; }
   .sw-interactive:hover, .sw-button:not(:disabled):hover, .sw-icon-button:not(:disabled):hover { transform: none; }
 }
 

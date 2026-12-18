@@ -1,5 +1,7 @@
 # Sweldo — Flutter app
 
+> **Not included in changes since 17 December 2026.** New work goes into the web app (`../src/`) only. Leave this app as it is unless someone asks for Flutter by name.
+
 The Flutter edition of Sweldo: non-custodial payroll on Stellar Testnet for web, iOS and Android.
 It follows the React payroll workflows, uses BLoC for state, and supports **Varial and xBull**.
 Web uses the shared Stellar Wallets Kit adapter. Phones use Varial WalletConnect and an isolated xBull approval window. See the [parity test guide](../docs/flutter-web-parity-demo.md) for exact steps and verification limits.

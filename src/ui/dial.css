@@ -1,0 +1,37 @@
+/* The feed wheel. The padding on its own side is where the wheel's edge meets
+   the reading line, so a layout moves the wheel by changing that padding. */
+.dial {
+  --dial-band: 40;
+  position: relative; box-sizing: border-box; width: 100%; height: 100%; min-height: 0; overflow: hidden; outline: none;
+  user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; cursor: grab;
+  -webkit-mask-image: linear-gradient(transparent, #000 16% 84%, transparent);
+  mask-image: linear-gradient(transparent, #000 16% 84%, transparent);
+}
+.dial.is-left { padding-left: 46px; }
+.dial.is-right { padding-right: 46px; }
+.dial.touch-drag { touch-action: none; }
+.dial.touch-tap { touch-action: pan-y; }
+.dial.grabbed { cursor: grabbing; }
+
+.dial-wheel { position: absolute; inset: 0; display: block; overflow: visible; pointer-events: none; }
+.dial-strip { stroke: #fff; }
+.dial-band { fill: var(--greenbar); }
+.dial-hole { fill: var(--paper); stroke: var(--rule); stroke-width: 1.5; }
+.dial-edge { fill: none; stroke: var(--rule); stroke-width: 1; }
+/* The tear line between the feed strip and the sheet the answers are printed on. */
+.dial-perforation { fill: none; stroke: var(--rule); stroke-width: 1.25; stroke-dasharray: 3 3; }
+.dial-punch { fill: var(--stamp); }
+
+.dial-label {
+  position: absolute; top: 0; white-space: nowrap; pointer-events: none; will-change: transform, opacity;
+  font-family: var(--font); font-weight: 800; line-height: 1; letter-spacing: -.045em; color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.dial-slot { position: absolute; z-index: 1; display: flex; align-items: center; cursor: auto; }
+.dial-slot.is-right { justify-content: flex-end; }
+
+/* Keyboard focus rings the punched hole's answer, not the whole panel. */
+.dial:focus-visible::after {
+  content: ''; position: absolute; inset: 18% 8px; border-radius: var(--r-panel); pointer-events: none;
+  box-shadow: 0 0 0 2px var(--stamp);
+}

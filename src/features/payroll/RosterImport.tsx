@@ -8,13 +8,18 @@ import { KeyText } from '../../ui/KeyText'
 import { Sheet } from '../../ui/Sheet'
 
 const MAX_SHOWN_ISSUES = 6
+/**
+ * How many paydays is asked after the team, and that wheel stops at what one
+ * signature can hold. So a roster is read as one payment each, up to 100 people.
+ */
+const parse = (text: string) => parseRoster(text, 1)
 
 /**
  * Import a team from a spreadsheet: a sample of the exact file to fill in,
  * then the file itself, previewed before it replaces the draft.
  * Mirrors sweldo_flutter/lib/features/payroll/view/widgets/roster_import.dart.
  */
-export function RosterImport() {
+export function RosterImport({ label = 'Import roster', onImported }: { label?: string; onImported?: () => void }) {
   const form = usePayrollForm()
   const assetLabel = form.assetLabel
   const [open, setOpen] = useState(false)
@@ -26,10 +31,8 @@ export function RosterImport() {
   const sampleId = useId()
   const fileId = useId()
   const payouts = form.state.payouts
-  const validPayouts = Number.isInteger(payouts) && payouts >= 1 && payouts <= 50
-  const sampleRows = validPayouts ? rosterTemplateRows(payouts, form.state.cadence) : null
-  const sample = validPayouts ? createRosterTemplate(payouts, form.state.cadence) : ''
-  const maxEmployees = validPayouts ? Math.floor(100 / payouts) : 0
+  const sampleRows = rosterTemplateRows(payouts, form.state.cadence)
+  const sample = createRosterTemplate(payouts, form.state.cadence)
 
   const changeText = (value: string) => { setText(value); setPreview(null); setIssues([]) }
   const fail = (problem: unknown) => {
@@ -67,18 +70,19 @@ export function RosterImport() {
     } catch (problem) { fail(problem) }
   }
   const check = () => {
-    try { setPreview(parseRoster(text, form.state.payouts)); setIssues([]) } catch (problem) { fail(problem) }
+    try { setPreview(parse(text)); setIssues([]) } catch (problem) { fail(problem) }
   }
   const apply = () => {
     try {
-      form.importRoster(parseRoster(text, form.state.payouts))
+      form.importRoster(parse(text))
       setOpen(false)
+      onImported?.()
     } catch (problem) { fail(problem) }
   }
 
   return (
     <>
-      <Button label="Import roster" icon={<FileUp />} tone="quiet" disabled={form.state.submitting} onClick={() => setOpen(true)} />
+      <Button label={label} icon={<FileUp />} tone="quiet" large disabled={form.state.submitting} onClick={() => setOpen(true)} />
       <Sheet open={open} onClose={() => setOpen(false)} maxWidth={720} label="Import roster">
         <div className="roster-heading">
           <h2 className="t-title m0">Import roster</h2>
@@ -94,21 +98,17 @@ export function RosterImport() {
               <p className="t-body-sm m0">One employee per row, in this column order. Keep row 1 exactly as it is.</p>
             </div>
           </div>
-          {sampleRows
-            ? <>
-              <RosterSample rows={sampleRows} />
-              <dl className="roster-legend">
-                <div><dt><span aria-hidden>A</span>wallet</dt><dd>The employee’s public address: 56 characters, starts with G.</dd></div>
-                <div><dt><span aria-hidden>B</span>name</dt><dd>Optional, up to 80 characters. Quote names with commas: "Santos, Ana".</dd></div>
-                <div><dt><span aria-hidden>C</span>amount</dt><dd>Total {assetLabel} for all {payouts} payouts. {100 * payouts} = 100 a payout.</dd></div>
-                <div><dt><span aria-hidden>D</span>cadence</dt><dd>minute, day, week or month, the same on every row.</dd></div>
-              </dl>
-              <div className="roster-template-actions">
-                <Button label="Download CSV template" icon={<Download />} tone="secondary" onClick={downloadTemplate} />
-                <Button label="Fill it in here" icon={<FilePenLine />} tone="quiet" onClick={fillHere} />
-              </div>
-            </>
-            : <p role="alert" className="roster-error t-body-sm">Choose 1–50 payouts in Schedule before importing.</p>}
+          <RosterSample rows={sampleRows} />
+          <dl className="roster-legend">
+            <div><dt><span aria-hidden>A</span>wallet</dt><dd>The employee’s public address: 56 characters, starts with G.</dd></div>
+            <div><dt><span aria-hidden>B</span>name</dt><dd>Optional, up to 80 characters. Quote names with commas: "Santos, Ana".</dd></div>
+            <div><dt><span aria-hidden>C</span>amount</dt><dd>Total {assetLabel} for each person. You split it into paydays next.</dd></div>
+            <div><dt><span aria-hidden>D</span>cadence</dt><dd>minute, day, week or month, the same on every row.</dd></div>
+          </dl>
+          <div className="roster-template-actions">
+            <Button label="Download CSV template" icon={<Download />} tone="secondary" onClick={downloadTemplate} />
+            <Button label="Fill it in here" icon={<FilePenLine />} tone="quiet" onClick={fillHere} />
+          </div>
         </section>
 
         <section className="roster-step" aria-labelledby={fileId}>
@@ -127,14 +127,14 @@ export function RosterImport() {
             <span className="t-label">CSV or pasted rows</span>
             <textarea ref={textRef} className="roster-text" rows={6} value={text} onChange={(event) => changeText(event.target.value)} placeholder={sample} spellCheck={false} aria-describedby="roster-input-help" />
             <span id="roster-input-help" className="t-caption">
-              {validPayouts ? `With ${payouts} payouts each, one import holds up to ${maxEmployees} ${maxEmployees === 1 ? 'employee' : 'employees'}.` : 'Set your payouts in Schedule first.'} CSV or tab-separated, up to 100 KB.
+              Up to 100 people at once. CSV or tab-separated, up to 100 KB.
             </span>
           </label>
           {issues.length > 0 && <RosterIssues issues={issues} />}
           {preview && (
             <div className="roster-preview">
-              <div className="t-subtitle">{preview.rows.length} {preview.rows.length === 1 ? 'employee' : 'employees'} · {preview.cadence} cadence</div>
-              <p className="t-body-sm roster-preview-help">Choose Use roster to replace the {form.state.recipients.length} {form.state.recipients.length === 1 ? 'employee' : 'employees'} in your draft. You’ll review Schedule and Lock next.</p>
+              <div className="t-subtitle">{preview.rows.length} {preview.rows.length === 1 ? 'person' : 'people'}, paid every {preview.cadence}</div>
+              <p className="t-body-sm roster-preview-help">Use roster replaces the {form.state.recipients.length === 1 ? 'person' : `${form.state.recipients.length} people`} in your draft. The schedule comes next.</p>
               <div className="roster-table-wrap">
                 <table className="roster-table">
                   <thead><tr><th>Employee</th><th>Wallet</th><th>Total ({assetLabel})</th></tr></thead>
@@ -152,7 +152,7 @@ export function RosterImport() {
         </section>
 
         <div className="roster-actions">
-          <Button label="Preview roster" tone={preview ? 'secondary' : 'primary'} onClick={check} disabled={!text.trim() || !validPayouts} />
+          <Button label="Preview roster" tone={preview ? 'secondary' : 'primary'} onClick={check} disabled={!text.trim()} />
           {preview && <Button label="Use roster" onClick={apply} />}
         </div>
       </Sheet>

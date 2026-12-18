@@ -132,38 +132,46 @@ Pairing needs `VITE_WALLETCONNECT_PROJECT_ID`; without it the option shows as no
 
 A highlighting guide walks through the app: it dims the page, spotlights one control at a time, and
 explains it, switching between the home, employer and pay pages as it goes. Highlighted controls stay
-usable (drag the payout track mid-tour). It opens on a first visit and any time from **Guide** in the
-top bar; → / ← move, Esc closes.
+usable (turn the wheel mid-tour). It opens any time from the compass in the top bar; → / ← move,
+Esc closes.
 
-## Smart pay schedule
+## One question at a time
 
-Creating a payroll takes three short steps, each about a screen tall: **Team** (who you're paying),
-**Schedule** (when they get paid) and **Review and lock**. The progress bar at the top doubles as
-navigation, and on phones Back and Continue stay pinned above the bottom navigation.
+Creating a payroll is eight short questions, each on its own screen: who, their wallet, how much,
+anyone else, how often, how many, starting when, then a review to lock it. Each has its own address
+(`/#/employer/new/often`), so a phone's back gesture returns to the question before. The button says
+what comes next, and closing keeps the draft.
 
-The schedule reads as one sentence you edit: "Pay *every week*, *6 times*, starting *in 1 week*."
-Each highlighted part opens a menu, including "Pay until a date…" and "On a date…". A 50-slot
-payout track sets the count by drag, click or arrow keys and locks slots beyond the team's
-one-transaction limit. Presets (live demo, daily, weekly, monthly) fill everything at once. The
-review step prints the payroll as a pay summary and checks the first and last payday, transaction
-capacity, whether the connected wallet covers the total plus payout reserves, and anything still
-missing, with a way back to fix it.
+How often, how many and when are picked on the **feed wheel** (`src/ui/Dial.tsx`): the sprocket strip
+of payroll paper wrapped round a drum. The chosen value sits at the punched hole with the next ones
+already in view. Drag or flick it, tap a neighbour, scroll over it, use the arrow keys, or type a
+number. The line above the button shows what the choice means as it turns. "On a date" and "Choose the
+last payday instead" open a calendar, and the count stops at what one signature can hold for the team.
 
-Every visit to **Pay your team** opens a fresh draft with random sample names, pay and schedule.
-Wallet addresses are never invented, and any address you typed is kept.
+The review lists every answer on one slip; tapping a line opens that question alone. It also checks
+transaction capacity, whether the connected wallet covers the total plus payout reserves, and anything
+still missing. On wide screens the pay slip prints beside the questions as they're answered.
 
-## One design, two clients
+**My pay** puts the next payday in front on the same wheel, counting down, with one button that claims
+it when it arrives.
 
-[`DESIGN.md`](DESIGN.md) is the design reference for both clients: principles (aligned with
-Apple's Human Interface Guidelines), what to avoid, tokens, signature elements, patterns and copy.
+A new payroll opens with a sample name, pay and schedule. Wallet addresses are never invented, and a
+draft someone has started is kept until it's locked.
 
-The web app and the Flutter app (`sweldo_flutter/`) render the same screens: the same tokens and
-type scale, fonts (Archivo, IBM Plex Mono, Manrope for the wordmark), Lucide icons, copy, layout
-breakpoints (Tailwind's `sm`/`md`/`lg`/`xl`), motion and story film. They differ only in how they
-reach Varial: the web uses the browser extension or a WalletConnect QR code for the Varial
-app, while iOS and Android open the Varial app directly.
+## Web app and Flutter app
 
-The React source mirrors the Flutter structure:
+> **Leave Flutter out of changes.** Since 17 December 2026, new work goes into the web app only. The
+> Flutter app (`sweldo_flutter/`) stays as it is, with the earlier design, and isn't updated to match
+> unless someone asks for Flutter by name.
+
+[`DESIGN.md`](DESIGN.md) is the design reference for the web app: principles, what to avoid, tokens,
+signature elements, patterns and copy.
+
+Until then the two rendered the same screens, so their code still lines up. They also reach Varial
+differently: the web uses the browser extension or a WalletConnect QR code for the Varial app, while
+iOS and Android open the Varial app directly.
+
+Where each part lives:
 
 | Web (`src/`) | Flutter (`sweldo_flutter/lib/`) |
 | --- | --- |

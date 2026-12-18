@@ -1,10 +1,16 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { ArrowDown, ArrowRightLeft, Check, House, LockKeyhole, PenLine, UsersRound, Wallet } from 'lucide-react'
+import { ArrowDown, ArrowRightLeft, Check, ChevronLeft, House, LockKeyhole, PenLine, UsersRound, Wallet, X } from 'lucide-react'
+import { PAYROLL_STEPS, stepIndex, type PayrollStep } from '../payroll/steps'
 import { formatAmount } from '../../state/amount'
 import { stampCurve } from '../../ui/curves'
+import { DialFace } from '../../ui/Dial'
+import { arrive, roll } from '../../ui/dial-math'
 import { SweldoLogo } from '../../ui/Logo'
-import { ClaimedStamp, PaperHeader, PayrollPaper, PunchSlot, type PunchState } from '../../ui/Paper'
+import { ClaimedStamp, PayrollPaper } from '../../ui/Paper'
+import { SCREEN } from './IPhoneFrame'
 import { easeBack, easeInOut, easeOut, seg } from './script'
+import '../../ui/question.css'
+import '../../ui/dial.css'
 
 // Every screen here is a pure function of story time, so the story can be
 // paused, scrubbed and replayed frame-exactly.
@@ -59,10 +65,10 @@ function Tapped({ t, children, style }: { t: number; children: ReactNode; style?
   )
 }
 
-function PhoneButton({ label, color = 'var(--stamp)', tap = 0, icon }: { label: string; color?: string; tap?: number; icon?: ReactNode }) {
+function PhoneButton({ label, color = 'var(--stamp)', tap = 0, icon, waiting }: { label: string; color?: string; tap?: number; icon?: ReactNode; waiting?: boolean }) {
   return (
     <Tapped t={tap}>
-      <div className="phone-button" style={{ background: color }}>
+      <div className={`phone-button ${waiting ? 'is-waiting' : ''}`} style={waiting ? undefined : { background: color }}>
         {icon}
         <span>{label}</span>
       </div>
@@ -107,147 +113,119 @@ function ConfirmSheet({ visible, approveTap, title, rows }: { visible: number; a
   )
 }
 
-function Chip({ label, selected }: { label: string; selected?: boolean }) {
-  return <span className={`phone-chip ${selected ? 'selected' : ''}`}>{label}</span>
-}
+const PAYDAYS = ['Nov 3', 'Dec 3', 'Jan 3', 'Feb 3', 'Mar 3', 'Apr 3']
+const COUNTS = Array.from({ length: 12 }, (_, i) => String(i + 1))
 
-function Line({ label, value }: { label: string; value: string }) {
+/** One payroll question on the phone, as the app asks it. */
+function PhoneQuestion({ step, title, detail, action, children, style }: {
+  step: PayrollStep; title: string; detail?: string; action: ReactNode; children: ReactNode; style?: CSSProperties
+}) {
+  const at = stepIndex(step)
   return (
-    <div className="phone-line">
-      <span className="t-body-sm">{label}</span>
-      <span className="t-figures">{value}</span>
+    <div className="phone-question" style={style}>
+      <div className="phone-question-bar">
+        <ChevronLeft size={24} />
+        <span className="question-slots">
+          {PAYROLL_STEPS.map((item, i) => <span key={item} className={`question-slot ${i < at ? 'is-punched' : i === at ? 'is-ready' : ''}`} />)}
+        </span>
+        <X size={22} />
+      </div>
+      <h3 className="phone-app-title">{title}</h3>
+      {children}
+      <div className="phone-question-foot">
+        {detail && <p className="phone-detail">{detail}</p>}
+        {action}
+      </div>
     </div>
   )
 }
 
-/** Scene 2: the employer locks six payouts with one signature. */
+/** Scene 2: the wheel rolls to six paydays, then one signature locks them. */
 export function EmployerScreen({ g }: { g: number }) {
-  const s = 4.5
-  const e = 11
-  const at = (a: number, b: number) => seg(g, s + a * (e - s), s + b * (e - s))
-  const lockTap = at(0.26, 0.36)
-  const sheet = at(0.34, 0.44) - at(0.64, 0.74)
-  const approveTap = at(0.54, 0.64)
-  const locked = at(0.72, 0.84)
+  const position = roll(seg(g, 5.5, 6.6), 5)
+  const count = Math.max(1, Math.min(COUNTS.length, Math.round(position) + 1))
+  const turn = easeInOut(seg(g, 7, 7.35))
+  const sheet = seg(g, 7.9, 8.3) - seg(g, 9.2, 9.6)
+  const locked = seg(g, 9.5, 10)
+  const lines: [string, string][] = [
+    ['For', 'Ana Santos'], ['Into', 'GBX7…Q2LM'], ['Total', '1,800 USDC'],
+    ['How often', 'Every month'], ['How many', '6 paydays of 300'], ['Starting', 'Nov 3'],
+  ]
 
   return (
-    <div className="phone-screen">
-      <PhoneApp title="Pay your team" tab={1}>
-        <div className="phone-card" style={{ padding: 16 }}>
-          <div className="t-subtitle">Ana Santos</div>
-          <div className="t-mono">GBX7…Q2LM</div>
-          <div className="phone-row" style={{ marginTop: 14 }}>
-            <span className="t-body-sm">Total pay</span>
-            <span className="t-figures">1,800 USDC</span>
+    <div className="phone-screen phone-app">
+      {turn < 1 && (
+        <PhoneQuestion
+          step="many"
+          title="How many paydays?"
+          detail={`${formatAmount(1800 / count)} USDC each. The last is ${PAYDAYS[Math.min(count, PAYDAYS.length) - 1]}.`}
+          action={<PhoneButton label="Next: the first one" tap={seg(g, 6.7, 7.05)} />}
+          style={{ opacity: 1 - turn, transform: `translateY(${-40 * turn}px)` }}
+        >
+          <div className="phone-wheel" style={{ height: 420 }}>
+            <DialFace width={SCREEN.width} height={420} rim={50} size={104} pitch={1.2} labels={COUNTS} position={position} />
           </div>
-          <div className="phone-chips" style={{ marginTop: 14 }}>
-            <Chip label="Monthly" selected />
-            <Chip label="6 payouts" />
-            <Chip label="First payday in 1 month" />
+        </PhoneQuestion>
+      )}
+      {turn > 0 && (
+        <PhoneQuestion
+          step="review"
+          title={locked > 0 ? 'Payroll locked.' : 'Ready to lock it?'}
+          action={locked > 0
+            ? <PhoneButton label="Done" icon={<Check size={18} />} />
+            : <PhoneButton label="Lock payroll on Stellar" icon={<LockKeyhole size={18} />} tap={seg(g, 7.5, 7.9)} />}
+          style={{ opacity: turn, transform: `translateY(${40 * (1 - turn)}px)` }}
+        >
+          <div className="phone-slip">
+            <PayrollPaper>
+              {lines.map(([label, value]) => (
+                <div key={label} className="phone-slip-line"><span className="t-body-sm">{label}</span><span>{value}</span></div>
+              ))}
+            </PayrollPaper>
+            <span className="phone-slip-stamp"><TimedStamp t={locked} label="Locked" /></span>
           </div>
-        </div>
-        <div className="phone-summary">
-          <span className="t-body-sm t-ink">6 payouts of 300 USDC</span>
-          <span className="t-amount" style={{ fontSize: 20 }}>1,800 USDC</span>
-        </div>
-        <div style={{ height: 150, marginTop: 18 }}>
-          {locked > 0 && (
-            <div style={{ opacity: Math.min(1, locked * 3) }}>
-              <PayrollPaper header={<PaperHeader title="Payroll locked" trailing={<TimedStamp t={locked} label="Locked" />} />}>
-                <Line label="Payouts created" value="6" />
-                <Line label="First payday" value="Nov 3" />
-              </PayrollPaper>
-            </div>
-          )}
-        </div>
-      </PhoneApp>
-      <div style={{ position: 'absolute', left: 20, right: 20, bottom: 112 }}>
-        {locked > 0
-          ? <PhoneButton label="Payroll locked" color="var(--payday)" icon={<Check size={18} />} />
-          : <PhoneButton label="Lock payroll on Stellar" icon={<LockKeyhole size={18} />} tap={lockTap} />}
-      </div>
-      <ConfirmSheet visible={sheet} approveTap={approveTap} title="Confirm in Varial" rows={[['Lock', '1,800 USDC'], ['Payouts', '6, monthly'], ['Network', 'Testnet']]} />
+        </PhoneQuestion>
+      )}
+      <ConfirmSheet visible={sheet} approveTap={seg(g, 8.7, 9.1)} title="Confirm in Varial" rows={[['Lock', '1,800 USDC'], ['Paydays', '6, monthly'], ['Network', 'Testnet']]} />
     </div>
   )
 }
 
-function Figure({ label, value, color = 'var(--ink)' }: { label: string; value: string; color?: string }) {
-  return (
-    <div>
-      <div className="t-caption">{label}</div>
-      <div className="t-amount" style={{ fontSize: 20, color, marginTop: 2 }}>{value}</div>
-    </div>
-  )
-}
-
-function Countdown({ label }: { label: string }) {
-  return (
-    <span className="phone-countdown">
-      <LockKeyhole size={14} />
-      <span className="t-figures">{label}</span>
-    </span>
-  )
-}
-
-function PayRow({ slot, amount, caption, trailing }: { slot: PunchState; amount: string; caption: string; trailing: ReactNode }) {
-  return (
-    <div className="phone-pay-row">
-      <PunchSlot state={slot} />
-      <div className="phone-pay-text">
-        <div className="t-figures" style={{ fontSize: 16 }}>{amount}</div>
-        <div className="t-caption">{caption}</div>
-      </div>
-      <div className="phone-pay-trailing">{trailing}</div>
-    </div>
-  )
-}
-
-/** Scenes 4–5: the countdown runs out, then one tap claims the payout. */
+/** Scenes 4 and 5: the countdown runs out, one tap claims it, and the wheel moves on. */
 export function WorkerScreen({ g }: { g: number }) {
-  const remaining = Math.min(3, Math.max(0, 20 - Math.max(g, 17)))
-  const ready = g >= 20
-  const claimPop = easeBack(seg(g, 20, 20.35))
-  const claimTap = seg(g, 21.6, 22)
-  const sheet = seg(g, 21.9, 22.4) - seg(g, 23.3, 23.8)
-  const approveTap = seg(g, 23, 23.4)
-  const stamp = seg(g, 23.9, 24.5)
-  const counted = easeInOut(seg(g, 24, 25.2))
-  const claimed = stamp > 0
-  const wallet = 300 * counted
-  const lockedTotal = 1800 - 300 * counted
-  const later = [['Dec 3', '30d 0h'], ['Jan 3', '61d 0h'], ['Feb 3', '92d 0h']]
+  const onward = seg(g, 25.75, 26.4)
+  const position = g < 17.2 ? -arrive(seg(g, 16.3, 17.2), 3) : roll(onward, 1)
+  const stamp = onward > 0.5 ? 0 : seg(g, 23.9, 24.5)
+  const claimed = g >= 23.9
+  const moved = onward > 0.5
+  const ready = g >= 20 && !claimed
+  const remaining = Math.ceil(Math.min(3, Math.max(0, 20 - Math.max(g, 17))))
+  const title = moved ? 'Payday is in 30d 0h.' : claimed ? 'It’s in your wallet.' : ready ? 'It’s payday!' : `Payday is in 0m 0${remaining}s.`
 
   return (
     <div className="phone-screen">
-      <PhoneApp title="My pay">
-        <div className="phone-card phone-row" style={{ padding: 16 }}>
-          <Figure label="Locked and claimable" value={`${formatAmount(Math.round(lockedTotal))} USDC`} />
-          <Figure label="In your wallet" value={`${formatAmount(Math.round(wallet))} USDC`} color={counted > 0 ? 'var(--payday)' : 'var(--ink)'} />
+      <PhoneApp title={title}>
+        <p className="phone-help">{claimed ? '1,500 USDC still to come, over 5 paydays.' : '1,800 USDC still to come, over 6 paydays.'}</p>
+        <div className="phone-wheel" style={{ height: 316, margin: '0 -24px' }}>
+          <DialFace width={SCREEN.width} height={316} rim={50} size={64} pitch={1.95} labels={PAYDAYS} position={position}>
+            <span className={`phone-mark ${ready ? 'is-ready' : ''}`}>
+              {stamp > 0
+                ? <TimedStamp t={stamp} />
+                : <>{ready ? <span className="phone-dot" /> : <LockKeyhole size={16} />}300 USDC</>}
+            </span>
+          </DialFace>
         </div>
-        <div style={{ height: 18 }} />
-        <PayrollPaper>
-          <PayRow
-            slot={claimed ? 'punched' : ready ? 'ready' : 'locked'}
-            amount="300 USDC"
-            caption={claimed ? 'Claimed just now' : ready ? 'Unlocked today at 9:41 AM' : 'Unlocks today at 9:41 AM'}
-            trailing={claimed
-              ? <TimedStamp t={stamp} />
-              : ready
-                ? (
-                  <div style={{ transform: `scale(${claimPop})`, width: 96 }}>
-                    <Tapped t={claimTap}>
-                      <div className="phone-claim">Claim</div>
-                    </Tapped>
-                  </div>
-                )
-                : <Countdown label={`0m ${String(Math.ceil(remaining)).padStart(2, '0')}s`} />}
-          />
-          {later.map(([month, left]) => (
-            <PayRow key={month} slot="locked" amount="300 USDC" caption={`Unlocks ${month}`} trailing={<Countdown label={left} />} />
-          ))}
-        </PayrollPaper>
       </PhoneApp>
-      <ConfirmSheet visible={sheet} approveTap={approveTap} title="Confirm in Varial" rows={[['Claim', '300 USDC'], ['To', 'Your wallet'], ['Network', 'Testnet']]} />
+      <div className="phone-cta">
+        {moved
+          ? <PhoneButton label="Claim on Dec 3" icon={<LockKeyhole size={18} />} waiting />
+          : claimed
+            ? <PhoneButton label="Next: Dec 3" tap={seg(g, 25.4, 25.75)} />
+            : ready
+              ? <div style={{ transform: `scale(${0.94 + 0.06 * easeBack(seg(g, 20, 20.35))})` }}><PhoneButton label="Claim 300 USDC" color="var(--payday)" tap={seg(g, 21.6, 22)} /></div>
+              : <PhoneButton label="Claim on Nov 3" icon={<LockKeyhole size={18} />} waiting />}
+      </div>
+      <ConfirmSheet visible={seg(g, 21.9, 22.4) - seg(g, 23.3, 23.8)} approveTap={seg(g, 23, 23.4)} title="Confirm in Varial" rows={[['Claim', '300 USDC'], ['To', 'Your wallet'], ['Network', 'Testnet']]} />
     </div>
   )
 }

@@ -47,15 +47,11 @@
 
 /* Scrolling page area */
 .shell-main { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
-.page-transition { min-height: 100%; display: flex; flex-direction: column; animation: page-in 480ms var(--ease-enter) both; }
-@keyframes page-in {
-  0%, 30% { opacity: 0; transform: scale(.92); }
-  100% { opacity: 1; transform: none; }
-}
+.page-transition { min-height: 100%; display: flex; flex-direction: column; animation: page-in 320ms var(--ease-enter) both; }
+@keyframes page-in { from { opacity: 0; transform: translateY(14px); } }
 
-/* Pinned page actions (phones and tablets) */
-.page-bar-slot { flex: none; }
-.page-bar-slot:empty { display: none; }
+/* While a question is open on a phone, the app's own bars step aside. */
+.shell.is-asking .top-bar { display: none; }
 
 /* Bottom navigation (< lg) */
 .bottom-nav {
@@ -75,9 +71,9 @@
 .bottom-nav-item.selected .bottom-nav-label { color: var(--ink); font-weight: 700; }
 
 /* Page frame */
+.page-frame.is-bleed > .page-frame-body { max-width: none; padding: 0; }
 .page-frame { flex: 1; display: flex; flex-direction: column; }
-/* The footer follows the content, as in the Flutter app. */
-.page-frame-body { padding-top: var(--s-xl); padding-bottom: var(--s-xxxl); display: flex; flex-direction: column; }
+.page-frame-body { flex: 1 0 auto; padding-top: var(--s-xl); padding-bottom: var(--s-xxxl); display: flex; flex-direction: column; }
 .page-frame-header { margin-bottom: var(--s-xl); }
 .page-title { font: 800 30px/1.08 var(--font); letter-spacing: -1px; color: var(--ink); }
 .page-description { margin-top: var(--s-sm) !important; }

@@ -5,6 +5,7 @@ import { formatAmount } from '../../state/amount'
 import { Button } from '../../ui/Button'
 import { Collapse } from '../../ui/Notice'
 import { ActivityProgress, TransactionActivity } from '../../ui/ActivityProgress'
+import './account.css'
 
 /** "This wallet is empty" and "Enable USDC" prompts, each shown only while needed. */
 export function AccountSetupPrompts({ trustlineMessage, showTestUsdcFunding = true }: { trustlineMessage: string; showTestUsdcFunding?: boolean }) {

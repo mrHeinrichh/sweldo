@@ -1,22 +1,23 @@
-import { useLayoutEffect } from 'react'
 import { PageFrame } from '../../app/Shell'
+import { navigate } from '../../app/router'
 import { usePayrollForm } from '../../state/payroll-form'
-import { useUp } from '../../ui/hooks'
-import { PayrollForm } from './PayrollForm'
+import { Button } from '../../ui/Button'
 import { ScheduleList } from './ScheduleList'
+import { PAYROLL_PATH } from './steps'
 import './payroll.css'
 
+/** Start a payroll, or look back at the ones already locked. */
 export function EmployerPage() {
-  const twoColumns = useUp('lg')
-  const { startDraft } = usePayrollForm()
-  // Every visit opens a fresh draft with new sample values.
-  useLayoutEffect(() => { startDraft() }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
+  const { started } = usePayrollForm()
   return (
-    <PageFrame title="Pay your team" description="Lock a payroll schedule once. Each payout unlocks on its payday and settles itself.">
-      <div className={`employer ${twoColumns ? 'two-columns' : ''}`}>
-        <PayrollForm />
-        <div className="employer-history"><ScheduleList /></div>
+    <PageFrame>
+      <div className="employer">
+        <section className="employer-start">
+          <h1 className="headline">Pay your team.</h1>
+          <p className="lede">A few quick questions, then one signature. Everyone claims their own pay on payday.</p>
+          <Button label={started ? 'Finish your payroll' : 'Start a payroll'} large onClick={() => navigate(PAYROLL_PATH)} />
+        </section>
+        <ScheduleList />
       </div>
     </PageFrame>
   )

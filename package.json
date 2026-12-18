@@ -8,6 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
+    "flow:test": "node --experimental-strip-types --test scripts/one-question-flow.test.mjs",
+    "posttest": "npm run flow:test",
     "week1:setup": "node scripts/week1-testnet.mjs setup",
     "week1:demo": "node scripts/week1-testnet.mjs demo",
     "week1:verify": "node scripts/week1-testnet.mjs verify",
