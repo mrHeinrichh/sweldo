@@ -5,6 +5,7 @@ import { CADENCES, capacity, firstPayday, paydays, rollSample, type Cadence } fr
 import type { RosterImport } from '../lib/roster-import'
 import type { NoticeData } from '../ui/Notice'
 import { plural } from '../ui/format'
+import { activityLog } from './activity'
 import { amountString, perPayout, tryUnits } from './amount'
 import { explorer, hasRegistry, MAX_OPERATIONS, MAX_PAYOUTS_PER_EMPLOYEE } from './config'
 import { useAccount } from './account'
@@ -192,6 +193,7 @@ export function PayrollFormProvider({ children }: { children: ReactNode }) {
         asset: payrollAsset,
         onProgress: (transactionPhase) => update((previous) => ({ ...previous, transactionPhase, progress: ({ preparing: 'Preparing payroll…', approval: 'Approve in your wallet…', submitting: 'Confirming on Stellar…', receipt: 'Reading receipt…', registry: 'Recording proof…' })[transactionPhase] })),
       })
+      void activityLog.transactionSubmitted('schedule_funding_confirmed', result.hash, session.kind)
       const createdAt = new Date().toISOString()
       const schedules: PayrollSchedule[] = rows.map((row, index) => ({
         id: newId(),
