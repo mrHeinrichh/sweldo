@@ -42,14 +42,7 @@ export type PayrollFormState = {
   transactionPhase?: TransactionPhase
   notice: NoticeData | null
   lastProof: PayrollProof | null
-  /** Wizard step: 0 team, 1 schedule, 2 review and lock. */
-  step: PayrollStep
-  /** Times someone tried to leave the team step incomplete; above 0 shows field errors. */
-  teamChecks: number
 }
-
-export type PayrollStep = 0 | 1 | 2
-export const PAYROLL_STEPS = 3
 
 /** What still blocks locking, checked without a wallet. */
 export type PayrollProblems = { missingAddresses: number; invalidAmounts: number; ownWallet: number; overLimit: boolean }
@@ -70,16 +63,16 @@ type PayrollFormApi = {
   firstPayday: (now: Date) => Date
   paydays: (now: Date) => Date[]
   amountPerPayout: (total: string) => string
-  addRecipient: () => void
+  /** Adds a blank person and returns their id. */
+  addRecipient: () => string
   removeRecipient: (id: string) => void
+  /** Drops people who were added but never filled in. */
+  dropBlankRecipients: () => void
   changeRecipient: (id: string, change: Partial<Omit<PayrollRecipient, 'id'>>) => void
   changeSchedule: (change: ScheduleChange) => void
-  /** Every visit starts a fresh draft: new sample values, first step. */
+  /** Opens the draft someone already started, or a fresh one with new sample values. */
   startDraft: () => void
-  /** Moves without checks (the guide uses this). */
-  goToStep: (step: PayrollStep) => void
-  /** Moves forward only once every employee has a wallet address and pay. */
-  requestStep: (step: PayrollStep) => boolean
+  started: boolean
   problems: PayrollProblems
   importRoster: (roster: RosterImport) => void
   dismissNotice: () => void
@@ -87,6 +80,8 @@ type PayrollFormApi = {
 }
 
 const newId = () => crypto.randomUUID()
+/** A draft counts as started once it holds an address; everything before that is sample data. */
+const hasStarted = (state: PayrollFormState) => state.lastProof === null && state.recipients.some((row) => row.employee.length > 0)
 export const hasValidAddress = (recipient: PayrollRecipient) =>
   recipient.employee.length === 56 && StrKey.isValidEd25519PublicKey(recipient.employee)
 
@@ -119,8 +114,6 @@ function initialState(): PayrollFormState {
     progress: null,
     notice: null,
     lastProof: null,
-    step: 0,
-    teamChecks: 0,
   })
 }
 
@@ -133,8 +126,6 @@ export function PayrollFormProvider({ children }: { children: ReactNode }) {
   // The connected wallet pays; an employee using it would be paying themselves.
   const { session } = useWallet()
   const employer = session?.address ?? null
-  const employerRef = useRef(employer)
-  employerRef.current = employer
   const stateRef = useRef(state)
   stateRef.current = state
   const update = useCallback((change: (previous: PayrollFormState) => PayrollFormState) => {
@@ -268,10 +259,11 @@ export function PayrollFormProvider({ children }: { children: ReactNode }) {
     const balanceCount = state.recipients.length * state.payouts
     return {
       state,
+      started: hasStarted(state),
       assetLabel: assetCode,
       selectAsset: (id) => {
         if (submitting.current || id === assetId || !selectAccountAsset(id)) return
-        update((previous) => ({ ...previous, step: 0, notice: null, lastProof: null }))
+        update((previous) => ({ ...previous, notice: null, lastProof: null }))
       },
       capacity: capacity(state.recipients.length),
       balanceCount,
@@ -280,8 +272,16 @@ export function PayrollFormProvider({ children }: { children: ReactNode }) {
       firstPayday: (now) => firstPayday(now, state.cadence, state.firstPaydayIn, state.firstPaydayAt),
       paydays: (now) => paydays(firstPayday(now, state.cadence, state.firstPaydayIn, state.firstPaydayAt), state.cadence, state.payouts),
       amountPerPayout,
-      addRecipient: () => update((previous) => ({ ...previous, recipients: [...previous.recipients, { id: newId(), name: '', employee: '', total: '' }] })),
+      addRecipient: () => {
+        const id = newId()
+        update((previous) => ({ ...previous, recipients: [...previous.recipients, { id, name: '', employee: '', total: '' }] }))
+        return id
+      },
       removeRecipient: (id) => update((previous) => (previous.recipients.length === 1 ? previous : { ...previous, recipients: previous.recipients.filter((row) => row.id !== id) })),
+      dropBlankRecipients: () => update((previous) => {
+        const filled = previous.recipients.filter((row) => row.name.trim() || row.employee || row.total)
+        return filled.length === 0 || filled.length === previous.recipients.length ? previous : { ...previous, recipients: filled }
+      }),
       changeRecipient: (id, change) => update((previous) => ({
         ...previous,
         recipients: previous.recipients.map((row) => (row.id === id
@@ -296,23 +296,12 @@ export function PayrollFormProvider({ children }: { children: ReactNode }) {
         // Choosing "in N intervals" replaces a picked date unless a new date comes with it.
         firstPaydayAt: change.firstPaydayAt !== undefined ? change.firstPaydayAt : change.firstPaydayIn !== undefined ? null : previous.firstPaydayAt,
       })),
-      startDraft: () => update((previous) => (previous.submitting
-        ? previous
-        : { ...rolled(previous), step: 0, lastProof: null, teamChecks: 0 })),
-      goToStep: (step) => update((previous) => ({ ...previous, step })),
-      requestStep: (step) => {
-        const rows = stateRef.current.recipients
-        const incomplete = rows.some((row) => !hasValidAddress(row)
-          || row.employee === employerRef.current
-          || (tryUnits(row.total) ?? 0n) <= 0n
-          || (tryUnits(perPayout(row.total, stateRef.current.payouts)) ?? 0n) <= 0n)
-        if (step > 0 && incomplete) {
-          update((previous) => ({ ...previous, step: 0, teamChecks: previous.teamChecks + 1 }))
-          return false
-        }
-        update((previous) => ({ ...previous, step }))
-        return true
-      },
+      startDraft: () => update((previous) => {
+        if (previous.submitting) return previous
+        // Someone who stepped out half way finds their answers where they left them.
+        if (hasStarted(previous)) return { ...previous, notice: null }
+        return { ...rolled({ ...previous, recipients: [{ id: newId(), name: '', employee: '', total: '' }] }), lastProof: null }
+      }),
       problems: {
         missingAddresses: state.recipients.filter((row) => !hasValidAddress(row)).length,
         invalidAmounts: state.recipients.filter((row) => (tryUnits(row.total) ?? 0n) <= 0n
@@ -322,6 +311,8 @@ export function PayrollFormProvider({ children }: { children: ReactNode }) {
       },
       importRoster: (roster) => update((previous) => previous.submitting ? previous : ({
         ...previous, recipients: roster.rows.map((row) => ({ ...row, id: newId() })),
+        // A bigger team leaves room for fewer paydays in one signature.
+        payouts: Math.min(previous.payouts, capacity(roster.rows.length)),
         cadence: roster.cadence, notice: null, lastProof: null,
       })),
       dismissNotice: () => update((previous) => ({ ...previous, notice: null })),

@@ -2,7 +2,7 @@
 
 Update to the existing Flutter app, requested separately from the SOW's exclusion of new mobile-app development. No new contract, asset pair, mainnet, billing or banking functionality. The parity implementation, wallet bridge and tests are collected on `heinric/week-4-wallets-kit` in [PR #8](https://github.com/mrHeinrichh/sweldo/pull/8). An updated deployment and physical-phone wallet-signing verification remain pending.
 
-Parity requirement: user-facing updates must be implemented and tested in both React and Flutter before being described as complete. Wallet transport can differ by platform, but supported payroll outcomes, validation, receipts and error behavior must stay aligned.
+> **Parity ended on 17 December 2026.** The Flutter app is left out of changes from that date, so the website is ahead of it. This page records how the two matched up to then, and isn't a requirement for new work.
 
 ## Matching Workflows
 

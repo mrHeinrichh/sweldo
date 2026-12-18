@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Shell } from './app/Shell'
-import { STORY_PATH, useLocation } from './app/router'
+import { isPayrollFlow, STORY_PATH, useLocation } from './app/router'
 import { HomePage } from './features/home/HomePage'
 import { FirstUse } from './features/onboarding/FirstUse'
 import { TourProvider } from './features/tour/tour'
@@ -13,6 +13,7 @@ import { WalletProvider } from './state/wallet'
 import { ActivityProgress } from './ui/ActivityProgress'
 
 const EmployerPage = lazy(() => import('./features/payroll/EmployerPage').then((m) => ({ default: m.EmployerPage })))
+const PayrollFlow = lazy(() => import('./features/payroll/PayrollFlow').then((m) => ({ default: m.PayrollFlow })))
 const EmployeePage = lazy(() => import('./features/payouts/EmployeePage').then((m) => ({ default: m.EmployeePage })))
 const StoryPage = lazy(() => import('./features/story/StoryPage').then((m) => ({ default: m.StoryPage })))
 
@@ -20,6 +21,7 @@ const presenting = import.meta.env.VITE_STORY_DEMO === 'true'
 
 function Page() {
   const path = useLocation()
+  if (isPayrollFlow(path)) return <PayrollFlow />
   if (path === '/employer') return <EmployerPage />
   if (path === '/pay') return <EmployeePage />
   if (path === STORY_PATH) return <StoryPage />

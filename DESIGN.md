@@ -1,31 +1,33 @@
 # Sweldo design guide
 
-The reference for every screen in the web app (`src/`) and the Flutter app (`sweldo_flutter/`).
-Both clients render the same design; they differ only in how they reach Freighter. When this guide
-and a screen disagree, fix the screen in both clients.
+The reference for every screen in the web app (`src/`). When this guide and a screen disagree, fix
+the screen.
+
+> **Web only. Leave Flutter out.** Since 17 December 2026 the Flutter app (`sweldo_flutter/`) isn't
+> part of changes. It stays as it is, with the earlier stepped design. Don't port new work to it, and
+> don't update it to match this guide, unless someone asks for Flutter by name.
 
 ## Principles
 
-Sweldo follows the spirit of Apple's Human Interface Guidelines: clarity, deference and depth.
+Sweldo asks for one thing at a time and lets people feel what comes next.
 
-1. **One job per screen.** Every screen, sheet or step answers one question. When a form needs
-   scrolling to finish, split it into steps instead.
-2. **Content is the interface.** Names, amounts and paydays carry the page. Chrome stays quiet:
-   few borders, one accent per view, no decoration that doesn't explain something.
-3. **Plain words for everyone.** Someone who has never used crypto should understand every label.
-   Say what happens ("Lock payroll on Stellar", "Claim"), never how the system works inside.
-4. **Generous space, confident type.** Large headings with tight tracking, short lines, room
-   around every group. Hierarchy comes from size and weight, not from colour.
-5. **Depth with purpose.** 3D, tilt and shadow belong to objects you could hold (the phone, a
-   payout ticket, a rubber stamp), never to text or panels.
-6. **Motion answers people.** Transitions show where you went: steps slide in the direction you
-   move, a claimed payout flips to its receipt, a stamp lands when something is final.
-   Two surfaces, two budgets. In the working app — payroll, payouts, wallet, and every sheet
-   and dialog — motion only ever answers what a person did. The overview page also carries one
-   orchestrated load sequence that runs once and stops, the live numbers that keep ticking, and
-   reveals driven by scroll position rather than fired on arrival, so they run backwards when
-   the reader scrolls back up. Nothing anywhere fades and slides up merely because it entered
-   the viewport.
+1. **One question per screen.** Each screen asks one question, takes one answer and has one main
+   button. If a screen needs two answers, it is two screens.
+2. **Anticipation.** The next choice is always in view before it is chosen, the button says what is
+   coming ("Next: how many"), and the result of an answer updates while it is still being made.
+   Nothing arrives without warning.
+3. **Say it like a person.** Questions are the ones you would ask out loud, using the person's name
+   once it is known: "Where does Ana's pay go?" Someone who has never used crypto should understand
+   every label.
+4. **Big type, quiet page.** The answer is the largest thing on screen. No boxes around it, no
+   second accent colour, no decoration that doesn't explain something.
+5. **Thumb first.** Screens are designed at 375pt wide and fit without scrolling. The main button
+   sits at the bottom, and stays above the keyboard. Desktop is the same screen with the payroll
+   printing beside it, never a denser one.
+6. **Motion answers people.** A wheel leans back before it rolls, rolls the way you push it, and
+   settles onto its hole. Questions roll up for the next and down for the last. Nothing fades and
+   slides up merely because it entered the viewport. The overview page adds one load sequence that
+   runs once and the live numbers that keep ticking.
 7. **Respect everyone.** 44pt touch targets, visible keyboard focus, AA contrast, reduced motion
    honoured everywhere.
 
@@ -49,7 +51,7 @@ These read as templated or "AI-made" and are off-brand for Sweldo:
 
 ## Tokens
 
-Defined once per client: `src/styles/tokens.css` and `sweldo_flutter/lib/core/theme/`.
+Defined in `src/styles/tokens.css`.
 
 | Role | Token | Value |
 | --- | --- | --- |
@@ -67,9 +69,14 @@ character by character, Manrope ExtraBold only in the "sweldo." wordmark.
 Scale: 12 caption, 14 body small and labels, 16 body, 21 title, 24 amount, 36 headline,
 48 to 60 display. Headlines run 800 weight with negative tracking.
 
-**Space.** 4, 8, 12, 16, 24, 32, 48, 64. **Radius** follows hierarchy: 6 paper, 10 fields and
-buttons, 14 panels, 22 sheets. **Motion:** 160ms quick, 280ms standard, 480ms deliberate,
-ease-out-cubic to enter, ease-in-out-cubic to move.
+**Display.** Questions are 800 weight at -0.045em, 34 to 46 on phones, 60 on tablets, 64 on desktop.
+Page headlines are 44 to 56 on phones and 88 or more on desktop. Answers on the wheel are as large
+as the longest one allows, up to 104.
+
+**Space.** 4, 8, 12, 16, 24, 32, 48, 64. The page margin is 24 on phones; from `lg` the question,
+the wheel's answers and the button all start on the same line. **Radius** follows hierarchy: 6 paper,
+10 fields, 14 panels, 22 sheets, and buttons are pills. **Motion:** 160ms quick, 280ms standard,
+480ms deliberate, ease-out-cubic to enter, ease-in-out-cubic to move.
 
 **Breakpoints** follow Tailwind: `sm` 640, `md` 768, `lg` 1024 (desktop layout), `xl` 1280.
 
@@ -77,38 +84,62 @@ ease-out-cubic to enter, ease-in-out-cubic to move.
 
 Use these sparingly; each one means something.
 
+- **The feed wheel.** The sprocket strip from the edge of payroll paper, wrapped round a drum. It
+  comes in from the side of the screen and picks one thing from a list. One per screen. Laid flat,
+  the same strip carries a menu.
 - **Greenbar paper** with tractor-feed holes: any list that *is* a pay schedule.
-- **Punch slots:** empty while locked, ringed when payday comes, filled violet once claimed.
+- **Punch slots:** empty while ahead of you, ringed where you are or when payday comes, filled
+  violet once done. They mark progress through the questions and the state of each payday.
 - **The violet stamp:** only for something final (Claimed, Locked, Converted).
-- **The iPhone frame:** whenever the product is shown on a phone.
-- **The page margin:** on the overview page only, the tractor-feed edge runs the full height of
-  the window, with one punch slot per section — empty while a section is ahead of you, ringed
-  for the one you are in, punched violet once you have passed it, and the feed line filling as
-  the paper advances. On phones it keeps the feed line alone, because the sheet's own sprocket
-  margin is already on screen a few millimetres away.
-- **Live numbers:** the next unlock counting down on the sample schedule, and the Testnet ledger
-  closing in the hero. Both are real and both keep moving. A number that cannot be true is never
-  shown, and a number that is only decoration is not a number worth printing.
+- **The iPhone frame:** whenever the product is shown on a phone. It plays the real screens.
+- **Live numbers:** the countdown to the next payday, and the Testnet ledger closing in the hero.
+  Both are real and both keep moving. A number that cannot be true is never shown, and a number
+  that is only decoration is not a number worth printing.
 
 ## Patterns
 
-**Stepped flows.** A form that would scroll becomes steps (the payroll form is *Team*,
-*Schedule*, *Review and lock*).
+**The wheel** (`Dial`). For choosing one of a known set: how often, how many, which payday.
 
-- Progress sits at the top and doubles as navigation.
-- Each step opens with a question as its title ("Who are you paying?").
-- A footer holds Back and Continue. Continue names the next step.
-- People can move freely between steps. The last step lists anything missing, with a way back
-  to fix it, and holds the one primary action.
-- Changing step scrolls the form's top into view and slides the new step in from the side
-  you're moving toward.
+- The choice on the reading line is full ink; the ones either side are half strength and curve
+  away. Exactly one hole is punched violet, and it marks the choice.
+- Drag, flick, tap a neighbour, scroll over it, or use the arrow keys. Number wheels can be typed.
+- It spins in when a screen opens, and keeps turning into the next question's answers.
+- What the choice means sits right above the button and changes at every hole.
+- Labels are short enough to be huge: three words at most.
+- Inside a page that scrolls, a wheel leaves vertical swipes to the page and answers taps.
+- Not for text, amounts or long lists that need searching.
 
-**Required fields** say so beside their label. Errors appear once a field is left, or when
-someone tries to continue; the first field to fix takes focus.
+**Menus** (`Menu`). For a few things to do with one object, like the connected wallet.
 
-**Sample data.** Forms open with fresh, realistic sample values every time the page is entered:
-names, pay and a schedule. Wallet addresses are never invented, and an address someone typed is
-kept.
+- The wheel's strip laid flat: one hole to a choice. One choice is always in front, its hole punched,
+  and the others wait at half strength, so what a tap will do is seen before it is done.
+- The front follows the pointer, a sliding finger or the arrow keys. One tap is still enough.
+- It drops from its button on wide screens and comes up from the bottom on phones.
+- Choices are verbs in large type, with no icons except the arrow on one that leaves the app.
+- Not for picking a value; that's the wheel. Not for moving between pages; that's the navigation.
+
+**Questions** (`Question`, `QuestionBar`).
+
+- The title is the question. One line of help at most.
+- Back, the progress slots and Close sit at the top. On phones the app's own bars step aside.
+- Every question has its own address, so the phone's back gesture returns to the one before.
+- The button names what comes next. A second, quieter action is allowed when there is another way to
+  answer ("Choose the last payday instead").
+- Closing keeps the draft.
+- A screen with nothing to choose shows one object, with the words beside the button.
+
+**Typed answers** are set large on a ruled line. Errors appear when someone tries to go on, say how
+to fix it, and shake once. A wallet address shows all 56 characters, so it can be checked.
+
+**The review** lists every answer on one slip. Tapping a line opens that question alone, and Done
+returns. It holds the one action that can't be undone lightly.
+
+**While a signature is pending** it is the only thing on screen.
+
+**My pay** puts the next payday in front. The same button waits, claims, then offers the next one.
+
+**Sample data.** A fresh payroll opens with a sample name, amount and schedule, and says the name is
+a sample. Wallet addresses are never invented. A draft someone has started is kept until it's locked.
 
 **Notices** sit next to the action that caused them, say what happened and what to do next,
 and never apologise.
@@ -141,7 +172,8 @@ stock people, hands, multiple phones, distorted devices, garbled text, all-caps 
 
 ## Before shipping a screen
 
-- It does one job, and its title says what that job is.
+- It asks one thing, and the button says what comes next.
+- What can be chosen next is already in view.
 - It reads cleanly without the accent colour.
-- It works at 390pt and 1440px, with keyboard only, and with reduced motion.
-- The web build and the Flutter build match side by side.
+- It works at 360 x 600, 390pt and 1440px, with the keyboard open, with keyboard only, and with
+  reduced motion.

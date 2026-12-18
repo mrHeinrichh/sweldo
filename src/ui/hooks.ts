@@ -56,3 +56,28 @@ export function useNow(intervalMs = 1000) {
 export function isPhonePlatform() {
   return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
 }
+
+/**
+ * Keeps the button above the phone keyboard. iOS lays its keyboard over the
+ * page, so the space it covers is measured and given back as `--keyboard`.
+ */
+export function useKeyboardSpace() {
+  useEffect(() => {
+    const view = window.visualViewport
+    if (!view) return
+    const root = document.documentElement
+    const measure = () => {
+      const covered = window.innerHeight - view.height - view.offsetTop
+      // Small differences are the browser's own bars, not a keyboard.
+      root.style.setProperty('--keyboard', `${covered > 120 ? Math.round(covered) : 0}px`)
+    }
+    measure()
+    view.addEventListener('resize', measure)
+    view.addEventListener('scroll', measure)
+    return () => {
+      view.removeEventListener('resize', measure)
+      view.removeEventListener('scroll', measure)
+      root.style.removeProperty('--keyboard')
+    }
+  }, [])
+}

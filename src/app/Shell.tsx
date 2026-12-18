@@ -12,7 +12,7 @@ import { ContentWidth } from '../ui/Layout'
 import { SweldoLogo } from '../ui/Logo'
 import { PingDot } from '../ui/Motion'
 import { Collapse } from '../ui/Notice'
-import { navigate, routeFor, ROUTES, useLocation } from './router'
+import { isPayrollFlow, navigate, routeFor, ROUTES, useLocation } from './router'
 import './shell.css'
 
 /** Frame shared by every destination: top bar, network warning, navigation. */
@@ -22,12 +22,13 @@ export function Shell({ children }: { children: ReactNode }) {
   const sm = useUp('sm')
   const current = routeFor(path)
   const scroller = useRef<HTMLElement>(null)
+  const asking = isPayrollFlow(path)
 
   // Each destination starts at its top, as each Flutter page has its own scroll.
   useEffect(() => { scroller.current?.scrollTo({ top: 0 }) }, [path])
 
   return (
-    <div className="shell">
+    <div className={`shell ${asking && !wide ? 'is-asking' : ''}`}>
       <header className="top-bar">
         <ContentWidth className="top-bar-row">
           <SweldoLogo compact={!sm} onClick={() => navigate('/')} />
@@ -58,11 +59,10 @@ export function Shell({ children }: { children: ReactNode }) {
       </header>
       <WrongNetworkBanner />
       <main className="shell-main" ref={scroller}>
-        <div className="page-transition" key={path}>{children}</div>
+        {/* The payroll questions are one page: its wheel keeps turning between them. */}
+        <div className="page-transition" key={asking ? 'payroll' : path}>{children}</div>
       </main>
-      {/* Pages can pin actions here, above the bottom navigation, on phones. */}
-      <div id="page-bar" className="page-bar-slot" />
-      {!wide && <BottomNav currentPath={current.path} />}
+      {!wide && !asking && <BottomNav currentPath={current.path} />}
       <ConnectWalletSheet />
     </div>
   )
@@ -122,11 +122,11 @@ function BottomNav({ currentPath }: { currentPath: string }) {
   )
 }
 
-/** A scrolling destination with an optional page title and the footer. */
-export function PageFrame({ title, description, children }: { title?: string; description?: string; children: ReactNode }) {
+/** A scrolling destination with an optional page title and the footer. `bleed` lets the page reach both edges. */
+export function PageFrame({ title, description, bleed, children }: { title?: string; description?: string; bleed?: boolean; children: ReactNode }) {
   return (
-    <div className="page-frame">
-      <ContentWidth className="page-frame-body">
+    <div className={`page-frame ${bleed ? 'is-bleed' : ''}`}>
+      <ContentWidth className="page-frame-body" flush={bleed}>
         {title && (
           <header className="page-frame-header">
             <h1 className="page-title m0">{title}</h1>

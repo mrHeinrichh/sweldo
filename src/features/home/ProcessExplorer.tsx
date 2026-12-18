@@ -1,32 +1,32 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { ArrowRightLeft, ChevronRight, HandCoins, Hourglass, PenLine, UsersRound, type LucideIcon } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { easeOutBack } from '../../ui/curves'
-import { useReducedMotion, useResponsive, useUp } from '../../ui/hooks'
+import { Dial } from '../../ui/Dial'
+import { useReducedMotion, useResponsive, useWide } from '../../ui/hooks'
 import { Tilt3D } from '../../ui/Motion'
 import { FRAME, IPhoneFrame } from '../story/IPhoneFrame'
 import { ConvertScreen, EmployerScreen, WorkerScreen } from '../story/PhoneScreens'
+import '../story/story.css'
 
 type Screen = 'employer' | 'worker' | 'convert'
-type Step = { icon: LucideIcon; title: string; body: string; screen: Screen; from: number; to: number }
+type Step = { title: string; body: string; screen: Screen; from: number; to: number }
 
 const STEPS: Step[] = [
-  { icon: UsersRound, title: 'Add your team', body: 'A wallet, a name and the total pay for each person.', screen: 'employer', from: 4.6, to: 6.4 },
-  { icon: PenLine, title: 'Sign once', body: 'Your wallet approves one transaction that locks every payout.', screen: 'employer', from: 6.4, to: 10.3 },
-  { icon: Hourglass, title: 'Payday unlocks', body: 'Each payout opens on its payday, to the second.', screen: 'worker', from: 16.9, to: 20.6 },
-  { icon: HandCoins, title: 'Claim in one tap', body: 'The worker approves in their wallet and the pay lands in it.', screen: 'worker', from: 21.3, to: 25.4 },
-  { icon: ArrowRightLeft, title: 'Take it in pesos', body: 'Or convert USDC to PHPT in the same transaction.', screen: 'convert', from: 27.0, to: 30.4 },
+  { title: 'Set it up', body: 'A few short questions, one at a time.', screen: 'employer', from: 5.1, to: 6.9 },
+  { title: 'Sign once', body: 'One approval in your wallet locks every payday.', screen: 'employer', from: 7.4, to: 10.3 },
+  { title: 'Payday', body: 'Each one opens on its date, to the second.', screen: 'worker', from: 17.2, to: 20.8 },
+  { title: 'Claim it', body: 'One tap, and the pay is in their own wallet.', screen: 'worker', from: 21.3, to: 25.3 },
+  { title: 'Get pesos', body: 'Or turn USDC into PHPT in the same transaction.', screen: 'convert', from: 27.0, to: 30.4 },
 ]
 
 /**
- * "How a payroll runs", hands-on: pick a step and a 3D iPhone turns to
- * play it. A short tour runs on its own until someone takes over.
+ * How a payroll runs, one step at a time: turn the wheel and the phone plays
+ * it. It runs through them by itself until someone takes over.
  */
 export function ProcessExplorer() {
   const reduced = useReducedMotion()
-  const wide = useUp('lg')
   const [step, setStep] = useState(0)
   const [progress, setProgress] = useState(0)
-  const [tourStarted, setTourStarted] = useState(false)
+  const [started, setStarted] = useState(false)
   const touring = useRef(false)
   const advance = useRef<number | null>(null)
   const root = useRef<HTMLDivElement>(null)
@@ -36,10 +36,10 @@ export function ProcessExplorer() {
     const token = ++playToken.current
     const duration = (STEPS[index].to - STEPS[index].from) * 1000
     if (reduced) { setProgress(1); return }
-    const started = performance.now()
+    const begun = performance.now()
     const tick = (now: number) => {
       if (token !== playToken.current) return
-      const t = Math.min(1, (now - started) / duration)
+      const t = Math.min(1, (now - begun) / duration)
       setProgress(t)
       if (t < 1) { requestAnimationFrame(tick); return }
       if (!touring.current) return
@@ -60,74 +60,42 @@ export function ProcessExplorer() {
     play(next)
   }, [play])
 
-  // Start the self-running tour once the explorer is mostly in view.
+  // Starts once it's mostly in view.
   useEffect(() => {
     const node = root.current
-    if (!node || tourStarted) return
+    if (!node || started) return
     const observer = new IntersectionObserver((entries) => {
       if (!entries.some((entry) => entry.intersectionRatio >= 0.35)) return
       observer.disconnect()
-      setTourStarted(true)
+      setStarted(true)
       touring.current = !reduced
       select(0, false)
     }, { threshold: [0, 0.35, 0.6] })
     observer.observe(node)
     return () => observer.disconnect()
-  }, [tourStarted, reduced, select])
+  }, [started, reduced, select])
 
   useEffect(() => () => {
     playToken.current += 1
     if (advance.current) window.clearTimeout(advance.current)
   }, [])
 
-  const g = tourStarted ? STEPS[step].from + (STEPS[step].to - STEPS[step].from) * progress : STEPS[0].to
-  const stageHeight = useResponsive(470, { md: 560, lg: 640 })
-  const scale = useResponsive(0.48, { md: 0.56, lg: 0.64 })
-
-  const onKey = (event: KeyboardEvent) => {
-    if (event.key === 'ArrowDown') { event.preventDefault(); select(step + 1) }
-    else if (event.key === 'ArrowUp') { event.preventDefault(); select(step - 1) }
-  }
-
-  const list = (
-    <div className="process-list">
-      {STEPS.map((item, index) => (
-        <StepTile key={item.title} index={index} step={item} selected={index === step} progress={progress} onClick={() => select(index)} />
-      ))}
-    </div>
-  )
-  const stage = <PhoneStage step={step} g={g} scale={scale} height={stageHeight} />
+  const g = started ? STEPS[step].from + (STEPS[step].to - STEPS[step].from) * progress : STEPS[0].from
+  const height = useResponsive(396, { md: 540, lg: 660 })
+  const scale = useResponsive(0.43, { md: 0.58, lg: 0.68 })
+  const wide = useWide()
 
   return (
-    <div ref={root} className={`process ${wide ? 'wide' : ''}`} onKeyDown={onKey}>
-      {wide ? <>{list}{stage}</> : <>{stage}{list}</>}
+    <div ref={root} className="runs">
+      <div className="runs-phone"><PhoneStage step={step} g={g} scale={scale} height={height} /></div>
+      <div className="runs-wheel">
+        <Dial label="Steps in a payroll" options={STEPS.map((item) => item.title)} index={step} onChange={(index) => select(index)} size={wide ? 88 : 52} pitch={wide ? 1.5 : 1.35} touch="tap" />
+        <div className="runs-body">
+          <p key={step}>{STEPS[step].body}</p>
+          <span className="runs-progress" aria-hidden><span style={{ transform: `scaleX(${progress})` }} /></span>
+        </div>
+      </div>
     </div>
-  )
-}
-
-function StepTile({ index, step, selected, progress, onClick }: { index: number; step: Step; selected: boolean; progress: number; onClick: () => void }) {
-  const Icon = step.icon
-  return (
-    <button
-      type="button"
-      className={`process-tile ${selected ? 'selected' : ''}`}
-      aria-pressed={selected}
-      aria-label={`Step ${index + 1}: ${step.title}. ${step.body}`}
-      onClick={onClick}
-    >
-      <span className="process-tile-row">
-        <span className="process-tile-icon"><Icon size={19} /></span>
-        <span className="process-tile-text">
-          <span className="t-subtitle process-tile-title">{index + 1}. {step.title}</span>
-          {/* The description opens on the selected step. */}
-          <span className={`sw-collapse ${selected ? 'open' : ''}`}>
-            <span><span className="t-body-sm process-tile-body">{step.body}</span></span>
-          </span>
-        </span>
-        <ChevronRight size={18} className="process-tile-chevron" />
-      </span>
-      {selected && <span className="process-tile-progress"><span style={{ width: `${progress * 100}%` }} /></span>}
-    </button>
   )
 }
 
@@ -139,12 +107,12 @@ function PhoneStage({ step, g, scale, height }: { step: number; g: number; scale
   const w = FRAME.width * scale
   const h = FRAME.height * scale
   const swing = useSwing(step)
-  const baseY = -16 + 34 * swing // turns in from the right
+  const baseY = -14 + 30 * swing // turns in from the right
 
   return (
-    <div className="process-stage" style={{ height }}>
+    <div className="process-stage" style={{ height }} aria-hidden>
       <span className="process-ground" style={{ width: w * (0.9 + 0.15 * Math.abs(swing)), bottom: (height - h) / 2 - 18 }} />
-      <Tilt3D maxTilt={9} baseX={7} baseY={baseY} perspective={1111} radius={68 * scale} style={{ width: w, height: h }}>
+      <Tilt3D maxTilt={9} baseX={6} baseY={baseY} perspective={1111} radius={68 * scale} style={{ width: w, height: h }}>
         <div style={{ width: FRAME.width, height: FRAME.height, transform: `scale(${scale})`, transformOrigin: '0 0' }}>
           <ExtrudedPhone screen={screen} />
         </div>

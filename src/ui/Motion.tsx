@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
-import { easeInOutCubic } from './curves'
 import { useReducedMotion } from './hooks'
 
 /** Tailwind's `animate-ping`: a solid dot with a ring that keeps radiating. */
@@ -9,29 +8,6 @@ export function PingDot({ color = 'var(--payday)', size = 8 }: { color?: string;
       <span />
       <span />
     </span>
-  )
-}
-
-/** Tailwind's `animate-pulse` placeholder for content that is loading. */
-export function Skeleton({ width = '100%', height, radius = 6 }: { width?: number | string; height: number; radius?: number }) {
-  return <span className="sw-skeleton" style={{ width, height, borderRadius: radius }} aria-hidden />
-}
-
-/** A card with two faces that turns over in 3D when `flipped` changes. */
-export function FlipCard({ front, back, flipped, vertical, duration = 700 }: {
-  front: ReactNode; back: ReactNode; flipped: boolean; vertical?: boolean; duration?: number
-}) {
-  const angle = useTween(flipped ? Math.PI : 0, duration, easeInOutCubic)
-  const showBack = angle > Math.PI / 2
-  // Lift toward the viewer mid-turn, so the card reads as an object.
-  const lift = 1 + Math.sin(angle) * 0.06
-  const turn = vertical ? `rotateX(${-angle}rad)` : `rotateY(${-angle}rad)`
-  return (
-    <div className="sw-flip" style={{ transform: `perspective(714px) ${turn} scale(${lift})` }}>
-      <div className="sw-flip-face" style={showBack ? { transform: vertical ? 'rotateX(180deg)' : 'rotateY(180deg)' } : undefined}>
-        {showBack ? back : front}
-      </div>
-    </div>
   )
 }
 

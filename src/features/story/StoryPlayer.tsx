@@ -147,7 +147,7 @@ export function StoryPlayer({ onFinishedAction, finishedLabel, autoplay = false 
             <Play size={34} fill="#fff" strokeWidth={0} />
           </button>
           <div>
-            <div className="t-title">Watch Ana get paid</div>
+            <div className="t-title">Play the story</div>
             <div className="t-body-sm" style={{ marginTop: 2 }}>
               {reduced ? '7 scenes. Step through at your own pace.' : `${Math.round(STORY_TOTAL)} seconds, from payroll to pesos`}
             </div>

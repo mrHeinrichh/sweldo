@@ -1,0 +1,67 @@
+/* The button a menu drops from. Filled while its menu is open. */
+.menu { position: relative; display: inline-flex; }
+.menu-button {
+  display: inline-flex; align-items: center; gap: var(--s-sm); height: 44px; padding: 0 14px 0 16px;
+  background: #fff; border: 1px solid var(--rule); border-radius: 999px; color: var(--ink); cursor: pointer;
+  transition: background-color 180ms ease-out, border-color 180ms ease-out, color 180ms ease-out, transform 180ms ease-out;
+}
+.menu-button:active { transform: scale(.97); }
+.menu-button:focus-visible { outline: 2px solid var(--stamp); outline-offset: 4px; }
+.menu-button[aria-expanded="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.menu-chevron { margin-left: -2px; opacity: .6; transition: transform 240ms var(--ease-move); }
+.menu-button[aria-expanded="true"] .menu-chevron { transform: rotate(180deg); }
+@media (hover: hover) { .menu-button:not([aria-expanded="true"]):hover { border-color: rgba(20, 33, 58, .35); } }
+
+/* Feeds out from under its button, like paper. */
+.menu-panel {
+  position: absolute; right: 0; top: calc(100% + 10px); z-index: 40; width: 344px; overflow: hidden;
+  background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--r-panel);
+  box-shadow: 0 24px 48px -16px rgba(20, 33, 58, .3); animation: menu-out 280ms var(--ease-enter);
+}
+@keyframes menu-out { from { clip-path: inset(-60px -60px 100% -60px); } to { clip-path: inset(-60px -60px -80px -60px); } }
+.menu-panel.is-leaving { pointer-events: none; opacity: 0; transform: translateY(-6px); transition: opacity 130ms ease-in, transform 130ms ease-in; }
+
+.menu-heading { border-bottom: 1px solid var(--rule); }
+.menu-list { --row: 56px; --strip: 46px; position: relative; overflow: hidden; touch-action: none; }
+
+/* The same strip that goes round the wheel: greenbar bands, sprocket holes and the tear line. */
+.menu-strip {
+  position: absolute; inset: 0 auto 0 0; width: var(--strip); pointer-events: none;
+  background:
+    linear-gradient(var(--rule) 50%, transparent 50%) 100% 0 / 1px 6px repeat-y,
+    radial-gradient(circle, var(--paper) 6px, var(--rule) 6.6px, var(--rule) 7.4px, transparent 8px) 0 0 / 100% var(--row) repeat-y,
+    linear-gradient(var(--greenbar) 50%, #fff 50%) 0 0 / 100% calc(var(--row) * 2) repeat-y;
+  animation: menu-feed 460ms var(--ease-enter);
+}
+/* Two lines of paper run through as it opens. */
+@keyframes menu-feed { from { background-position: 100% 0, 0 calc(var(--row) * -2), 0 calc(var(--row) * -2); } }
+.menu-punch {
+  position: absolute; left: 50%; top: calc(var(--row) / 2); width: 16px; height: 16px; margin: -8px 0 0 -8px;
+  border-radius: 50%; background: var(--stamp); transform: translateY(calc(var(--front) * var(--row)));
+  /* Leans back, rolls, settles: the wheel's own move. */
+  transition: transform 240ms cubic-bezier(.5, -.3, .3, 1.25), scale 150ms ease-out;
+  animation: menu-punch 240ms 180ms cubic-bezier(.34, 1.56, .64, 1) backwards;
+}
+@keyframes menu-punch { from { scale: 0; } }
+.menu-list.is-chosen .menu-punch { scale: 1.45; }
+
+.menu-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; box-sizing: border-box;
+  width: 100%; height: var(--row); padding: 0 18px 0 calc(var(--strip) + 14px); border: 0; outline: none; background: none;
+  font: 800 21px/1 var(--font); letter-spacing: -.035em; color: var(--ink); text-align: left; text-decoration: none; white-space: nowrap;
+  cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+/* Half strength still clears 3:1 at this size. */
+.menu-item > * { flex: none; opacity: .55; transition: opacity 160ms ease-out, transform 240ms cubic-bezier(.5, -.3, .3, 1.25); }
+/* The one in front sits furthest from the strip, as it does on the wheel. */
+.menu-item.is-front > * { opacity: 1; }
+.menu-item.is-front > span { transform: translateX(6px); }
+.menu-list.is-chosen .menu-item:not(.is-front) > * { opacity: .2; }
+
+/* On phones it fills the sheet, strip to the very edge, in the thumb's half of the screen. */
+.menu-sheet { margin: 0 calc(var(--s-xl) * -1) calc((var(--s-xl) + env(safe-area-inset-bottom)) * -1); }
+.menu-sheet .menu-heading { margin-top: -18px; }
+.menu-sheet .menu-list { --row: min(64px, 13dvh); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+.menu-sheet .menu-item { padding-right: 24px; font-size: clamp(21px, 7vw, 30px); letter-spacing: -.04em; }
+
+@media (forced-colors: active) { .menu-item:focus { outline: 2px solid; outline-offset: -2px; } }

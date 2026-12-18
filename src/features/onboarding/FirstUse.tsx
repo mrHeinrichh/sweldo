@@ -1,14 +1,23 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, Check, ShieldCheck, UsersRound, Wallet } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { Wallet } from 'lucide-react'
 import { navigate } from '../../app/router'
 import { useWallet } from '../../state/wallet'
 import { Button } from '../../ui/Button'
-import { Dialog } from '../../ui/Dialog'
+import { Dial } from '../../ui/Dial'
+import { SweldoLogo } from '../../ui/Logo'
+import { Question } from '../../ui/Question'
+import { WalletTile } from '../../ui/WalletTile'
 import './onboarding.css'
 
 type Role = 'employer' | 'employee'
 const ROLE_KEY = 'sweldo-role-v1'
 const rolePath = (role: Role) => role === 'employer' ? '/employer' : '/pay'
+
+const ROLES: { role: Role; label: string; detail: string }[] = [
+  { role: 'employer', label: 'Paying my team', detail: 'Set up payroll and lock it with one signature.' },
+  { role: 'employee', label: 'Getting paid', detail: 'See your paydays and claim your pay.' },
+]
 
 function savedRole(): Role | null {
   try {
@@ -17,11 +26,15 @@ function savedRole(): Role | null {
   } catch { return null }
 }
 
-/** The role choice comes before the optional guide or a wallet approval. */
+/**
+ * A first visit, one question at a time: why you're here, then your wallet.
+ * The wallet is asked for once. After that the app asks only when it needs it.
+ */
 export function FirstUse({ children, enabled = true }: { children: ReactNode; enabled?: boolean }) {
   const wallet = useWallet()
   const [role, setRole] = useState<Role | null>(savedRole)
-  const [offerWallet, setOfferWallet] = useState(true)
+  const [picked, setPicked] = useState(0)
+  const [askWallet, setAskWallet] = useState(false)
   const routed = useRef(false)
 
   useEffect(() => {
@@ -31,61 +44,54 @@ export function FirstUse({ children, enabled = true }: { children: ReactNode; en
     if (role && (!path || path === '/')) navigate(rolePath(role))
   }, [enabled, role])
 
-  const choose = (next: Role) => {
+  const choose = () => {
+    const next = ROLES[picked].role
     try { localStorage.setItem(ROLE_KEY, next) } catch { /* The choice still works for this visit. */ }
     setRole(next)
-    setOfferWallet(true)
-    navigate(rolePath(next))
+    setAskWallet(!wallet.session)
+    // An employer's next question is the payroll itself.
+    navigate(next === 'employer' ? '/employer/new' : '/pay')
   }
-  const dismissWallet = useCallback(() => setOfferWallet(false), [])
-  const keepChoosing = useCallback(() => {}, [])
-  const showRole = enabled && role === null
-  const showWallet = enabled && role !== null && offerWallet && !wallet.session
-    && wallet.status === 'disconnected' && !wallet.sheetOpen
+  const later = useCallback(() => setAskWallet(false), [])
+  // Answered once a wallet connects, so disconnecting later doesn't ask again.
+  if (askWallet && wallet.session) setAskWallet(false)
 
+  const asking = !enabled ? null : role === null ? 'role' : askWallet && !wallet.session ? 'wallet' : null
   return (
     <>
-      <div inert={showRole || showWallet} aria-hidden={showRole || showWallet || undefined}>{children}</div>
-      {showRole && (
-        <Dialog label="Choose your role" onClose={keepChoosing} className="first-use-dialog">
-          <div className="first-use-step"><span>1</span> Choose your role</div>
-          <h1 className="first-use-title">Welcome to Sweldo</h1>
-          <p className="t-body-sm first-use-lede">Are you an employer or employee? We’ll take you to the right place.</p>
-          <div className="first-use-roles">
-            <RoleChoice role="employer" title="I’m an employer" description="Set up payroll, pay your team, and follow each payout." onChoose={choose} />
-            <RoleChoice role="employee" title="I’m an employee" description="See your pay schedule and claim money to your wallet." onChoose={choose} />
-          </div>
-          <p className="t-caption first-use-footnote">You can switch between Pay your team and My pay anytime.</p>
-        </Dialog>
-      )}
-      {showWallet && (
-        <Dialog label="Wallet not connected" onClose={dismissWallet} className="first-use-dialog first-use-wallet">
-          <div className="first-use-step"><Check size={15} /> Role selected <span>2</span> Connect your wallet</div>
-          <span className="first-use-wallet-icon"><Wallet size={30} /></span>
-          <h2 className="first-use-title">Wallet not connected</h2>
-          <p className="t-body-sm first-use-lede">
-            {role === 'employer'
-              ? 'Connect your wallet to create payroll and approve payments to your team.'
-              : 'Connect the wallet your employer added to payroll to see and claim your pay.'}
-          </p>
-          <div className="first-use-actions">
-            <Button label="Connect it now" icon={<ArrowRight />} large expand onClick={() => { dismissWallet(); wallet.openSheet() }} />
-            <Button label="Explore first" tone="quiet" expand onClick={dismissWallet} />
-          </div>
-          <p className="t-caption first-use-footnote"><ShieldCheck size={15} /> Your wallet stays in your control. Use Testnet to get started.</p>
-        </Dialog>
+      <div inert={asking !== null} aria-hidden={asking !== null || undefined}>{children}</div>
+      {asking && createPortal(
+        <div className="first-use" role="dialog" aria-modal="true" aria-labelledby="question-title">
+          <div className="first-use-bar"><SweldoLogo /></div>
+          {asking === 'role' ? (
+            <Question
+              id="role"
+              title="What brings you here?"
+              help="Turn the wheel, or tap your answer."
+              detail={ROLES[picked].detail}
+              actions={<Button label="Continue" large onClick={choose} />}
+            >
+              <Dial label="What brings you here?" options={ROLES.map((item) => item.label)} index={picked} onChange={setPicked} size={72} hint />
+            </Question>
+          ) : (
+            <Question
+              id="wallet"
+              art={<WalletTile />}
+              title="Connect your wallet."
+              help={role === 'employer'
+                ? 'You’ll sign payroll with it. Sweldo never holds your money or your keys.'
+                : 'Use the wallet your employer pays. Your paydays show up as soon as you connect.'}
+              actions={(
+                <>
+                  <Button label="Connect wallet" icon={<Wallet />} large onClick={wallet.openSheet} />
+                  <Button label="Look around first" tone="quiet" large onClick={later} />
+                </>
+              )}
+            />
+          )}
+        </div>,
+        document.body,
       )}
     </>
-  )
-}
-
-function RoleChoice({ role, title, description, onChoose }: { role: Role; title: string; description: string; onChoose: (role: Role) => void }) {
-  const Icon = role === 'employer' ? UsersRound : Wallet
-  return (
-    <button type="button" className="first-use-role sw-interactive" onClick={() => onChoose(role)}>
-      <span className="first-use-role-icon"><Icon size={24} /></span>
-      <span className="first-use-role-copy"><span className="t-subtitle">{title}</span><span className="t-body-sm">{description}</span></span>
-      <ArrowRight size={19} className="first-use-role-arrow" />
-    </button>
   )
 }

@@ -42,8 +42,3 @@ export function WalletAddressQr({ address, open, onClose }: { address: string; o
     </div>
   </Sheet>
 }
-
-/** Opens [WalletAddressQr] from a wallet summary. */
-export function WalletQrButton({ onClick, label = 'My wallet QR' }: { onClick: () => void; label?: string }) {
-  return <button type="button" className="wallet-qr-open" onClick={onClick}><QrCode size={15} aria-hidden /> {label}</button>
-}

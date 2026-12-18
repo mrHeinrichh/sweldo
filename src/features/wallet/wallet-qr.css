@@ -57,7 +57,3 @@
 .wallet-address-card { display: grid; place-items: center; padding: var(--s-lg); border: 1px solid var(--rule); border-radius: var(--r-panel); background: #fff; }
 .wallet-address-qr { display: block; width: min(100%, 248px); height: auto; aspect-ratio: 1; }
 .wallet-address-pending { display: grid; place-items: center; width: min(100%, 248px); aspect-ratio: 1; color: var(--ink-faint); }
-.wallet-qr-open { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; color: var(--stamp); cursor: pointer; font: 600 13px/1 var(--font); transition: background-color var(--quick) ease-out; }
-.wallet-qr-open:hover { background: var(--stamp-wash); }
-.wallet-qr-open:focus-visible { outline: 2px solid var(--stamp); outline-offset: 2px; }
-.overview-cell .wallet-qr-open { margin-top: 6px; }

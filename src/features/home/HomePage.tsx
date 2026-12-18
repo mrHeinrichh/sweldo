@@ -1,131 +1,84 @@
-import type { ReactNode } from 'react'
-import { ArrowRightLeft, CirclePlay, Coins, ShieldCheck, Undo2 } from 'lucide-react'
+import { CirclePlay } from 'lucide-react'
 import { PageFrame } from '../../app/Shell'
 import { navigate } from '../../app/router'
 import { assetLabel, conversionPair } from '../../state/config'
 import { Button } from '../../ui/Button'
-import { easeOutCubic } from '../../ui/curves'
-import { useWide } from '../../ui/hooks'
 import { PayrollPaper } from '../../ui/Paper'
-import { useScrollProgress, useSmoothScroll } from '../../ui/scroll-progress'
+import { useSmoothScroll } from '../../ui/scroll-progress'
 import { StoryPlayer } from '../story/StoryPlayer'
-import { DemoPayCard } from './DemoPayCard'
+import { PAYROLL_PATH } from '../payroll/steps'
+import { HeroWheel } from './HeroWheel'
 import { LedgerPulse } from './LedgerPulse'
-import { PageSpine, type SpineSection } from './PageSpine'
-import { PayoutStack3D } from './PayoutStack3D'
 import { ProcessExplorer } from './ProcessExplorer'
 import './home.css'
 
-const SECTIONS: SpineSection[] = [
-  { id: 'home-overview', label: 'Overview' },
-  { id: 'home-process', label: 'How it runs' },
-  { id: 'home-story', label: 'The story' },
-  { id: 'home-money', label: 'The money' },
-]
-
+/** One message to a screen: what it is, how it runs, the story, and where the money sits. */
 export function HomePage() {
-  const wide = useWide()
-  // Momentum scrolling belongs to the landing page only.
+  // Momentum scrolling belongs to this page only.
   useSmoothScroll()
-
   return (
-    <PageFrame>
-      <PageSpine sections={SECTIONS} />
-      <div className="home-page">
-        <section id="home-overview" className={`home-hero ${wide ? 'wide' : ''}`}>
-          <Intro wide={wide} />
-          <DemoPayCard assetLabel={assetLabel} />
-        </section>
-        <div className="home-gap" />
-        <Section id="home-process" title="How a payroll runs" lede="Pick a step to see it on the phone. Arrow keys move between steps.">
-          <div data-tour="process"><ProcessExplorer /></div>
-        </Section>
-        <div className="home-gap" />
-        <Section id="home-story" title="Watch it start to finish" lede="A 36-second story: one worker, from a locked payroll to pay in her wallet.">
-          <StoryPlayer finishedLabel="Set up payroll" onFinishedAction={() => navigate('/employer')} />
-        </Section>
-        <div className="home-gap" />
-        <Section id="home-money" title="Where the money is">
-          <MoneyFacts />
-        </Section>
-      </div>
+    <PageFrame bleed>
+      <section className="hero">
+        <div className="hero-words">
+          <h1 className="headline">Every payday, locked&nbsp;in.</h1>
+          <p className="lede">Sign once to lock a team’s pay on Stellar. Everyone claims their own the moment payday comes.</p>
+          <div className="hero-actions" data-tour="hero-actions">
+            <Button label="Set up payroll" large onClick={() => navigate(PAYROLL_PATH)} />
+            <Button label="See my pay" tone="quiet" large onClick={() => navigate('/pay')} />
+          </div>
+          <div className="hero-pulse"><LedgerPulse /></div>
+        </div>
+        <HeroWheel assetLabel={assetLabel} />
+      </section>
+
+      <section className="chapter">
+        <h2 className="headline chapter-title">Sign once, paid on&nbsp;time.</h2>
+        <ProcessExplorer />
+      </section>
+
+      <section className="chapter">
+        <h2 className="headline chapter-title">Watch Ana get&nbsp;paid.</h2>
+        <div className="chapter-body">
+          <StoryPlayer finishedLabel="Set up payroll" onFinishedAction={() => navigate(PAYROLL_PATH)} />
+          <div className="story-more"><Button label="Open it full size" icon={<CirclePlay />} tone="quiet" onClick={() => navigate('/story')} /></div>
+        </div>
+      </section>
+
+      <section className="chapter">
+        <h2 className="headline chapter-title">Your pay waits on&nbsp;Stellar.</h2>
+        <div className="chapter-body"><MoneyFacts /></div>
+      </section>
+
+      <section className="chapter last">
+        <h2 className="headline chapter-title">Payday is coming.</h2>
+        <div className="chapter-body hero-actions">
+          <Button label="Set up payroll" large onClick={() => navigate(PAYROLL_PATH)} />
+          <Button label="See my pay" tone="quiet" large onClick={() => navigate('/pay')} />
+        </div>
+        <p className="last-note">Sweldo runs on Stellar Testnet, with test money.</p>
+      </section>
     </PageFrame>
   )
 }
 
-/**
- * A section of the sheet. Its rule draws itself as the paper advances —
- * scroll position drives it, so it runs back the other way when the
- * reader scrolls up. Nothing here fades or slides in on arrival.
- */
-function Section({ id, title, lede, children }: { id: string; title: string; lede?: string; children: ReactNode }) {
-  const [ref, progress] = useScrollProgress<HTMLElement>(0.92, 0.62)
-  return (
-    <section id={id} ref={ref}>
-      <h2 className="home-section-title m0">{title}</h2>
-      <span className="home-section-rule" aria-hidden>
-        <span style={{ transform: `scaleX(${easeOutCubic(progress)})` }} />
-      </span>
-      {lede && <p className="t-body t-muted m0 home-section-lede">{lede}</p>}
-      {children}
-    </section>
-  )
-}
-
-function Intro({ wide }: { wide: boolean }) {
-  return (
-    <div className="home-intro">
-      <h1 className={`t-display m0 home-title home-seq ${wide ? 'wide' : ''}`} style={{ animationDelay: '60ms' }}>
-        Every payday, locked in.
-      </h1>
-      <p className="t-body m0 home-lede home-seq" style={{ animationDelay: '180ms' }}>
-        Sign once to lock a team’s salaries on Stellar. Each person claims their pay the moment it unlocks, straight to their own wallet. Sweldo never holds the money.
-      </p>
-      <div className="home-pulse home-seq" style={{ animationDelay: '300ms' }}><LedgerPulse /></div>
-      <div className="home-actions home-seq" data-tour="hero-actions" style={{ animationDelay: '380ms' }}>
-        <Button label="Set up payroll" large onClick={() => navigate('/employer')} />
-        <Button label="See my pay" large tone="secondary" onClick={() => navigate('/pay')} />
-      </div>
-      <div className="home-story-link home-seq" style={{ animationDelay: '460ms' }}>
-        <Button label="Watch the 36-second story" icon={<CirclePlay />} tone="quiet" onClick={() => navigate('/story')} />
-      </div>
-      <p className="t-body-sm m0 home-note home-seq" style={{ animationDelay: '520ms' }}>
-        Runs on Stellar Testnet with test money. Connect Varial or xBull.
-      </p>
-    </div>
-  )
-}
-
-/** Plain answers to "where is the money?", beside the payouts themselves. */
+/** Plain answers to the four things people ask about the money. */
 function MoneyFacts() {
-  const wide = useWide()
-  const facts = [
-    { icon: ShieldCheck, label: 'Who holds the money', body: 'The Stellar ledger. Each payout is a claimable balance that only the employee can claim, and only from payday on.' },
-    { icon: Undo2, label: 'Who can cancel', body: 'The employer, for payouts whose payday hasn’t arrived. Pay that has unlocked belongs to the employee.' },
-    { icon: Coins, label: 'What it costs', body: 'A network fee of a fraction of a cent, plus a 1 XLM reserve per payout (0.5 XLM for each of its two claimants), returned to the employer once the payout is claimed or cancelled.' },
-    {
-      icon: ArrowRightLeft,
-      label: 'Local currency',
-      body: conversionPair
-        ? 'Workers can claim test-USDC as PHPT in the same transaction, through Stellar’s built-in exchange.'
-        : 'With a test-USDC build, workers can claim straight into PHPT through Stellar’s built-in exchange.',
-    },
+  const facts: [string, string][] = [
+    ['Who holds it?', 'The Stellar ledger does, not Sweldo. Only the worker can claim a payday, and only once it arrives.'],
+    ['Can it be cancelled?', 'The employer can take a payday back until it arrives. After that it belongs to the worker.'],
+    ['What does it cost?', 'A fraction of a cent in network fees. Each payday also holds 1 XLM, returned to the employer once it’s claimed or cancelled.'],
+    ['Can I take it in pesos?', conversionPair
+      ? 'Yes. Test-USDC pay can be claimed as PHPT in the same transaction.'
+      : 'When payroll is in test-USDC, it can be claimed as PHPT in the same transaction.'],
   ]
-  const paper = (
+  return (
     <PayrollPaper>
-      {facts.map(({ icon: Icon, label, body }) => (
-        <div key={label} className="fact-row">
-          <span className="fact-icon"><Icon size={18} /></span>
-          <div>
-            <div className="t-subtitle">{label}</div>
-            <p className="t-body-sm t-ink m0" style={{ marginTop: 4 }}>{body}</p>
-          </div>
+      {facts.map(([question, answer]) => (
+        <div key={question} className="fact">
+          <h3>{question}</h3>
+          <p>{answer}</p>
         </div>
       ))}
     </PayrollPaper>
   )
-  const stack = <PayoutStack3D assetLabel={assetLabel} />
-  return wide
-    ? <div className="facts wide">{paper}{stack}</div>
-    : <div className="facts">{stack}{paper}</div>
 }

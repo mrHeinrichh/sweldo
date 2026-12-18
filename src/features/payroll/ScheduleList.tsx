@@ -1,132 +1,157 @@
-import { useEffect, useState } from 'react'
-import { ArrowUpRight, Check, ChevronDown, ReceiptText, RefreshCw, Search, Undo2 } from 'lucide-react'
+import { useEffect, useId, useState } from 'react'
+import { Check, ChevronDown, RefreshCw, Search, Undo2 } from 'lucide-react'
 import { formatAmount } from '../../state/amount'
 import { explorer } from '../../state/config'
 import { useSchedules } from '../../state/schedules'
-import { scheduleInitial, type PayrollPayout, type PayrollSchedule } from '../../state/schedules-store'
+import type { PayrollPayout, PayrollSchedule } from '../../state/schedules-store'
 import { useWallet } from '../../state/wallet'
 import { Button, IconButton } from '../../ui/Button'
 import { AlertDialog } from '../../ui/Dialog'
 import { ExternalLink } from '../../ui/ExternalLink'
-import { formatDateTime, plural } from '../../ui/format'
+import { formatDateTime, formatDay, plural } from '../../ui/format'
 import { useNow } from '../../ui/hooks'
 import { KeyText } from '../../ui/KeyText'
-import { Panel } from '../../ui/Layout'
 import { AnimatedNotice, Collapse } from '../../ui/Notice'
+import { PayrollPaper, PunchSlot } from '../../ui/Paper'
 import { ActivityProgress, TransactionActivity } from '../../ui/ActivityProgress'
 
-/** Payroll obligations reconstructed from public Stellar Testnet history. */
+/** Shown before "Show all", so a long history doesn't bury the page. */
+const FIRST_FEW = 5
+
+/** Payrolls already locked, read back from public Stellar Testnet history. One opens at a time. */
 export function ScheduleList() {
   const schedules = useSchedules()
-  const [expanded, setExpanded] = useState(true)
-  const [address, setAddress] = useState(schedules.address ?? '')
-  useEffect(() => { setAddress(schedules.address ?? '') }, [schedules.address])
+  const [open, setOpen] = useState<string | null>(null)
+  const [all, setAll] = useState(false)
   const count = schedules.schedules.length
+  const shown = all ? schedules.schedules : schedules.schedules.slice(0, FIRST_FEW)
 
   return (
-    <Panel className="schedule-list">
-      <div className="schedule-list-head">
-        <button type="button" className="schedule-list-toggle" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded} aria-label={expanded ? 'Collapse recent payrolls' : 'Expand recent payrolls'}>
-          <span className="schedule-list-icon"><ReceiptText size={18} /></span>
-          <span className="schedule-list-titles">
-            <span className="schedule-list-title-row">
-              <span className="t-title">Payroll history</span>
-              <span key={count} className="schedule-count">{count}</span>
-            </span>
-            <span className="t-body-sm">Stellar Testnet</span>
-          </span>
-          <ChevronDown size={20} className={`schedule-list-chevron ${expanded ? 'open' : ''}`} />
-        </button>
-        {schedules.address && (
-          <IconButton icon={<RefreshCw />} label="Check the ledger again" loading={schedules.loading} onClick={schedules.refresh} />
-        )}
+    <section className="past" aria-labelledby="past-title">
+      <div className="past-head">
+        <h2 id="past-title" className="past-title">Past payrolls</h2>
+        {schedules.address && <IconButton icon={<RefreshCw />} label="Check the ledger again" loading={schedules.loading} onClick={schedules.refresh} size={44} />}
       </div>
-      <form className="ledger-address" onSubmit={(event) => { event.preventDefault(); schedules.inspect(address) }}>
-        <label className="field">
-          <span className="t-label">Employer public key</span>
-          <span className="input-box"><span className="input-icon"><Search size={16} /></span><input aria-label="Employer public key" className="mono-input" value={address} onChange={(event) => setAddress(event.target.value)} placeholder="G..." spellCheck={false} /></span>
-        </label>
-        <Button label="Load payroll" icon={<Search />} tone="secondary" loading={schedules.loading} disabled={!address.trim() || schedules.cancellingId !== null} onClick={() => schedules.inspect(address)} />
-      </form>
-      {schedules.checkedAt && <p className="t-caption ledger-checked">Checked {formatDateTime(new Date(schedules.checkedAt))}</p>}
-      <AnimatedNotice data={schedules.notice} gap="top" />
+      <AnimatedNotice data={schedules.notice} />
       {schedules.cancellingId && <TransactionActivity phase={schedules.transactionPhase ?? 'preparing'} title="Returning future payouts" />}
-      {schedules.loading && <ActivityProgress title="Reading payroll history" steps={['Read transactions', 'Verify individual payouts']} current={0} detail="Reading employer transactions and checking each payout on the Stellar ledger…" />}
-      <Collapse open={expanded}>
-        <div className="schedule-tiles">
-          {!count && !schedules.loading && <p role="status" className="t-body-sm">{schedules.balancesLoaded ? 'No supported payroll schedules found for this employer.' : 'Enter an employer public key to view payroll.'}</p>}
-          {schedules.schedules.map((schedule, index) => (
-            <div key={schedule.id}>
-              {index > 0 && <hr className="schedule-divider" />}
-              <ScheduleTile schedule={schedule} />
-            </div>
+      {schedules.loading && !count && <ActivityProgress title="Reading payroll history" steps={['Read transactions', 'Verify individual payouts']} current={0} detail="Reading employer transactions and checking each payout on the Stellar ledger…" />}
+
+      {count > 0 && (
+        <PayrollPaper>
+          {shown.map((schedule) => (
+            <ScheduleLine key={schedule.id} schedule={schedule} open={open === schedule.id} onToggle={() => setOpen(open === schedule.id ? null : schedule.id)} />
           ))}
-        </div>
-      </Collapse>
-    </Panel>
+          {count > shown.length && <button type="button" className="past-more" onClick={() => setAll(true)}>Show all {count} payrolls</button>}
+        </PayrollPaper>
+      )}
+      {!count && !schedules.loading && (
+        <p role="status" className="past-empty">
+          {schedules.balancesLoaded ? 'No payrolls yet from this wallet.' : 'Connect your wallet and the ones you’ve locked show up here.'}
+        </p>
+      )}
+      <Lookup />
+    </section>
   )
 }
 
-function ScheduleTile({ schedule }: { schedule: PayrollSchedule }) {
-  const createdAt = new Date(schedule.createdAt)
-  const [fresh] = useState(() => Date.now() - createdAt.getTime() < 4000)
+/** Anyone's payroll is public on Stellar, so any employer address can be looked up. */
+function Lookup() {
+  const schedules = useSchedules()
+  const { session } = useWallet()
+  const [asked, setAsked] = useState(false)
+  const [address, setAddress] = useState('')
+  useEffect(() => { setAddress(schedules.address === session?.address ? '' : schedules.address ?? '') }, [schedules.address, session?.address])
+
+  if (!asked) return <div className="past-lookup"><Button label="Look up an employer" icon={<Search />} tone="quiet" onClick={() => setAsked(true)} /></div>
   return (
-    <div className={`schedule-tile ${fresh ? 'fresh' : ''}`}>
-      <div className="schedule-tile-row">
-        <span className="schedule-avatar t-label">{scheduleInitial(schedule)}</span>
-        <div className="schedule-tile-text">
+    <form className="past-lookup-form" onSubmit={(event) => { event.preventDefault(); schedules.inspect(address) }}>
+      <label className="field">
+        <span className="t-label">Employer’s wallet address</span>
+        <span className="input-box"><input autoFocus value={address} onChange={(event) => setAddress(event.target.value)} placeholder="G…" spellCheck={false} autoComplete="off" /></span>
+      </label>
+      <Button type="submit" label="Look up" tone="secondary" loading={schedules.loading} disabled={!address.trim() || schedules.cancellingId !== null} />
+      {schedules.checkedAt && <p className="t-caption past-checked">Checked {formatDateTime(new Date(schedules.checkedAt))}</p>}
+    </form>
+  )
+}
+
+/** The one thing worth knowing about a payroll before opening it. */
+function standing(schedule: PayrollSchedule, now: Date) {
+  const payouts = schedule.payouts ?? []
+  const next = payouts.filter((payout) => payout.active && Date.parse(payout.unlockAt) > now.getTime())
+    .sort((a, b) => Date.parse(a.unlockAt) - Date.parse(b.unlockAt))[0]
+  if (next) return `Next payday ${formatDay(new Date(next.unlockAt))}`
+  if (payouts.some((payout) => payout.active)) return 'Waiting to be claimed'
+  if (payouts.length > 0 && payouts.every((payout) => payout.status === 'claimed')) return 'All claimed'
+  if (schedule.cancelledAt || payouts.some((payout) => payout.status === 'cancelled')) return 'Cancelled'
+  return `Locked ${formatDay(new Date(schedule.createdAt))}`
+}
+
+function ScheduleLine({ schedule, open, onToggle }: { schedule: PayrollSchedule; open: boolean; onToggle: () => void }) {
+  const now = useNow()
+  const details = useId()
+  const [fresh] = useState(() => Date.now() - Date.parse(schedule.createdAt) < 4000)
+  return (
+    <div className={`past-line ${fresh ? 'is-new' : ''}`}>
+      <button type="button" className="past-line-button" aria-expanded={open} aria-controls={details} onClick={onToggle}>
+        <span className="past-line-text">
           <span className="t-subtitle">{schedule.name}</span>
-          <KeyText value={schedule.employee} edge={5} />
-          <span className="t-body-sm">{schedule.tranches} {plural(schedule.tranches, 'payout')} / Total {formatAmount(schedule.total)} {schedule.asset}</span>
-          <span className="t-caption">Locked {formatDateTime(createdAt)}</span>
+          <span className="t-body-sm">{standing(schedule, now)}</span>
+        </span>
+        <span className="t-figures past-line-total">{formatAmount(schedule.total)} {schedule.asset}</span>
+        <ChevronDown size={20} className={open ? 'open' : ''} />
+      </button>
+      <Collapse open={open}>
+        <div id={details} className="past-details">
+          {open && (
+            <>
+              <KeyText value={schedule.employee} edge={8} />
+              <PayoutStatusList schedule={schedule} now={now} />
+              <ScheduleControl schedule={schedule} now={now} />
+              <ExternalLink href={explorer.transaction(schedule.hash)} label="View payroll transaction" />
+            </>
+          )}
         </div>
-        <a className="schedule-open" href={explorer.transaction(schedule.hash)} target="_blank" rel="noreferrer" title="View payroll transaction" aria-label="View payroll transaction">
-          <ArrowUpRight size={18} />
-        </a>
-      </div>
-      <PayoutStatusList schedule={schedule} />
-      <ScheduleControl schedule={schedule} />
+      </Collapse>
     </div>
   )
 }
 
 function payoutLabel(payout: PayrollPayout, now: Date) {
-  if (payout.active) return Date.parse(payout.unlockAt) > now.getTime() ? 'Scheduled' : 'Claimable'
-  return { claimed: 'Claimed', cancelled: 'Cancelled', unknown: 'Unverified', scheduled: 'Scheduled', claimable: 'Claimable' }[payout.status]
+  if (payout.active) return Date.parse(payout.unlockAt) > now.getTime() ? 'Locked' : 'Ready to claim'
+  return { claimed: 'Claimed', cancelled: 'Cancelled', unknown: 'Unverified', scheduled: 'Locked', claimable: 'Ready to claim' }[payout.status]
 }
 
-function PayoutStatusList({ schedule }: { schedule: PayrollSchedule }) {
-  const now = useNow()
-  const schedules = useSchedules()
+function PayoutStatusList({ schedule, now }: { schedule: PayrollSchedule; now: Date }) {
   if (!schedule.payouts) return null
-  const claimed = schedule.payouts.filter((payout) => payout.status === 'claimed').length
-  const cancelled = schedule.payouts.filter((payout) => payout.status === 'cancelled').length
   return (
-    <div className="ledger-payouts">
-      <span className="t-caption">{claimed} claimed / {cancelled} cancelled / {schedule.payouts.filter((payout) => payout.active).length} open</span>
-      {schedules.balancesLoaded && <span className="t-caption">{schedules.cancellableFor(schedule, now).length} future payouts eligible for employer cancellation</span>}
-      <ol className="ledger-payout-list">
-        {schedule.payouts.map((payout) => (
-          <li className="ledger-payout" key={payout.balanceId}>
-            <div className="ledger-payout-top"><span className="t-label">{formatAmount(payout.amount)} {schedule.asset}</span><span className={`t-caption ledger-status ${payout.status}`}>{payoutLabel(payout, now)}</span></div>
-            <span className="t-caption">Payday {formatDateTime(new Date(payout.unlockAt))}</span>
-            <div className="ledger-payout-proof">
-              <KeyText value={payout.balanceId} edge={6} />
-              <ExternalLink href={explorer.claimableBalance(payout.balanceId)} label="Balance" small />
-              {payout.settlementHash && <ExternalLink href={explorer.transaction(payout.settlementHash)} label={payout.status === 'cancelled' ? 'Cancellation' : 'Claim'} small />}
-            </div>
+    <ol className="past-payouts">
+      {schedule.payouts.map((payout) => {
+        const label = payoutLabel(payout, now)
+        return (
+          <li key={payout.balanceId}>
+            <PunchSlot state={payout.status === 'claimed' ? 'punched' : label === 'Ready to claim' ? 'ready' : 'locked'} />
+            <span className="past-payout-text">
+              <span className="t-figures">{formatAmount(payout.amount)} {schedule.asset}</span>
+              <span className="t-caption">{formatDateTime(new Date(payout.unlockAt))}</span>
+            </span>
+            <span className="past-payout-proof">
+              <span className={`t-caption ledger-status ${payout.status}`}>{label}</span>
+              {payout.settlementHash
+                ? <ExternalLink href={explorer.transaction(payout.settlementHash)} label={payout.status === 'cancelled' ? 'Cancellation' : 'Claim'} small />
+                : <ExternalLink href={explorer.claimableBalance(payout.balanceId)} label="On-chain" small />}
+            </span>
           </li>
-        ))}
-      </ol>
-    </div>
+        )
+      })}
+    </ol>
   )
 }
 
 /** The cancellation status line, re-evaluated every second. */
-function ScheduleControl({ schedule }: { schedule: PayrollSchedule }) {
+function ScheduleControl({ schedule, now }: { schedule: PayrollSchedule; now: Date }) {
   const schedules = useSchedules()
   const { session } = useWallet()
-  const now = useNow()
   const [confirming, setConfirming] = useState<number | null>(null)
   const remaining = schedules.cancellableFor(schedule, now)
   const cancelled = !!schedule.cancelledAt
@@ -135,26 +160,26 @@ function ScheduleControl({ schedule }: { schedule: PayrollSchedule }) {
   let contentKey: string
   if (!schedule.revocable) {
     contentKey = 'original'
-    content = <Status text="Original schedule. Cancellation was not enabled." />
+    content = <Status text="This payroll was locked without a way to cancel." />
   } else if (!schedules.balancesLoaded) {
     contentKey = 'checking'
-    content = <Status text={schedules.loading ? 'Checking payouts on Stellar...' : 'Refresh to verify cancellation eligibility.'} />
+    content = <Status text={schedules.loading ? 'Checking payouts on Stellar…' : 'Refresh to see what can still be cancelled.'} />
   } else if (!session) {
     contentKey = 'connect'
-    content = <Status text="Connect the employer wallet to manage this payroll." />
+    content = <Status text="Connect the employer’s wallet to manage this payroll." />
   } else if (schedule.employer !== session.address) {
     contentKey = 'other'
-    content = <Status text="Connect the wallet that funded this payroll to manage it." />
+    content = <Status text="Connect the wallet that paid for this payroll to manage it." />
   } else if (!session.onTestnet) {
     contentKey = 'network'
-    content = <Status text="Switch the employer wallet to Testnet and reconnect." />
+    content = <Status text="Switch the employer’s wallet to Testnet, then reconnect." />
   } else if (remaining.length > 0) {
     contentKey = `remaining${remaining.length}`
     content = (
       <div className="schedule-control-wrap">
-        <Status text={`${remaining.length} future ${plural(remaining.length, 'payout')} can still be cancelled`} />
+        <Status text={`${remaining.length} ${plural(remaining.length, 'payday')} can still be cancelled.`} />
         <Button
-          label="Cancel remaining payroll"
+          label="Cancel the rest"
           icon={<Undo2 />}
           tone="danger"
           loading={schedules.cancellingId === schedule.id}
@@ -167,7 +192,7 @@ function ScheduleControl({ schedule }: { schedule: PayrollSchedule }) {
     contentKey = 'done'
     content = (
       <div className="schedule-control-wrap">
-        <Status text={cancelled ? `${schedule.cancelledPayouts} future payouts returned to you. Nothing left to cancel.` : 'No verified future payouts are eligible for cancellation.'} icon={cancelled ? <Check size={14} /> : undefined} />
+        <Status text={cancelled ? `${schedule.cancelledPayouts} ${plural(schedule.cancelledPayouts ?? 0, 'payday')} returned to you. Nothing left to cancel.` : 'Every payday here has arrived, so nothing can be cancelled.'} icon={cancelled ? <Check size={14} /> : undefined} />
         {schedule.cancelHash && <ExternalLink href={explorer.transaction(schedule.cancelHash)} label="Cancellation proof" small />}
       </div>
     )
@@ -198,9 +223,9 @@ function ScheduleControl({ schedule }: { schedule: PayrollSchedule }) {
   )
 }
 
-function Status({ text, icon, color }: { text: string; icon?: React.ReactNode; color?: string }) {
+function Status({ text, icon }: { text: string; icon?: React.ReactNode }) {
   return (
-    <span className="schedule-status t-caption" style={color ? { color } : undefined}>
+    <span className="schedule-status t-caption">
       {icon}
       <span>{text}</span>
     </span>
