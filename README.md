@@ -209,6 +209,17 @@ npm run week4:dev -- --port 5174 --strictPort
 
 Open the local address printed by Vite. Follow the [Week 4 demo and test guide](docs/week-4-wallets-demo.md), [flowchart](docs/week-4-flowchart.svg), and [verification package checklist](docs/week-4-verification-package.md). xBull cannot report its current network; every request explicitly targets Testnet and returned signatures are verified for that network. The Week 4 source and guides were merged in [PR #8](https://github.com/mrHeinrichh/sweldo/pull/8). A [demo recording](https://drive.google.com/file/d/1b8a5aGYPnLdT1uSq54mbWJX-d-z0HCRu/view?usp=sharing) is available. Pushes to this branch trigger a Vercel preview; use the [Vercel deployment check](https://github.com/mrHeinrichh/sweldo/commits/heinric/week-4-wallets-kit) to find the build for the exact revision. Final wallet-by-wallet transaction-hash verification remains pending.
 
+## Instaward Sprint 2, Week 1: opt-in activity log
+
+The **activity log** (`/#/activity`) lets people keep a record of what they test. It asks one question, is off until they turn it on, and stays in their browser. It records three events: a wallet connection, a locked payroll and a worker's claim. Payrolls and claims count only once Horizon shows the transaction succeeded. Open it from the footer, the wallet menu or the wallet picker. Web only.
+
+```bash
+npm run sprint2:test
+npm run dev
+```
+
+See the [step-by-step demo](docs/sprint-2-week-1-demo.md), the [event schema](docs/sprint-2-activity-event-schema.md), the [Sprint 1 baseline](docs/sprint-2-baseline.md) and the [specification for the Week 2 and 3 readiness components](docs/sprint-2-readiness-spec.md).
+
 ## Safety and current scope
 
 - Testnet only; this build does not represent real USDC or production payroll.
