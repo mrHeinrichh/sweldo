@@ -53,6 +53,11 @@ test('each step is sent once, in order, with nothing but what people agreed to',
   assert.deepEqual(sharing.state().receipts.map(({ hash, kind }) => [hash, kind]), [[A, 'payroll'], [B, 'claim']]); assert.deepEqual(sharing.state().waiting, [])
 })
 
+test('a wallet app is only named once one has connected', async () => {
+  const { sharing, sent } = browser(); sharing.agree(); sharing.pasted(A, 'payroll'); await settle(); assert.equal(sent[0].wallet, null)
+  sharing.connected('xbull'); sharing.pasted(B, 'claim'); await settle(); assert.deepEqual(sent.slice(1).map((message) => message.wallet), ['xbull', 'xbull'])
+})
+
 test('what can’t be saved yet waits and is tried again, also after a reload', async () => {
   const one = browser({ replies: ['offline', 'again', 'again', 'offline'] }); one.sharing.agree(); one.sharing.submitted('payroll', A, 'xbull')
   for (const milliseconds of [5_000, 20_000, 60_000]) { await settle(); const pause = one.pauses.pop(); assert.equal(pause.milliseconds, milliseconds); pause.end() }
@@ -88,7 +93,7 @@ test('starting over forgets everything, even when a reply is still on its way', 
 test('damaged or foreign storage never counts as agreeing', () => {
   for (const stored of ['', 'null', '[]', '{"testId":"me","agreedAt":"now"}', '{"agreedAt":"2026-12-19T02:00:00.000Z"}']) assert.equal(browser({ stored }).sharing.state(), null, stored)
   const good = { testId: '00000000-0000-4000-8000-000000000001', agreedAt: '2026-12-19T02:00:00.000Z', receipts: [{ hash: 'x' }, null], waiting: ['?'] }
-  assert.deepEqual(browser({ stored: JSON.stringify(good) }).sharing.state(), { testId: good.testId, agreedAt: good.agreedAt, wallet: 'varial-extension', receipts: [], waiting: [], answeredAt: null })
+  assert.deepEqual(browser({ stored: JSON.stringify(good) }).sharing.state(), { testId: good.testId, agreedAt: good.agreedAt, wallet: null, receipts: [], waiting: [], answeredAt: null })
 })
 
 test('a receipt is found in a link or a bare hash, and nowhere else', () => {
