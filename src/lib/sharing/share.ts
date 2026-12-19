@@ -13,21 +13,21 @@ export type Answers = { ease?: number; confusing?: string; name?: string }
 
 type Step = { connected: true } | { receipt: string } | { answers: Answers }
 /** One step of the test that hasn't been saved yet. */
-export type WaitingStep = { id: string; at: string; wallet: ActivityWallet; step: Step }
+export type WaitingStep = { id: string; at: string; wallet: ActivityWallet | null; step: Step }
 
 export type SharedTest = {
   /** Random ID for this test. It isn't made from a wallet or a person. */
   testId: string
   agreedAt: string
-  /** The wallet app used last. */
-  wallet: ActivityWallet
+  /** The wallet app used last, or null until one has connected. */
+  wallet: ActivityWallet | null
   receipts: SharedReceipt[]
   waiting: WaitingStep[]
   /** When this person told us how it went. */
   answeredAt: string | null
 }
 
-export type SharedMessage = { testId: string; agreedAt: string; wallet: ActivityWallet } & Step
+export type SharedMessage = { testId: string; agreedAt: string; wallet: ActivityWallet | null } & Step
 /** Saved, worth trying again later, or never going to be accepted. */
 export type SaveResult = 'saved' | 'again' | 'refused'
 
@@ -55,11 +55,12 @@ export function receiptHash(text: string): string | null {
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
+const isWallet = (value: unknown): value is ActivityWallet | null => value === null || isActivityWallet(value)
 const isReceipt = (value: unknown): value is SharedReceipt => (
   isRecord(value) && isTransactionHash(value.hash) && KINDS.includes(value.kind) && isUtcTime(value.at)
 )
 const isWaiting = (value: unknown): value is WaitingStep => (
-  isRecord(value) && isUuid(value.id) && isUtcTime(value.at) && isActivityWallet(value.wallet) && isRecord(value.step)
+  isRecord(value) && isUuid(value.id) && isUtcTime(value.at) && isWallet(value.wallet) && isRecord(value.step)
   && (value.step.connected === true || isTransactionHash(value.step.receipt) || isRecord(value.step.answers))
 )
 
@@ -70,7 +71,7 @@ function parse(text: string | null): SharedTest | null {
     return {
       testId: value.testId,
       agreedAt: value.agreedAt,
-      wallet: isActivityWallet(value.wallet) ? value.wallet : 'varial-extension',
+      wallet: isActivityWallet(value.wallet) ? value.wallet : null,
       receipts: Array.isArray(value.receipts) ? value.receipts.filter(isReceipt) : [],
       waiting: Array.isArray(value.waiting) ? value.waiting.filter(isWaiting) : [],
       answeredAt: isUtcTime(value.answeredAt) ? value.answeredAt : null,
@@ -110,7 +111,7 @@ export function createTestSharing({
     reload()
   }
 
-  const toSend = (wallet: ActivityWallet, step: Step): WaitingStep => ({ id: newId(), at: now().toISOString(), wallet, step })
+  const toSend = (wallet: ActivityWallet | null, step: Step): WaitingStep => ({ id: newId(), at: now().toISOString(), wallet, step })
 
   /** One try at everything that is waiting, oldest first, including what is added meanwhile. */
   async function sendOnce() {
@@ -173,7 +174,7 @@ export function createTestSharing({
     /** Starts a test. False when this browser won't let Sweldo save anything. */
     agree() {
       if (read()) return true
-      const test: SharedTest = { testId: newId(), agreedAt: now().toISOString(), wallet: 'varial-extension', receipts: [], waiting: [], answeredAt: null }
+      const test: SharedTest = { testId: newId(), agreedAt: now().toISOString(), wallet: null, receipts: [], waiting: [], answeredAt: null }
       try { local.setItem(SHARING_KEY, JSON.stringify(test)) } catch { return false }
       reload()
       return true

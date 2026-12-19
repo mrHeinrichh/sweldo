@@ -66,8 +66,8 @@ export function FeedbackPage() {
     setBusy('checking')
     const result = await pasteReceipt(text)
     setBusy(null)
+    // A link that is added prints itself on the paper. A message would cover the button on phones.
     setProblem(PROBLEMS[result] ?? null)
-    if (result === 'added') toast('Link added.')
   }
   const paste = async () => {
     let text

@@ -155,7 +155,7 @@ function saveReceipt(sent) {
   if (receipt.again) return 'again'
   if (!receipt.confirmed) return 'refused'
   return oneAtATime(() => {
-    if (!alreadySaved(receipt)) fileTest({ testId: sent.testId, agreed: new Date(sent.agreedAt), wallet: sent.wallet, receipts: [receipt] })
+    fileTest({ testId: sent.testId, agreed: new Date(sent.agreedAt), wallet: sent.wallet, receipts: [receipt] })
     return 'saved'
   })
 }
@@ -182,6 +182,8 @@ function saveAnswers(sent) {
 
 /** Someone filled in the form by hand. */
 function whenFormIsSent(e) {
+  // Google also calls this for the answers the app saved. Those are filed already, once the lock is free.
+  if (oneAtATime(() => CacheService.getScriptCache().get(e.response.getId()))) return
   const answers = {}
   e.response.getItemResponses().forEach((item) => { answers[item.getItem().getTitle()] = item.getResponse() })
   const receipts = receiptHashes(answers[QUESTIONS.receipts]).map(readReceipt)
@@ -209,7 +211,8 @@ function fileTest({ testId, agreed, wallet, receipts, answers }) {
   const list = tab('Testers')
   const rows = testerRows()
   const confirmed = receipts.filter((receipt) => receipt.confirmed)
-  const fresh = confirmed.filter((receipt) => !alreadySaved(receipt))
+  const unseen = receipts.filter((receipt) => !alreadySaved(receipt))
+  const fresh = unseen.filter((receipt) => receipt.confirmed)
   const wallets = unique(confirmed.map((receipt) => receipt.wallet))
   // The same browser or the same wallet is the same person, in any week, so nobody is counted twice.
   const at = rows.findIndex((row) => (testId && row[TEST_ID].includes(testId)) || wallets.some((address) => row[WALLETS].includes(address)))
@@ -218,7 +221,7 @@ function fileTest({ testId, agreed, wallet, receipts, answers }) {
   const user = at >= 0 ? rows[at][USER] : 'User ' + (Math.max(0, ...numbers) + 1)
   const folder = (at >= 0 && openFolder(rows[at][FOLDER])) || makeFolders(week, user)
 
-  if (receipts.length || at < 0) addToFile(inside(folder, FOLDERS.transactions), 'Stellar receipts.txt', receiptsText(receipts))
+  if (unseen.length || at < 0) addToFile(inside(folder, FOLDERS.transactions), 'Stellar receipts.txt', receiptsText(unseen))
   if (answers) addToFile(inside(folder, FOLDERS.feedback), 'Answers.txt', answersText(answers))
   const who = { testId: testId || (at >= 0 && rows[at][TEST_ID].split('\n')[0]) || `${user}, ${week}`, wallet }
   fresh.forEach((receipt) => addActivity(receipt.date, who, receipt.kind === 'claim' ? 'Pay claimed' : 'Payroll locked', receipt.link))
@@ -355,7 +358,7 @@ function addToForm(answers) {
     const answer = answers[item.getTitle()]
     if (answer) response.withItemResponse(item[as[String(item.getType())]]().createResponse(answer))
   })
-  response.submit()
+  CacheService.getScriptCache().put(response.submit().getId(), 'from the app', 21600)
 }
 
 // ---------------------------------------------------------------- Small helpers
