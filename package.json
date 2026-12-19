@@ -27,11 +27,12 @@
     "week4:verify": "node --experimental-strip-types scripts/week4-demo.mjs verify",
     "week4:dev": "vite --mode week4 --host 127.0.0.1",
     "sprint2:test": "node --experimental-strip-types --test \"scripts/sprint2-*.test.mjs\"",
+    "sharing:test": "node --experimental-strip-types --test scripts/test-sharing.test.mjs",
     "flutter:wallet-kit": "node scripts/build-flutter-wallet-kit.mjs",
     "flutter:configure": "node scripts/configure-flutter-testnet.mjs",
     "contract:build": "PATH=/opt/homebrew/opt/rustup/bin:$PATH stellar contract build",
     "contract:test": "PATH=/opt/homebrew/opt/rustup/bin:$PATH cargo test -p sweldo_payroll_registry",
-    "test": "npm run week2:test && npm run week3:test && npm run week4:test && node --experimental-strip-types --test scripts/explorer.test.mjs scripts/transaction-progress.test.mjs scripts/wallet-pending.test.mjs scripts/roster-template.test.mjs scripts/wallet-qr.test.mjs && npm run sprint2:test"
+    "test": "npm run week2:test && npm run week3:test && npm run week4:test && node --experimental-strip-types --test scripts/explorer.test.mjs scripts/transaction-progress.test.mjs scripts/wallet-pending.test.mjs scripts/roster-template.test.mjs scripts/wallet-qr.test.mjs && npm run sprint2:test && npm run sharing:test"
   },
   "dependencies": {
     "@creit.tech/stellar-wallets-kit": "2.8.0",

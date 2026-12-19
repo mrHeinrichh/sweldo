@@ -4,6 +4,7 @@ import { claimAndConvert, SubmissionUncertain } from '../../lib/claim-convert-wa
 import { QUOTE_LIFETIME_MS, quoteClaimConversion, type ConversionPair, type ConversionQuote, type ConversionReceipt } from '../../lib/claim-convert'
 import { server } from '../../lib/stellar'
 import { activityLog } from '../../state/activity'
+import { testSharing } from '../../state/sharing'
 import { formatAmount } from '../../state/amount'
 import { explorer } from '../../state/config'
 import { conversionError } from '../../state/errors'
@@ -67,7 +68,11 @@ function ConversionContent({ address, payout, pair, onClose, onReceipt }: {
     if (!quote || state.signing || Date.now() >= quote.expiresAt) return
     setState({ quote, loading: false, signing: true, error: null, uncertainHash: null })
     setPhase('preparing')
-    const report = (hash: string) => { if (session) void activityLog.transactionSubmitted('worker_claim_confirmed', hash, session.kind) }
+    const report = (hash: string) => {
+      if (!session) return
+      void activityLog.transactionSubmitted('worker_claim_confirmed', hash, session.kind)
+      testSharing.submitted('claim', hash, session.kind)
+    }
     try {
       const receipt = await claimAndConvert(server, quote, setPhase)
       report(receipt.hash)

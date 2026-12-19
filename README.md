@@ -189,6 +189,8 @@ Where each part lives:
 | `VITE_ASSET_CODE` | Issued asset code such as `USDC` |
 | `VITE_ASSET_ISSUER` | Issuer's Stellar public key |
 | `VITE_PHPT_ISSUER` | Controlled PHPT Testnet issuer; enables conversion for the configured USDC issuer |
+| `VITE_TEST_SAVE_URL` | Address that saves shared tests; people must agree before connecting when it is set |
+| `VITE_TEST_FORM_URL` | Google Form that opens with someone's Stellar links filled in |
 | `VITE_WALLETCONNECT_PROJECT_ID` | Turns on **Varial Mobile**: a QR code to scan on desktop, a deep link on phones. Free at [dashboard.reown.com](https://dashboard.reown.com); add your site's domain there. |
 
 `VITE_ASSET_CODE` and `VITE_ASSET_ISSUER` are both required for issued-asset mode. If omitted, Sweldo uses native XLM. Employees must enable the issued asset before claiming.
@@ -219,6 +221,10 @@ npm run dev
 ```
 
 See the [step-by-step demo](docs/sprint-2-week-1-demo.md), the [event schema](docs/sprint-2-activity-event-schema.md), the [Sprint 1 baseline](docs/sprint-2-baseline.md) and the [specification for the Week 2 and 3 readiness components](docs/sprint-2-readiness-spec.md).
+
+## Sharing tests on Testnet
+
+When it is switched on, people agree to share their test before they connect a wallet. Their Stellar links are filled in for them and saved with their answers to a Google Form, a sheet and a Drive folder for each tester. It is off by default and separate from the activity log. See [how it works and how to turn it on](docs/test-sharing.md).
 
 ## Safety and current scope
 
