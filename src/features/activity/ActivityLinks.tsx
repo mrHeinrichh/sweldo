@@ -1,6 +1,7 @@
 import type { MouseEvent } from 'react'
 import { ACTIVITY_PATH, navigate } from '../../app/router'
 import { useActivityLog } from '../../state/activity'
+import { testSharing } from '../../state/sharing'
 import { useWallet } from '../../state/wallet'
 
 /** In the footer. A real link, opened in place so Done can return to this page. */
@@ -23,6 +24,7 @@ export function ConnectActivityNote() {
   const on = useActivityLog().consentedAt !== null
   const wallet = useWallet()
   if (wallet.status === 'connecting') return null
+  if (testSharing.required) return <p className="t-body-sm m0 connect-activity">Your test is shared with the Sweldo team, as you agreed.</p>
   if (on) return <p className="t-body-sm m0 connect-activity">Your activity log is on, so this connection will be recorded.</p>
   return (
     <p className="t-body-sm m0 connect-activity">

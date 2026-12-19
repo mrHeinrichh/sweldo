@@ -5,6 +5,7 @@ import { getXlmBalance } from '../lib/stellar'
 import { activityLog } from './activity'
 import { formatAmount } from './amount'
 import { friendlyError, isNotFound } from './errors'
+import { testSharing } from './sharing'
 import { useToast } from './toast'
 import { Networks } from '@stellar/stellar-sdk'
 import { pendingWallet } from '../lib/wallets/pending'
@@ -55,7 +56,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     const controller = new AbortController()
     const timeout = window.setTimeout(() => controller.abort(), 12_000)
     setStatus('restoring')
-    pendingWallet(wallets.restore(controller.signal), controller.signal).then(async (restored) => {
+    // Someone connected before sharing was required agrees first, like everyone else.
+    const earlier = testSharing.needsAgreement() ? Promise.resolve(null) : wallets.restore(controller.signal)
+    pendingWallet(earlier, controller.signal).then(async (restored) => {
       if (cancelled || pairing.current) return
       window.clearTimeout(timeout)
       if (!restored) { setStatus('disconnected'); return }
@@ -74,6 +77,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const connect = useCallback(async (kind: WalletKind) => {
     if (statusRef.current === 'connecting') return
+    if (testSharing.needsAgreement()) { setSheetOpen(true); return }
     pairing.current?.abort()
     const controller = new AbortController()
     const timeout = window.setTimeout(() => controller.abort(new Error('Your wallet has not replied after 2 minutes. Reopen Varial and approve the connection, or try connecting again.')), 120_000)
@@ -92,7 +96,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       setConnectingKind(null)
       setPairingUri(null)
       setSheetOpen(false)
-      if (connected.onTestnet) activityLog.walletConnected(kind)
+      if (connected.onTestnet) {
+        activityLog.walletConnected(kind)
+        testSharing.connected(kind)
+      }
       let balance: string | null = null
       let text: string
       try {

@@ -15,6 +15,7 @@ import { AnimatedNotice } from '../../ui/Notice'
 import { PayrollPaper } from '../../ui/Paper'
 import { Question, QuestionBar } from '../../ui/Question'
 import { AccountSetupPrompts } from '../account/AccountSetupPrompts'
+import { FeedbackButton, FeedbackFormLink, useAskForFeedback } from '../sharing/FeedbackPrompt'
 import { firstName, usePersonProblems } from './person'
 import { NameAnswer, PayAnswer, TeamAnswer, WalletAnswer } from './PersonAnswers'
 import { Check, ScheduleAnswer, ScheduleInsights } from './PayScheduleBuilder'
@@ -52,6 +53,7 @@ export function PayrollFlow() {
   const { state } = form
   const people = state.recipients
   const locked = state.lastProof !== null
+  const askForFeedback = useAskForFeedback()
 
   const [personId, setPersonId] = useState('')
   const person = people.find((row) => row.id === personId) ?? people[0]
@@ -153,7 +155,7 @@ export function PayrollFlow() {
     : fixing && nextStep === 'review' ? 'Done' : NEXT[step]
 
   const actions: ReactNode = locked
-    ? (
+    ? askForFeedback ? <><FeedbackButton /><Button label="Not now" tone="quiet" large onClick={close} /></> : (
       <>
         <Button label="Done" large onClick={close} />
         <Button label="Start another payroll" tone="quiet" large onClick={() => { form.startDraft(); flushSync(() => navigate(PAYROLL_PATH, { replace: true })) }} />
@@ -196,7 +198,7 @@ export function PayrollFlow() {
           {step === 'team' && <TeamAnswer onEdit={(row) => { setPersonId(row.id); open('who') }} onAdd={add} />}
           {isScheduleStep(step) && <ScheduleAnswer step={step} title={titles[step]} direction={direction} schedule={schedule} />}
           {step === 'review' && (locked && state.lastProof
-            ? <><AnimatedNotice data={state.notice?.tone === 'error' ? state.notice : null} /><PayrollProofCard proof={state.lastProof} /></>
+            ? <><AnimatedNotice data={state.notice?.tone === 'error' ? state.notice : null} /><PayrollProofCard proof={state.lastProof} /><FeedbackFormLink hash={state.lastProof.hash} kind="payroll" className="feedback-form-link" /></>
             : state.submitting
               ? <div className="answer"><TransactionActivity phase={state.transactionPhase ?? 'preparing'} title="Moving the money to Stellar" /></div>
               : <Review onFix={fix} />)}

@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { ChevronRight, Copy, Globe, LoaderCircle, Puzzle, Smartphone, SquareArrowOutUpRight, X } from 'lucide-react'
 import { freighterStoreName, freighterStoreUrl, isMobileBrowser, openFreighter, unavailableReason, WALLET_KINDS, type WalletKind } from '../../lib/wallets'
+import { testSharing, useSharedTest } from '../../state/sharing'
 import { useToast } from '../../state/toast'
 import { useWallet } from '../../state/wallet'
 import { Button } from '../../ui/Button'
@@ -9,17 +10,29 @@ import { ExternalLink } from '../../ui/ExternalLink'
 import { Sheet } from '../../ui/Sheet'
 import { ActivityProgress } from '../../ui/ActivityProgress'
 import { ConnectActivityNote } from '../activity/ActivityLinks'
+import { AgreeView } from '../sharing/AgreeView'
 import './wallet.css'
 
-/** The wallet picker. Closes itself once a wallet connects. */
+/** The wallet picker. Closes itself once a wallet connects. On Testnet builds that share tests, people agree first. */
 export function ConnectWalletSheet() {
   const wallet = useWallet()
+  const asking = useSharedTest() === null && testSharing.required
+  const [blocked, setBlocked] = useState(false)
+  const content = useRef<HTMLDivElement>(null)
+  const agree = () => {
+    const agreed = testSharing.agree()
+    setBlocked(!agreed)
+    // The button that was pressed is gone, so the wallet choices take the focus.
+    if (agreed) content.current?.focus({ preventScroll: true })
+  }
   return (
-    <Sheet open={wallet.sheetOpen} onClose={wallet.closeSheet} label="Connect wallet">
-      <div className="connect-content">
-        {wallet.pairingUri
-          ? <PairingView key={wallet.pairingUri} uri={wallet.pairingUri} />
-          : <WalletChoices key="choices" />}
+    <Sheet open={wallet.sheetOpen} onClose={wallet.closeSheet} label={asking ? 'Share your test' : 'Connect wallet'}>
+      <div className="connect-content" ref={content} tabIndex={-1}>
+        {asking
+          ? <AgreeView key="agree" blocked={blocked} onAgree={agree} onLeave={wallet.closeSheet} />
+          : wallet.pairingUri
+            ? <PairingView key={wallet.pairingUri} uri={wallet.pairingUri} />
+            : <WalletChoices key="choices" />}
       </div>
     </Sheet>
   )

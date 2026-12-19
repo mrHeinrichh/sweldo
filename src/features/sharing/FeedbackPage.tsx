@@ -1,0 +1,112 @@
+import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { goBack, navigate, useLocation } from '../../app/router'
+import { activityLog } from '../../state/activity'
+import { formWith, pasteReceipt, testSharing, useSharedTest, type PasteResult } from '../../state/sharing'
+import { useToast } from '../../state/toast'
+import { useWallet } from '../../state/wallet'
+import { useKeyboardSpace } from '../../ui/hooks'
+import { FeedbackView, type Feedback } from './FeedbackView'
+import { EASE, feedbackPath, feedbackStep, FEEDBACK_STEPS, type FeedbackStep } from './steps'
+
+const PROBLEMS: Partial<Record<PasteResult, string>> = {
+  'no link': 'That isn’t a Stellar receipt. Open the receipt, copy its address, then paste it again.',
+  'already here': 'That one is already here.',
+  'not on Stellar': 'Stellar Testnet doesn’t know that receipt. Check the link, then paste it again.',
+  'not ours': 'That receipt isn’t a payroll or a claim on Stellar Testnet.',
+}
+
+/** Asks how a test went, then saves it with the Stellar links Sweldo already knows. */
+export function FeedbackPage() {
+  const test = useSharedTest()
+  const wallet = useWallet()
+  const toast = useToast()
+  const step = feedbackStep(useLocation())
+  const [feedback, setFeedback] = useState<Feedback>({ ease: 2, confusing: '', name: '' })
+  const [problem, setProblem] = useState<string | null>(null)
+  const [busy, setBusy] = useState<'checking' | 'sending' | null>(null)
+  const [arrived, setArrived] = useState(false)
+  const [started] = useState(step === 'easy')
+  const [trail, setTrail] = useState<{ step: FeedbackStep; direction: 1 | -1 }>({ step, direction: 1 })
+  if (trail.step !== step) setTrail({ step, direction: FEEDBACK_STEPS.indexOf(step) > FEEDBACK_STEPS.indexOf(trail.step) ? 1 : -1 })
+  useKeyboardSpace()
+
+  const receipts = test?.receipts ?? []
+  // Back to where the last thing was done.
+  const home = receipts.at(-1)?.kind === 'claim' ? '/pay' : receipts.length ? '/employer' : '/'
+  const leave = () => navigate(home, { replace: true })
+
+  // Nothing to answer without a shared test, and a question opened on its own starts at the first.
+  useEffect(() => {
+    if (!testSharing.required || !testSharing.state()) navigate('/', { replace: true })
+    else if (!started) navigate(feedbackPath('easy'), { replace: true })
+  }, [started])
+  if (!test) return null
+
+  const open = (next: FeedbackStep, options?: { replace?: boolean }) => {
+    // Inside the tap, so phones allow the keyboard to open.
+    flushSync(() => navigate(feedbackPath(next), options))
+    const answer = document.querySelector<HTMLElement>('.feedback [data-answer]')
+    ;(answer ?? document.getElementById('question-title'))?.focus({ preventScroll: true })
+  }
+
+  const next = async () => {
+    if (step === 'sent') { leave(); return }
+    if (step !== 'links') { open(FEEDBACK_STEPS[FEEDBACK_STEPS.indexOf(step) + 1]); return }
+    if (busy) return
+    setBusy('sending')
+    const saved = await testSharing.answer({ ease: EASE[feedback.ease].score, confusing: feedback.confusing.trim(), name: feedback.name.trim() })
+    setBusy(null)
+    setArrived(saved)
+    open('sent', { replace: true })
+  }
+
+  const add = async (text: string) => {
+    if (busy) return
+    setBusy('checking')
+    const result = await pasteReceipt(text)
+    setBusy(null)
+    setProblem(PROBLEMS[result] ?? null)
+    if (result === 'added') toast('Link added.')
+  }
+  const paste = async () => {
+    let text
+    try { text = await navigator.clipboard.readText() } catch {
+      // The browser keeps the clipboard to itself; the line still takes a normal paste.
+      document.querySelector<HTMLInputElement>('.feedback-paste')?.focus()
+      toast('Press and hold the line, then choose Paste.')
+      return
+    }
+    await add(text)
+  }
+
+  const startOver = () => {
+    testSharing.startOver()
+    // The next person answers for themselves, about this and about the activity log.
+    activityLog.optOut()
+    wallet.disconnect()
+    navigate('/', { replace: true })
+  }
+
+  return (
+    <FeedbackView
+      step={step}
+      direction={trail.step === step ? trail.direction : 1}
+      feedback={feedback}
+      receipts={receipts}
+      problem={problem}
+      checking={busy === 'checking'}
+      sending={busy === 'sending'}
+      arrived={arrived || test.waiting.length === 0}
+      formLink={formWith(receipts)}
+      canStartOver={test.waiting.length === 0}
+      onChange={(change) => setFeedback((previous) => ({ ...previous, ...change }))}
+      onNext={() => { void next() }}
+      onBack={() => (step === 'easy' ? goBack(home) : goBack(feedbackPath(FEEDBACK_STEPS[FEEDBACK_STEPS.indexOf(step) - 1])))}
+      onClose={leave}
+      onPaste={() => { void paste() }}
+      onPasted={(text) => { void add(text) }}
+      onStartOver={startOver}
+    />
+  )
+}

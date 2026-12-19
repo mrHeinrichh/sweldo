@@ -3,6 +3,7 @@ import { claimBalance, getClaimableBalances, getClaimHistory, parseUnlockTime, t
 import type { ConversionReceipt } from '../lib/claim-convert'
 import type { NoticeData } from '../ui/Notice'
 import { activityLog } from './activity'
+import { testSharing } from './sharing'
 import { formatAmount } from './amount'
 import { explorer } from './config'
 import { friendlyError } from './errors'
@@ -167,7 +168,10 @@ export function PayoutsProvider({ children }: { children: ReactNode }) {
       const response = await claimBalance(target, payout.balanceId, (transactionPhase) => {
         if (addressRef.current === target) setState((previous) => ({ ...previous, transactionPhase }))
       })
-      if (walletKind) void activityLog.transactionSubmitted('worker_claim_confirmed', response.hash, walletKind)
+      if (walletKind) {
+        void activityLog.transactionSubmitted('worker_claim_confirmed', response.hash, walletKind)
+        testSharing.submitted('claim', response.hash, walletKind)
+      }
       const record: ClaimRecord = {
         id: payout.balanceId, balanceId: payout.balanceId, transactionHash: response.hash,
         claimedAt: new Date().toISOString(), amount: payout.amount, asset: payout.assetCode, source: 'local',

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { goBack } from '../../app/router'
 import { activityLog, useActivityLog } from '../../state/activity'
+import { testSharing } from '../../state/sharing'
 import { useWallet } from '../../state/wallet'
 import { ActivityView } from './ActivityView'
 
@@ -28,6 +29,7 @@ export function ActivityPage() {
       connected={wallet.session !== null}
       connecting={wallet.isBusy}
       blocked={blocked}
+      shared={testSharing.required}
       onTurnOn={() => setBlocked(!activityLog.optIn())}
       onTurnOff={activityLog.optOut}
       onConnect={wallet.openSheet}

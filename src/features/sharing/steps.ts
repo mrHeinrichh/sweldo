@@ -1,0 +1,23 @@
+// How it went, asked after a payroll or a claim. One address per question, so
+// the phone's back gesture returns to the one before.
+
+export const FEEDBACK_PATH = '/feedback'
+export const FEEDBACK_STEPS = ['easy', 'confusing', 'name', 'links', 'sent'] as const
+export type FeedbackStep = (typeof FEEDBACK_STEPS)[number]
+
+export const isFeedbackFlow = (path: string) => path === FEEDBACK_PATH || path.startsWith(`${FEEDBACK_PATH}/`)
+export const feedbackPath = (step: FeedbackStep) => (step === 'easy' ? FEEDBACK_PATH : `${FEEDBACK_PATH}/${step}`)
+
+export function feedbackStep(path: string): FeedbackStep {
+  const name = path.startsWith(`${FEEDBACK_PATH}/`) ? path.slice(FEEDBACK_PATH.length + 1) : ''
+  return FEEDBACK_STEPS.find((step) => step === name) ?? 'easy'
+}
+
+/** Easiest first, so the wheel starts where nothing went wrong. The number is what gets saved. */
+export const EASE = [
+  { label: 'Very easy', score: 5 },
+  { label: 'Easy', score: 4 },
+  { label: 'Okay', score: 3 },
+  { label: 'Hard', score: 2 },
+  { label: 'Very hard', score: 1 },
+] as const

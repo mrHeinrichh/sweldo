@@ -18,7 +18,7 @@
 .is-wrong .wallet-heading-note { color: var(--caution); font-weight: 600; }
 
 /* Connect sheet */
-.connect-content { display: grid; }
+.connect-content { display: grid; outline: none; }
 .connect-view { display: flex; flex-direction: column; animation: connect-view-in 280ms var(--ease-enter); }
 @keyframes connect-view-in { from { opacity: 0; transform: translateX(6%); } }
 .connect-lede { margin-top: var(--s-sm) !important; }

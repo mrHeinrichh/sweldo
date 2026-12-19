@@ -25,12 +25,14 @@ const WALLETS: Record<ActivityWallet, string> = { 'varial-extension': 'Varial ex
  * answer means: slots are empty while the log is off, ringed while it is
  * waiting for something to record, and punched once it has.
  */
-export function ActivityView({ state, connected, connecting, blocked, onTurnOn, onTurnOff, onConnect, onLeave }: {
+export function ActivityView({ state, connected, connecting, blocked, shared, onTurnOn, onTurnOff, onConnect, onLeave }: {
   state: ActivityState
   connected: boolean
   connecting?: boolean
   /** This browser wouldn't save the answer. */
   blocked?: boolean
+  /** People also share their test with the Sweldo team. That is separate from this log. */
+  shared?: boolean
   onTurnOn: () => void
   onTurnOff: () => void
   onConnect: () => void
@@ -45,6 +47,7 @@ export function ActivityView({ state, connected, connecting, blocked, onTurnOn, 
   if (on && events.length) help = `${count} so far, kept only in this browser.`
   else if (on) help = pending.length ? 'Your first record is on its way.' : 'Connect a wallet, lock a payroll or claim your pay, and it’s recorded here.'
   else if (events.length) help = `Nothing new is recorded. Your ${count} ${plural(events.length, 'is', 'are')} still in this browser.`
+  else if (shared) help = 'This log is yours and stays in this browser. It never holds your name, email, wallet address or recovery phrase. The test you share with the Sweldo team is separate.'
   else help = 'Sweldo records three things, only in this browser. Never your name, email, wallet address or recovery phrase.'
 
   return (

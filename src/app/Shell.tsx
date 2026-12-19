@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Compass, TriangleAlert } from 'lucide-react'
 import { ActivityLogLink } from '../features/activity/ActivityLinks'
+import { isFeedbackFlow } from '../features/sharing/steps'
 import { useTour } from '../features/tour/tour'
 import { ConnectWalletSheet } from '../features/wallet/ConnectWalletSheet'
 import { WalletButton } from '../features/wallet/WalletButton'
@@ -21,16 +22,17 @@ export function Shell({ children }: { children: ReactNode }) {
   const path = useLocation()
   const wide = useWide()
   const sm = useUp('sm')
-  // The activity log belongs to none of the three destinations.
-  const current = path === ACTIVITY_PATH ? null : routeFor(path)
+  // The activity log and the feedback belong to none of the three destinations.
+  const current = path === ACTIVITY_PATH || isFeedbackFlow(path) ? null : routeFor(path)
   const scroller = useRef<HTMLElement>(null)
-  const asking = isPayrollFlow(path)
+  // A set of questions is one page, full screen on phones.
+  const flow = isPayrollFlow(path) ? 'payroll' : isFeedbackFlow(path) ? 'feedback' : null
 
   // Each destination starts at its top, as each Flutter page has its own scroll.
   useEffect(() => { scroller.current?.scrollTo({ top: 0 }) }, [path])
 
   return (
-    <div className={`shell ${asking && !wide ? 'is-asking' : ''}`}>
+    <div className={`shell ${flow && !wide ? 'is-asking' : ''}`}>
       <header className="top-bar">
         <ContentWidth className="top-bar-row">
           <SweldoLogo compact={!sm} onClick={() => navigate('/')} />
@@ -61,10 +63,10 @@ export function Shell({ children }: { children: ReactNode }) {
       </header>
       <WrongNetworkBanner />
       <main className="shell-main" ref={scroller}>
-        {/* The payroll questions are one page: its wheel keeps turning between them. */}
-        <div className="page-transition" key={asking ? 'payroll' : path}>{children}</div>
+        {/* The wheel keeps turning between the questions of one set. */}
+        <div className="page-transition" key={flow ?? path}>{children}</div>
       </main>
-      {!wide && !asking && <BottomNav currentPath={current?.path} />}
+      {!wide && !flow && <BottomNav currentPath={current?.path} />}
       <ConnectWalletSheet />
     </div>
   )

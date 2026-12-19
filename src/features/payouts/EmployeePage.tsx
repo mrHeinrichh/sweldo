@@ -21,6 +21,7 @@ import { Segmented } from '../../ui/Segmented'
 import { BlankSlip, WalletTile } from '../../ui/WalletTile'
 import { AccountSetupPrompts } from '../account/AccountSetupPrompts'
 import { ConversionReceiptCard, ConversionSheet } from '../conversion/ConversionSheet'
+import { FeedbackButton, FeedbackFormLink, useAskForFeedback } from '../sharing/FeedbackPrompt'
 import { WalletAddressQr } from '../wallet/WalletAddressQr'
 import { ClaimHistoryList } from './ClaimHistoryList'
 import { PaydayList } from './PaydayList'
@@ -173,6 +174,7 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, onConvert
   onConvert: (payout: Payout) => void; onSeeClaimed: () => void
 }) {
   const payouts = usePayouts()
+  const askForFeedback = useAskForFeedback()
   const { payout, at, status } = payday
   const amount = `${formatAmount(payout.amount)} ${payout.assetCode}`
   const claiming = payouts.claimingId === payout.balanceId
@@ -196,9 +198,14 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, onConvert
     : status === 'ready' ? 'It’s payday!' : `Payday is in ${countdownLabel(at!.getTime() - now.getTime())}.`
 
   const actions = status === 'claimed'
-    ? next === -1
-      ? <Button label="See what you’ve claimed" large tone="secondary" onClick={onSeeClaimed} />
-      : <Button label={`Next: ${paydays[next].label}`} large onClick={() => onPick(next)} />
+    ? (
+      <>
+        {askForFeedback && <FeedbackButton />}
+        {next === -1
+          ? <Button label="See what you’ve claimed" large tone={askForFeedback ? 'quiet' : 'secondary'} onClick={onSeeClaimed} />
+          : <Button label={`Next: ${paydays[next].label}`} large tone={askForFeedback ? 'quiet' : 'primary'} onClick={() => onPick(next)} />}
+      </>
+    )
     : status === 'ready'
       ? (
         <>
@@ -224,6 +231,7 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, onConvert
         <span className="pay-detail">
           {status === 'claimed' ? `${amount} claimed.` : at ? `${status === 'ready' ? 'Unlocked' : 'Unlocks'} ${formatDayTime(at)}.` : 'Ready whenever you are.'}
           <ExternalLink href={payday.hash ? explorer.transaction(payday.hash) : explorer.claimableBalance(payout.balanceId)} label={payday.hash ? 'See the receipt' : 'See it on Stellar'} small />
+          {payday.hash && <FeedbackFormLink hash={payday.hash} kind="claim" />}
         </span>
       )}
       actions={actions}
