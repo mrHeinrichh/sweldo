@@ -1,18 +1,17 @@
-import { CirclePlay } from 'lucide-react'
 import { PageFrame } from '../../app/Shell'
 import { navigate } from '../../app/router'
 import { assetLabel, conversionPair } from '../../state/config'
 import { Button } from '../../ui/Button'
 import { PayrollPaper } from '../../ui/Paper'
 import { useSmoothScroll } from '../../ui/scroll-progress'
-import { StoryPlayer } from '../story/StoryPlayer'
 import { PAYROLL_PATH } from '../payroll/steps'
 import { HeroWheel } from './HeroWheel'
 import { LedgerPulse } from './LedgerPulse'
-import { ProcessExplorer } from './ProcessExplorer'
+import { PartnerStrip } from './PartnerStrip'
+import { TutorialVideo } from './TutorialVideo'
 import './home.css'
 
-/** One message to a screen: what it is, how it runs, the story, and where the money sits. */
+/** One message to a screen: what it is, who it's built with, how to use it, and where the money sits. */
 export function HomePage() {
   // Momentum scrolling belongs to this page only.
   useSmoothScroll()
@@ -31,17 +30,11 @@ export function HomePage() {
         <HeroWheel assetLabel={assetLabel} />
       </section>
 
-      <section className="chapter">
-        <h2 className="headline chapter-title">Sign once, paid on&nbsp;time.</h2>
-        <ProcessExplorer />
-      </section>
+      <PartnerStrip />
 
       <section className="chapter">
-        <h2 className="headline chapter-title">Watch Ana get&nbsp;paid.</h2>
-        <div className="chapter-body">
-          <StoryPlayer finishedLabel="Set up payroll" onFinishedAction={() => navigate(PAYROLL_PATH)} />
-          <div className="story-more"><Button label="Open it full size" icon={<CirclePlay />} tone="quiet" onClick={() => navigate('/story')} /></div>
-        </div>
+        <h2 className="headline chapter-title">One minute, start to&nbsp;finish.</h2>
+        <div className="chapter-body"><TutorialVideo /></div>
       </section>
 
       <section className="chapter">
@@ -61,16 +54,14 @@ export function HomePage() {
   )
 }
 
-/** Plain answers to the four things people ask about the money. */
+/** Plain answers to what people ask about the money. Pesos come up only where this build can pay them. */
 function MoneyFacts() {
   const facts: [string, string][] = [
     ['Who holds it?', 'The Stellar ledger does, not Sweldo. Only the worker can claim a payday, and only once it arrives.'],
     ['Can it be cancelled?', 'The employer can take a payday back until it arrives. After that it belongs to the worker.'],
     ['What does it cost?', 'A fraction of a cent in network fees. Each payday also holds 1 XLM, returned to the employer once it’s claimed or cancelled.'],
-    ['Can I take it in pesos?', conversionPair
-      ? 'Yes. Test-USDC pay can be claimed as PHPT in the same transaction.'
-      : 'When payroll is in test-USDC, it can be claimed as PHPT in the same transaction.'],
   ]
+  if (conversionPair) facts.push(['Can I take it in pesos?', 'Yes. Test-USDC pay can be claimed as PHPT in the same transaction.'])
   return (
     <PayrollPaper>
       {facts.map(([question, answer]) => (

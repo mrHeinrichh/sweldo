@@ -158,6 +158,11 @@ function Footer() {
         )}
         <ActivityLogLink />
       </ContentWidth>
+      {/* Required wherever Stellar's name or logo is used: stellar.org/brand-policy */}
+      <ContentWidth className="footer-legal">
+        <p>“Stellar” is a trademark of the Stellar Development Foundation. All rights reserved.</p>
+        <p>This is independent software, not affiliated with, sponsored or endorsed by the Stellar Development Foundation. Other names and logos belong to their owners.</p>
+      </ContentWidth>
     </footer>
   )
 }

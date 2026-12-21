@@ -3,7 +3,7 @@ import Lenis from 'lenis'
 import { useReducedMotion } from './hooks'
 
 /** The shell's scrolling element — the Flutter app's page scroll view. */
-function pageScroller(): HTMLElement {
+export function pageScroller(): HTMLElement {
   return (document.querySelector('.shell-main') as HTMLElement | null) ?? (document.scrollingElement as HTMLElement)
 }
 

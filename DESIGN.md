@@ -27,7 +27,8 @@ Sweldo asks for one thing at a time and lets people feel what comes next.
 6. **Motion answers people.** A wheel leans back before it rolls, rolls the way you push it, and
    settles onto its hole. Questions roll up for the next and down for the last. Nothing fades and
    slides up merely because it entered the viewport. The overview page adds one load sequence that
-   runs once and the live numbers that keep ticking.
+   runs once, the live numbers that keep ticking, and the strip of who Sweldo is built with, which
+   drifts slowly, runs with the page's scroll and stops for a pointer, its pause button or reduced motion.
 7. **Respect everyone.** 44pt touch targets, visible keyboard focus, AA contrast, reduced motion
    honoured everywhere.
 
@@ -158,6 +159,23 @@ only thing on screen, and it is never a spinner.
   finished steps punched, the one under way in front with the punch over it.
 
 **My pay** puts the next payday in front. The same button waits, claims, then offers the next one.
+
+**The overview** says four things, in this order, and nothing else: what Sweldo is (the hero and its
+wheel), who it is built with (the strip), how to use it (the tutorial), and where the money sits (the
+facts). It ends with the two ways in. Anything that repeats one of these comes off the page.
+
+- **Who it's built with** (`PartnerStrip`): one plain line about the Stellar Instawards grant, linked
+  to the announcement, then the logos drifting left, each after the word for what it does for Sweldo
+  ("Built on", "Written in"). Only things that are true today. Logos keep their owners' colours;
+  Stellar's are used exactly as published, and the footer carries Stellar's trademark notice and the
+  independence disclaimer its brand policy asks for. The Stellar Community Fund's logo stays out until
+  its Program Policies say a grantee may use it, and nothing may suggest Sweldo is endorsed or approved.
+- **The tutorial** (`TutorialVideo`): one minute of the real app, start to finish, in two cuts that
+  share a timeline: a computer, and an iPhone. It opens on the visitor's kind of device, and switching
+  keeps the place. The five steps sit beside it with punch slots: empty ahead, ringed on the step being
+  shown, punched once passed. A step can be played from directly. It never plays by itself, it has
+  captions of the narration, and the film says on screen that its wallet and ledger are simulated.
+  The films are made in `showreel/film-tutorial`; rebuild them when the flow they show changes.
 
 **Sample data.** A fresh payroll opens with a sample name, amount and schedule, and says the name is
 a sample. Wallet addresses are never invented. A draft someone has started is kept until it's locked.

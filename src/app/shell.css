@@ -86,6 +86,9 @@
 .footer { border-top: 1px solid var(--rule); padding: var(--s-xl) 0; }
 .footer-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-xl); row-gap: var(--s-md); }
 .footer-link { font: 400 14px/1.45 var(--font); }
+.footer-legal { margin-top: var(--s-lg); }
+.footer-legal p { margin: 0; max-width: 62em; font: 400 12px/1.5 var(--font); color: var(--ink-muted); text-wrap: pretty; }
+.footer-legal p + p { margin-top: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
   .page-transition { animation: none; }
