@@ -54,6 +54,11 @@ async function transport(): Promise<KitTransport> {
   return kitPromise
 }
 
+/** Fetches the wallet code before it's needed. A failure here is simply met again when it is. */
+export function preloadKit() {
+  transport().catch(() => {})
+}
+
 export async function connectKit(kind: KitWalletKind, signal?: AbortSignal) {
   const api = await transport()
   if (signal?.aborted) throw new DOMException('Connection cancelled.', 'AbortError')

@@ -1,16 +1,11 @@
 import { currentAccount, signXdr } from './wallets'
 import { Horizon, Networks, TransactionBuilder } from '@stellar/stellar-sdk'
 import { prepareClaimConversion, type ConversionQuote, type ConversionReceipt } from './claim-convert.ts'
+import { SubmissionUncertain } from './submission'
 import { requireTestnetAccount } from './wallets/signing'
 import type { TransactionProgress } from './transaction-progress'
 
-export class SubmissionUncertain extends Error {
-  transactionHash: string
-  constructor(hash: string) {
-    super('Submission confirmation is unavailable. Check this transaction on Stellar Expert before retrying.')
-    this.transactionHash = hash
-  }
-}
+export { SubmissionUncertain }
 
 export async function claimAndConvert(server: Horizon.Server, quote: ConversionQuote, onProgress?: TransactionProgress): Promise<ConversionReceipt> {
   onProgress?.('preparing')

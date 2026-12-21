@@ -65,7 +65,11 @@
 .review-value.is-mono { font: 500 15px/1.3 var(--mono); letter-spacing: 0; }
 .review-value.is-bad { color: var(--danger); }
 .review-lock { display: block; width: 100%; }
-.answer > .activity-progress { margin: 0; }
+/* Under the payday in front, while its payroll goes through the machine. */
+.lock-mark { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; font: 700 18px/1 var(--font); letter-spacing: -.01em; color: var(--ink-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lock-mark.is-locked { color: var(--stamp); }
+.lock-mark .sw-stamp { margin: 8px 0 0 4px; transform-origin: left center; }
+.lock-mark .sw-stamp-inner { padding: 3px 11px; font-size: 19px; }
 
 .checks { display: flex; flex-direction: column; gap: 10px; margin-top: var(--s-lg); }
 .checks:empty { display: none; }
@@ -89,6 +93,9 @@
 .pay-slip-line .t-figures { font-size: 16px; }
 .pay-slip-amount { margin-left: auto; color: var(--ink-muted); }
 .pay-slip-line.is-printed > * { animation: print 260ms steps(9) both; animation-delay: inherit; }
+.pay-slip-line { transition: box-shadow 200ms ease-out; }
+.pay-slip-line.is-front { box-shadow: inset 4px 0 0 var(--stamp); }
+.pay-slip-line.is-front .pay-slip-amount { color: var(--ink); }
 /* Left to right, in jumps, the way a line printer lays type down. */
 @keyframes print { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 

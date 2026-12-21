@@ -12,6 +12,9 @@
 .dial.touch-drag { touch-action: none; }
 .dial.touch-tap { touch-action: pan-y; }
 .dial.grabbed { cursor: grabbing; }
+/* Its work is done, and the paper it printed takes its place. */
+.dial.is-leaving { pointer-events: none; animation: dial-leave 240ms cubic-bezier(.5, 0, .9, .5) both; }
+@keyframes dial-leave { to { opacity: 0; transform: translateX(-38%); } }
 
 .dial-wheel { position: absolute; inset: 0; display: block; overflow: visible; pointer-events: none; }
 .dial-strip { stroke: #fff; }
@@ -21,6 +24,36 @@
 /* The tear line between the feed strip and the sheet the answers are printed on. */
 .dial-perforation { fill: none; stroke: var(--rule); stroke-width: 1.25; stroke-dasharray: 3 3; }
 .dial-punch { fill: var(--stamp); }
+
+/* The punch at work: a ring over the reading line while something is being settled. */
+.dial-ring { fill: none; stroke: var(--stamp); stroke-width: 4; transform-box: fill-box; transform-origin: center; }
+.dial-ring.is-track { stroke: #D9D0F5; }
+.dial-ring.is-calling { animation: dial-call 1.9s cubic-bezier(0, 0, .2, 1) infinite; }
+@keyframes dial-call { 0% { transform: scale(1); opacity: .7; } 80%, 100% { transform: scale(2.1); opacity: 0; } }
+.dial-ring.is-filling { stroke-dasharray: 1 1; stroke-dashoffset: 0; animation: dial-fill linear both; }
+@keyframes dial-fill { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.dial-ring.is-searching { stroke-dasharray: .22 .78; animation: dial-search 1.2s linear infinite; }
+@keyframes dial-search { to { stroke-dashoffset: -1; } }
+/* Through: the ring lets go, the hole lands, the disc it cut out drops. */
+.dial-ring.is-burst { animation: dial-burst 460ms cubic-bezier(0, 0, .2, 1) both; }
+@keyframes dial-burst { from { transform: scale(1); opacity: 1; } to { transform: scale(2.3); opacity: 0; } }
+.dial-punch.is-landing { transform-box: fill-box; transform-origin: center; animation: dial-land 320ms cubic-bezier(.34, 1.9, .5, 1) both; }
+@keyframes dial-land { from { transform: scale(.2); } to { transform: scale(1); } }
+.dial-chad { fill: #fff; stroke: #8D998A; stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: dial-chad 900ms linear both; }
+@keyframes dial-chad {
+  0% { transform: translate(0, 0); }
+  18% { transform: translate(-3px, 9px) scaleY(.45); }
+  38% { transform: translate(-9px, 42px) scaleY(-.8); }
+  60% { transform: translate(-2px, 106px) scaleY(.3); }
+  80% { transform: translate(7px, 188px) scaleY(-.9); opacity: 1; }
+  100% { transform: translate(1px, 294px) scaleY(.4); opacity: 0; }
+}
+.dial-wheel.is-hit { animation: dial-hit 260ms ease-out; }
+@keyframes dial-hit { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 60% { transform: translateX(1.5px); } }
+@media (prefers-reduced-motion: reduce) {
+  .dial-ring.is-calling, .dial-ring.is-burst, .dial-chad { display: none; }
+  .dial-punch.is-landing, .dial-wheel.is-hit, .dial-ring.is-searching { animation: none; }
+}
 
 .dial-label {
   position: absolute; top: 0; white-space: nowrap; pointer-events: none; will-change: transform, opacity;

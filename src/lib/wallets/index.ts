@@ -1,6 +1,6 @@
 import { Networks } from '@stellar/stellar-sdk'
 import { restoreExtension } from './freighter-extension'
-import { connectKit, currentKitAccount, signKit } from './kit'
+import { connectKit, currentKitAccount, preloadKit, signKit } from './kit'
 import { requireTestnetAccount, reviewedTransaction, verifiedSignature } from './signing'
 import {
   connectMobile,
@@ -15,6 +15,7 @@ import {
 import type { WalletAccount, WalletKind, WalletState } from './types'
 
 export type { WalletAccount, WalletKind, WalletState } from './types'
+export { walletName } from './names'
 export { FREIGHTER_MISSING, FreighterMissingError } from './freighter-extension'
 export { freighterDeepLink, freighterStoreName, freighterStoreUrl, isMobileBrowser, openFreighter, walletConnectProjectId } from './walletconnect'
 
@@ -55,6 +56,11 @@ export async function restore(signal?: AbortSignal): Promise<WalletState | null>
   if (!account || signal?.aborted || version !== connectionVersion) return null
   active = last
   return { ...account, kind: last }
+}
+
+/** Has the wallet's code ready, so asking for a signature opens it straight away. */
+export function preloadWallet(kind: WalletKind) {
+  if (kind !== 'freighter-mobile') preloadKit()
 }
 
 export const WALLET_KINDS: Record<WalletKind, { title: string; description: string }> = {

@@ -67,7 +67,8 @@ test('a failed ledger submission never reports a completed receipt', async () =>
   const phases = []
   server.loadAccount = async () => new Account(address, '1')
   globalThis.__sweldoProgressSign = async (xdr) => xdr
-  server.submitTransaction = async () => { throw new Error('Ledger unavailable') }
+  // A refusal is an answer. A reply that never came is looked up instead (scripts/faster-locking.test.mjs).
+  server.submitTransaction = async () => { throw Object.assign(new Error('Ledger unavailable'), { response: { status: 400, data: { extras: { result_codes: { transaction: 'tx_failed' } } } } }) }
   await assert.rejects(claimBalance(address, balanceId, (phase) => phases.push(phase)), /unavailable/)
   assert.deepEqual(phases, ['preparing', 'approval', 'submitting'])
 })

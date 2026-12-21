@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { ChevronRight, Copy, Globe, LoaderCircle, Puzzle, Smartphone, SquareArrowOutUpRight, X } from 'lucide-react'
-import { freighterStoreName, freighterStoreUrl, isMobileBrowser, openFreighter, unavailableReason, WALLET_KINDS, type WalletKind } from '../../lib/wallets'
+import { freighterStoreName, freighterStoreUrl, isMobileBrowser, openFreighter, unavailableReason, WALLET_KINDS, walletName, type WalletKind } from '../../lib/wallets'
 import { testSharing, useSharedTest } from '../../state/sharing'
 import { useToast } from '../../state/toast'
 import { useWallet } from '../../state/wallet'
@@ -72,7 +72,8 @@ function WalletChoices() {
           )
         })}
       </div>
-      {(wallet.status === 'connecting' || wallet.status === 'restoring') && <ActivityProgress title={wallet.status === 'restoring' ? 'Restoring your wallet connection' : 'Connecting your wallet'} steps={['Start connection', 'Wallet approval', 'Connected']} current={wallet.status === 'restoring' ? 0 : 1} detail={wallet.status === 'restoring' ? 'Checking your saved wallet session. You can choose a wallet below if it has expired.' : 'Your wallet is opening. Approve the connection request, then return to Sweldo.'} approval={wallet.status === 'connecting'} />}
+      {wallet.status === 'restoring' && <ActivityProgress title="Restoring your wallet connection" steps={['Find your wallet', 'Connected']} current={0} detail="Checking the wallet you used last time. You can also choose one here." />}
+      {wallet.status === 'connecting' && <ActivityProgress title="Connecting your wallet" steps={['Wallet chosen', `Approve it in ${wallet.connectingKind ? walletName(wallet.connectingKind) : 'your wallet'}`, 'Connected']} current={1} detail="Your wallet is opening. Approve the connection, then come back here." approval />}
       {wallet.status === 'connecting' && <Button label="Cancel connection" icon={<X />} tone="secondary" onClick={wallet.dismissPairing} />}
       <p className="t-body-sm m0 connect-get">
         <ExternalLink href={freighterStoreUrl()} label={`Get Varial on ${freighterStoreName()}`} className="connect-get-link" />
@@ -109,7 +110,7 @@ function PairingView({ uri }: { uri: string }) {
       </p>
       {/* On a phone the link opens Varial directly; the code is for scanning from another device. */}
       {!onPhone && <div className="connect-qr" role="img" aria-label="WalletConnect pairing code" dangerouslySetInnerHTML={{ __html: svg }} />}
-      <ActivityProgress title="Connecting to Varial" steps={['Connection link ready', 'Approve in Varial', 'Connected']} current={1} detail={onPhone ? 'Varial is opening. Approve the connection, then return to this page. We will check for your approval automatically.' : 'Connection link created. Scan the code in Varial and approve the connection.'} approval />
+      <ActivityProgress title="Connecting to Varial" steps={['Link ready', 'Approve it in Varial', 'Connected']} current={1} detail={onPhone ? 'Varial is opening. Approve the connection, then return to this page. We will check for your approval automatically.' : 'Connection link created. Scan the code in Varial and approve the connection.'} approval />
       <div className="connect-actions">
         <Button
           label="Copy link"

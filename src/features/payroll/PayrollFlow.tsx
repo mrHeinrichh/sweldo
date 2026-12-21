@@ -8,7 +8,6 @@ import { hasValidAddress, usePayrollForm, type PayrollRecipient } from '../../st
 import { CADENCES, SAMPLE_NAMES } from '../../lib/schedule'
 import { useWallet } from '../../state/wallet'
 import { Button } from '../../ui/Button'
-import { TransactionActivity } from '../../ui/ActivityProgress'
 import { formatDay, formatTime, plural, shortKey } from '../../ui/format'
 import { useKeyboardSpace, useNow, useWide } from '../../ui/hooks'
 import { AnimatedNotice } from '../../ui/Notice'
@@ -16,6 +15,7 @@ import { PayrollPaper } from '../../ui/Paper'
 import { Question, QuestionBar } from '../../ui/Question'
 import { AccountSetupPrompts } from '../account/AccountSetupPrompts'
 import { FeedbackButton, FeedbackFormLink, useAskForFeedback } from '../sharing/FeedbackPrompt'
+import { useLockRun } from './LockRun'
 import { firstName, usePersonProblems } from './person'
 import { NameAnswer, PayAnswer, TeamAnswer, WalletAnswer } from './PersonAnswers'
 import { Check, ScheduleAnswer, ScheduleInsights } from './PayScheduleBuilder'
@@ -52,7 +52,10 @@ export function PayrollFlow() {
   const step = stepFromPath(useLocation())
   const { state } = form
   const people = state.recipients
-  const locked = state.lastProof !== null
+  // One locked on an earlier visit is finished business, not a reason to leave this one.
+  const [earlier] = useState(state.lastProof)
+  const locked = state.lastProof !== null && state.lastProof !== earlier
+  const run = useLockRun(locked)
   const askForFeedback = useAskForFeedback()
 
   const [personId, setPersonId] = useState('')
@@ -124,6 +127,14 @@ export function PayrollFlow() {
     setPersonId(id)
     open('who')
   }
+  // The button that was pressed is gone: the wheel takes the keyboard, then the result does.
+  const { running } = run
+  const wasRunning = useRef(false)
+  useEffect(() => {
+    if (running) root.current?.querySelector<HTMLElement>('.dial')?.focus({ preventScroll: true })
+    else if (wasRunning.current) root.current?.querySelector<HTMLElement>('.question-title')?.focus({ preventScroll: true })
+    wasRunning.current = running
+  }, [running])
   const back = () => (stepBefore(step) ? goBack(stepPath(stepBefore(step)!)) : navigate('/employer', { replace: true }))
   const close = () => navigate('/employer', { replace: true })
 
@@ -136,7 +147,7 @@ export function PayrollFlow() {
     often: 'How often is payday?',
     many: 'How many paydays?',
     start: 'When’s the first payday?',
-    review: locked ? 'Payroll locked.' : state.submitting ? 'Locking payroll.' : 'Ready to lock it?',
+    review: 'Ready to lock it?',
   }
   const help: Partial<Record<PayrollStep, ReactNode>> = {
     who: SAMPLE_NAMES.includes(person.name)
@@ -144,9 +155,7 @@ export function PayrollFlow() {
       : 'Only you see this name. It isn’t written to Stellar.',
     wallet: 'Their Stellar wallet address. It starts with G.',
     pay: 'The total. Next you’ll split it into paydays.',
-    review: locked
-      ? 'Every payday is on the Stellar ledger. You can cancel any of them until it arrives.'
-      : state.submitting ? undefined : 'One signature moves the money to Stellar. You can cancel a payday until it arrives.',
+    review: 'One signature moves the money to Stellar. You can cancel a payday until it arrives.',
   }
 
   const nextStep = stepAfter(step, { fixing, people: people.length })
@@ -154,15 +163,17 @@ export function PayrollFlow() {
     ? 'Pick the date'
     : fixing && nextStep === 'review' ? 'Done' : NEXT[step]
 
+  const finishing = locked || state.submitting
   const actions: ReactNode = locked
-    ? askForFeedback ? <><FeedbackButton /><Button label="Not now" tone="quiet" large onClick={close} /></> : (
+    ? state.registry?.status === 'offered' ? <><Button label="Add it to the registry" large onClick={form.addToRegistry} /><Button label="Not now" tone="quiet" large onClick={form.skipRegistry} /></>
+    : askForFeedback ? <><FeedbackButton /><Button label="Not now" tone="quiet" large onClick={close} /></> : (
       <>
         <Button label="Done" large onClick={close} />
         <Button label="Start another payroll" tone="quiet" large onClick={() => { form.startDraft(); flushSync(() => navigate(PAYROLL_PATH, { replace: true })) }} />
       </>
     )
     : step === 'review'
-      ? state.submitting ? null : <LockButton />
+      ? state.submitting ? run.actions : <LockButton />
       : (
         <>
           <Button type="submit" label={nextLabel} large />
@@ -184,12 +195,13 @@ export function PayrollFlow() {
           disabled={state.submitting || locked}
         />
         <Question
-          id={locked ? 'locked' : `${step}:${person.id}`}
-          direction={direction}
-          title={titles[step]}
-          help={help[step]}
-          plain={!isScheduleStep(step)}
-          detail={isScheduleStep(step) ? schedule.answers[step].detail : undefined}
+          id={finishing ? run.stage : `${step}:${person.id}`}
+          direction={finishing ? 1 : direction}
+          title={finishing ? run.title : titles[step]}
+          help={finishing ? run.help : help[step]}
+          plain={!isScheduleStep(step) && !running}
+          steady={running}
+          detail={running ? run.detail : isScheduleStep(step) ? schedule.answers[step].detail : undefined}
           actions={actions}
         >
           {step === 'who' && <NameAnswer key={person.id} person={person} />}
@@ -197,15 +209,14 @@ export function PayrollFlow() {
           {step === 'pay' && <PayAnswer key={person.id} person={person} attempts={attempts} />}
           {step === 'team' && <TeamAnswer onEdit={(row) => { setPersonId(row.id); open('who') }} onAdd={add} />}
           {isScheduleStep(step) && <ScheduleAnswer step={step} title={titles[step]} direction={direction} schedule={schedule} />}
-          {step === 'review' && (locked && state.lastProof
-            ? <><AnimatedNotice data={state.notice?.tone === 'error' ? state.notice : null} /><PayrollProofCard proof={state.lastProof} /><FeedbackFormLink hash={state.lastProof.hash} kind="payroll" className="feedback-form-link" /></>
-            : state.submitting
-              ? <div className="answer"><TransactionActivity phase={state.transactionPhase ?? 'preparing'} title="Moving the money to Stellar" /></div>
-              : <Review onFix={fix} />)}
+          {step === 'review' && (running ? run.wheel : locked && state.lastProof
+            ? <><AnimatedNotice data={state.notice?.tone === 'error' ? state.notice : null} /><PayrollProofCard proof={state.lastProof} registry={state.registry} stamped={!wide} onAddToRegistry={form.addToRegistry} /><FeedbackFormLink hash={state.lastProof.hash} kind="payroll" className="feedback-form-link" /></>
+            : <Review onFix={fix} />)}
         </Question>
+        <p className="sr-only" role="status">{finishing ? run.title : ''}</p>
         {schedule.calendar}
       </form>
-      {wide && <PaySlip step={step} locked={locked} />}
+      {wide && <PaySlip step={step} locked={locked && (run.punched || !running)} front={running ? run.front : null} />}
     </div>
   )
 }
@@ -285,8 +296,16 @@ function LockButton() {
   const { problems } = form
   const session = wallet.session
   const blocked = problems.missingAddresses > 0 || problems.invalidAmounts > 0 || problems.ownWallet > 0 || problems.overLimit
+  const ready = () => { if (session && !blocked) form.getReady(session) }
   return (
-    <span data-tour="lock" className="review-lock">
+    <span
+      data-tour="lock"
+      className="review-lock"
+      // A hand on its way to the button is enough notice to have the wallet ready.
+      onPointerEnter={ready}
+      onPointerDown={ready}
+      onFocus={ready}
+    >
       <Button
         expand
         large

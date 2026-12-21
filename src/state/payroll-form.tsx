@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import { StrKey } from '@stellar/stellar-sdk'
-import { createBatchSchedule, recordScheduleProof } from '../lib/stellar'
+import { createBatchSchedule, prepareScheduleProof, readAhead, recordScheduleProof, type ScheduleProof } from '../lib/stellar'
+import { SubmissionUncertain } from '../lib/submission'
+import { isMobileBrowser, preloadWallet } from '../lib/wallets'
 import { CADENCES, capacity, firstPayday, paydays, rollSample, type Cadence } from '../lib/schedule'
 import type { RosterImport } from '../lib/roster-import'
 import type { NoticeData } from '../ui/Notice'
@@ -11,12 +13,12 @@ import { amountString, perPayout, tryUnits } from './amount'
 import { explorer, hasRegistry, MAX_OPERATIONS, MAX_PAYOUTS_PER_EMPLOYEE } from './config'
 import { useAccount } from './account'
 import { friendlyError } from './errors'
-import { prependSchedules, type PayrollSchedule } from './schedules-store'
+import { noteRegistryRecord, prependSchedules, type PayrollSchedule } from './schedules-store'
 import { useWallet, type WalletSession } from './wallet'
 import type { TransactionPhase } from '../lib/transaction-progress'
 
-// Port of PayrollFormBloc: the "New payroll" form and its one-signature
-// submission. Lives above the router so it survives tab switches.
+// The "New payroll" form and its one-signature submission. Lives above the
+// router so it survives tab switches.
 
 export type PayrollRecipient = { id: string; name: string; employee: string; total: string }
 
@@ -28,9 +30,14 @@ export type PayrollProof = {
   payouts: number
   firstUnlock: Date
   asset: string
-  registryHash?: string
-  registryContractId?: string
 }
+
+/** The payroll's record in the Soroban registry. It follows the payroll and never holds it up. */
+export type RegistryRecord =
+  /** Waiting for a tap. On a phone the wallet would cover the page, so nobody is sent there unasked. */
+  | { status: 'offered' }
+  | { status: 'approval' | 'recording' | 'declined' | 'failed' }
+  | { status: 'recorded'; hash: string; contractId: string }
 
 export type PayrollFormState = {
   recipients: PayrollRecipient[]
@@ -39,10 +46,12 @@ export type PayrollFormState = {
   firstPaydayIn: number
   firstPaydayAt: Date | null
   submitting: boolean
-  progress: string | null
   transactionPhase?: TransactionPhase
+  /** The first payday as it was signed. "Right away" keeps moving until then. */
+  signedFirst: Date | null
   notice: NoticeData | null
   lastProof: PayrollProof | null
+  registry: RegistryRecord | null
 }
 
 /** What still blocks locking, checked without a wallet. */
@@ -63,6 +72,8 @@ type PayrollFormApi = {
   totalLockedUnits: bigint
   firstPayday: (now: Date) => Date
   paydays: (now: Date) => Date[]
+  /** The paydays as they were signed. None until then. */
+  signedPaydays: Date[]
   amountPerPayout: (total: string) => string
   /** Adds a blank person and returns their id. */
   addRecipient: () => string
@@ -77,7 +88,15 @@ type PayrollFormApi = {
   problems: PayrollProblems
   importRoster: (roster: RosterImport) => void
   dismissNotice: () => void
+  /** Gets everything ready that locking needs, so the wallet opens the moment the button is pressed. */
+  getReady: (session: WalletSession) => void
   submit: (session: WalletSession) => void
+  /** Stops waiting for the wallet. An approval that still arrives is never sent. */
+  stopWaiting: () => void
+  /** Asks for the registry record's own approval: after a lock on a phone, or again after it didn't work. */
+  addToRegistry: () => void
+  /** Leaves the record out for now. It can still be added from the receipt. */
+  skipRegistry: () => void
 }
 
 const newId = () => crypto.randomUUID()
@@ -112,11 +131,28 @@ function initialState(): PayrollFormState {
     firstPaydayIn: 1,
     firstPaydayAt: null,
     submitting: false,
-    progress: null,
+    signedFirst: null,
     notice: null,
     lastProof: null,
+    registry: null,
   })
 }
+
+type ProofTerms = Omit<Parameters<typeof prepareScheduleProof>[0], 'account'>
+/** One press of the lock button, and the registry record that follows it. */
+type Attempt = {
+  stop: AbortController
+  phase: TransactionPhase
+  terms: ProofTerms | null
+  proof: Promise<ScheduleProof> | null
+  proofMadeAt: number
+  schedule: PayrollSchedule | null
+}
+
+/** A prepared record expires after ten minutes. This leaves time to approve it. */
+const PROOF_KEEPS_MS = 4 * 60_000
+
+const wasDeclined = (error: unknown) => /reject|declin|cancel/i.test(error instanceof Error ? error.message : '')
 
 const PayrollFormContext = createContext<PayrollFormApi | null>(null)
 
@@ -159,6 +195,27 @@ export function PayrollFormProvider({ children }: { children: ReactNode }) {
     return null
   }, [])
 
+  const attempt = useRef<Attempt | null>(null)
+
+  /** Sees the registry record through, and tells whoever is still looking at this payroll how it's going. */
+  const record = useCallback(async (run: Attempt, employer: string, proof: Promise<ScheduleProof>, landed?: Promise<unknown>) => {
+    const tell = (registry: RegistryRecord) => { if (attempt.current === run) update((previous) => ({ ...previous, registry })) }
+    tell({ status: 'approval' })
+    try {
+      const { hash, contractId } = await recordScheduleProof(employer, proof, { landed, signal: run.stop.signal, onProgress: (status) => tell({ status }) })
+      tell({ status: 'recorded', hash, contractId })
+      if (run.schedule) noteRegistryRecord({ ...run.schedule, registryHash: hash, registryContractId: contractId })
+    } catch (error) {
+      tell({ status: wasDeclined(error) ? 'declined' : 'failed' })
+    }
+  }, [update])
+
+  const getReady = useCallback((session: WalletSession) => {
+    if (submitting.current) return
+    preloadWallet(session.kind)
+    if (session.onTestnet) readAhead(session.address)
+  }, [])
+
   const submit = useCallback(async (session: WalletSession) => {
     const current = stateRef.current
     if (submitting.current) return
@@ -173,18 +230,41 @@ export function PayrollFormProvider({ children }: { children: ReactNode }) {
     const { payouts, cadence } = current
     const firstUnlock = firstPayday(new Date(), cadence, current.firstPaydayIn, current.firstPaydayAt)
     const totalLocked = rows.reduce((sum, row) => sum + (tryUnits(row.total) ?? 0n), 0n)
+    const run: Attempt = { stop: new AbortController(), phase: 'preparing', terms: null, proof: null, proofMadeAt: 0, schedule: null }
+    attempt.current = run
     submitting.current = true
-    update((previous) => ({ ...previous, submitting: true, transactionPhase: 'preparing', progress: 'Preparing payroll…', notice: null }))
+    update((previous) => ({ ...previous, submitting: true, transactionPhase: 'preparing', signedFirst: firstUnlock, notice: null, registry: null }))
+    // Varial on this same phone takes over the screen when it's asked for something. Not while money is moving.
+    const coversPage = session.kind === 'freighter-mobile' && isMobileBrowser()
     try {
-      const result = await createBatchSchedule({
+      const locking = createBatchSchedule({
         employer: session.address,
         recipients: rows.map((row) => ({ employee: row.employee, amountPerPayout: perPayout(row.total, payouts) })),
         payouts,
         firstUnlock,
         intervalSeconds: CADENCES[cadence].seconds,
         asset: payrollAsset,
-        onProgress: (transactionPhase) => update((previous) => ({ ...previous, transactionPhase, progress: ({ preparing: 'Preparing payroll…', approval: 'Approve in your wallet…', submitting: 'Confirming on Stellar…', receipt: 'Reading receipt…', registry: 'Recording proof…' })[transactionPhase] })),
+        signal: run.stop.signal,
+        onBuilt: ({ hash, balanceIds, account }) => {
+          if (!hasRegistry) return
+          // The registry keeps the first schedule's terms.
+          run.terms = {
+            employer: session.address, employee: rows[0].employee, total: amountString(tryUnits(rows[0].total) ?? 0n), asset: assetLabel,
+            cadenceSeconds: CADENCES[cadence].seconds, claimableBalanceId: balanceIds[0], payoutTxHash: hash,
+          }
+          run.proof = prepareScheduleProof({ ...run.terms, account })
+          run.proof.catch(() => {})
+          run.proofMadeAt = Date.now()
+        },
+        onProgress: (transactionPhase) => {
+          run.phase = transactionPhase
+          if (attempt.current !== run) return
+          update((previous) => ({ ...previous, transactionPhase }))
+          // Its approval fits in the seconds the ledger needs anyway.
+          if (transactionPhase === 'submitting' && run.proof && !coversPage) void record(run, session.address, run.proof, locking)
+        },
       })
+      const result = await locking
       void activityLog.transactionSubmitted('schedule_funding_confirmed', result.hash, session.kind)
       testSharing.submitted('payroll', result.hash, session.kind)
       const createdAt = new Date().toISOString()
@@ -203,35 +283,12 @@ export function PayrollFormProvider({ children }: { children: ReactNode }) {
         intervalSeconds: CADENCES[cadence].seconds,
         revocable: true,
       }))
-
-      // Record proof metadata for the first schedule in the Soroban registry.
-      let registryProof: Awaited<ReturnType<typeof recordScheduleProof>> = null
-      let registryWarning = ''
-      const first = schedules[0]
-      if (hasRegistry && first.balanceIds.length > 0) {
-        update((previous) => ({ ...previous, transactionPhase: 'registry', progress: 'Recording proof in the registry…' }))
-        try {
-          registryProof = await recordScheduleProof({
-            employer: session.address,
-            employee: first.employee,
-            total: first.total,
-            asset: assetLabel,
-            cadenceSeconds: CADENCES[cadence].seconds,
-            claimableBalanceId: first.balanceIds[0],
-            payoutTxHash: result.hash,
-          })
-          if (registryProof) schedules[0] = { ...first, registryHash: registryProof.hash, registryContractId: registryProof.contractId }
-        } catch (error) {
-          registryWarning = ` The Soroban registry proof was not recorded: ${friendlyError(error)}`
-        }
-      }
-
+      run.schedule = schedules[0]
       prependSchedules(schedules, result.balanceIds)
-      const people = `${rows.length} ${plural(rows.length, 'employee')}`
       update((previous) => ({
         ...previous,
         submitting: false,
-        progress: null,
+        registry: run.terms && coversPage ? { status: 'offered' } : previous.registry,
         lastProof: {
           hash: result.hash,
           total: amountString(totalLocked),
@@ -240,25 +297,57 @@ export function PayrollFormProvider({ children }: { children: ReactNode }) {
           payouts,
           firstUnlock,
           asset: assetLabel,
-          registryHash: registryProof?.hash,
-          registryContractId: registryProof?.contractId,
         },
         notice: {
           tone: 'success',
-          text: `Payroll locked for ${people}${registryProof ? ' and recorded in the Soroban registry' : ''}. You can cancel future payouts until each payday.${registryWarning}`,
+          text: `Payroll locked for ${rows.length} ${plural(rows.length, 'employee')}. You can cancel future payouts until each payday.`,
           link: explorer.transaction(result.hash),
           linkLabel: 'View payroll transaction',
         },
       }))
     } catch (error) {
-      update((previous) => ({ ...previous, submitting: false, progress: null, notice: { tone: 'error', text: friendlyError(error) } }))
+      // Someone who stopped waiting is already back at the review.
+      if (attempt.current !== run) return
+      attempt.current = null
+      const uncertain = error instanceof SubmissionUncertain
+        ? { text: 'We couldn’t reach Stellar to check this payroll. Look at the transaction before you lock it again.', link: explorer.transaction(error.transactionHash), linkLabel: 'Check the transaction' }
+        : null
+      update((previous) => ({ ...previous, submitting: false, registry: null, notice: { tone: 'error', text: friendlyError(error), ...uncertain } }))
     } finally {
-      submitting.current = false
+      if (attempt.current === run || attempt.current === null) submitting.current = false
     }
-  }, [update, validate, asset])
+  }, [update, validate, asset, record])
+
+  const stopWaiting = useCallback(() => {
+    const run = attempt.current
+    if (!submitting.current || !run || (run.phase !== 'preparing' && run.phase !== 'approval')) return
+    run.stop.abort()
+    attempt.current = null
+    submitting.current = false
+    update((previous) => ({ ...previous, submitting: false, registry: null }))
+  }, [update])
+
+  const addToRegistry = useCallback(() => {
+    const run = attempt.current
+    const status = stateRef.current.registry?.status
+    if (!run?.terms || (status !== 'offered' && status !== 'declined' && status !== 'failed')) return
+    // The one prepared with the payroll opens the wallet at once.
+    if (status === 'failed' || !run.proof || Date.now() - run.proofMadeAt > PROOF_KEEPS_MS) {
+      run.proof = prepareScheduleProof(run.terms)
+      run.proofMadeAt = Date.now()
+    }
+    void record(run, run.terms.employer, run.proof)
+  }, [record])
+
+  const skipRegistry = useCallback(() => {
+    if (stateRef.current.registry?.status === 'offered') update((previous) => ({ ...previous, registry: { status: 'declined' } }))
+  }, [update])
 
   const api = useMemo<PayrollFormApi>(() => {
     const balanceCount = state.recipients.length * state.payouts
+    // Once signed, the paydays are the ones that were signed.
+    const signed = state.submitting || state.lastProof ? state.signedFirst : null
+    const firstFrom = (now: Date) => signed ?? firstPayday(now, state.cadence, state.firstPaydayIn, state.firstPaydayAt)
     return {
       state,
       started: hasStarted(state),
@@ -271,8 +360,9 @@ export function PayrollFormProvider({ children }: { children: ReactNode }) {
       balanceCount,
       overOperationLimit: balanceCount > MAX_OPERATIONS,
       totalLockedUnits: state.recipients.reduce((sum, row) => sum + (tryUnits(row.total) ?? 0n), 0n),
-      firstPayday: (now) => firstPayday(now, state.cadence, state.firstPaydayIn, state.firstPaydayAt),
-      paydays: (now) => paydays(firstPayday(now, state.cadence, state.firstPaydayIn, state.firstPaydayAt), state.cadence, state.payouts),
+      firstPayday: firstFrom,
+      paydays: (now) => paydays(firstFrom(now), state.cadence, state.payouts),
+      signedPaydays: signed ? paydays(signed, state.cadence, state.payouts) : [],
       amountPerPayout,
       addRecipient: () => {
         const id = newId()
@@ -302,7 +392,7 @@ export function PayrollFormProvider({ children }: { children: ReactNode }) {
         if (previous.submitting) return previous
         // Someone who stepped out half way finds their answers where they left them.
         if (hasStarted(previous)) return { ...previous, notice: null }
-        return { ...rolled({ ...previous, recipients: [{ id: newId(), name: '', employee: '', total: '' }] }), lastProof: null }
+        return { ...rolled({ ...previous, recipients: [{ id: newId(), name: '', employee: '', total: '' }] }), signedFirst: null, lastProof: null, registry: null }
       }),
       problems: {
         missingAddresses: state.recipients.filter((row) => !hasValidAddress(row)).length,
@@ -318,9 +408,13 @@ export function PayrollFormProvider({ children }: { children: ReactNode }) {
         cadence: roster.cadence, notice: null, lastProof: null,
       })),
       dismissNotice: () => update((previous) => ({ ...previous, notice: null })),
+      getReady,
       submit: (session) => { void submit(session) },
+      stopWaiting,
+      addToRegistry,
+      skipRegistry,
     }
-  }, [state, amountPerPayout, update, submit, employer, assetCode, assetId, selectAccountAsset])
+  }, [state, amountPerPayout, update, getReady, submit, stopWaiting, addToRegistry, skipRegistry, employer, assetCode, assetId, selectAccountAsset])
 
   return <PayrollFormContext.Provider value={api}>{children}</PayrollFormContext.Provider>
 }

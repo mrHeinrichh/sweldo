@@ -48,7 +48,7 @@ export default function App() {
                 <TourProvider autoStart={false}>
                   <FirstUse enabled={!presenting}>
                     <Shell>
-                      <Suspense fallback={<ActivityProgress title="Opening your workspace" steps={['Role selected', 'Prepare your page']} current={1} detail="Getting your payroll workspace ready…" />}>
+                      <Suspense fallback={<div className="page-wait"><ActivityProgress title="Opening the page" steps={['Opening the page']} current={0} detail="One moment." /></div>}>
                         <Page />
                       </Suspense>
                     </Shell>

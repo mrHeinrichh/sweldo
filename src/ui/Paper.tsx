@@ -36,9 +36,9 @@ export function ClaimedStamp({ label = 'Claimed', animate, color = 'var(--stamp)
   )
 }
 
-export type PunchState = 'locked' | 'ready' | 'punched'
+export type PunchState = 'locked' | 'ready' | 'working' | 'punched'
 
-/** Empty while locked, ringed when payday has come, punched through once claimed. */
+/** Empty while locked, ringed when payday has come or work is under way, punched through once it's done. */
 export function PunchSlot({ state }: { state: PunchState }) {
   return <span className={`sw-punch is-${state}`} aria-hidden />
 }

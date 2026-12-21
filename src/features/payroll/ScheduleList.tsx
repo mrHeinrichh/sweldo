@@ -5,6 +5,7 @@ import { explorer } from '../../state/config'
 import { useSchedules } from '../../state/schedules'
 import type { PayrollPayout, PayrollSchedule } from '../../state/schedules-store'
 import { useWallet } from '../../state/wallet'
+import { walletName } from '../../lib/wallets/names'
 import { Button, IconButton } from '../../ui/Button'
 import { AlertDialog } from '../../ui/Dialog'
 import { ExternalLink } from '../../ui/ExternalLink'
@@ -21,6 +22,7 @@ const FIRST_FEW = 5
 /** Payrolls already locked, read back from public Stellar Testnet history. One opens at a time. */
 export function ScheduleList() {
   const schedules = useSchedules()
+  const { session } = useWallet()
   const [open, setOpen] = useState<string | null>(null)
   const [all, setAll] = useState(false)
   const count = schedules.schedules.length
@@ -33,8 +35,8 @@ export function ScheduleList() {
         {schedules.address && <IconButton icon={<RefreshCw />} label="Check the ledger again" loading={schedules.loading} onClick={schedules.refresh} size={44} />}
       </div>
       <AnimatedNotice data={schedules.notice} />
-      {schedules.cancellingId && <TransactionActivity phase={schedules.transactionPhase ?? 'preparing'} title="Returning future payouts" />}
-      {schedules.loading && !count && <ActivityProgress title="Reading payroll history" steps={['Read transactions', 'Verify individual payouts']} current={0} detail="Reading employer transactions and checking each payout on the Stellar ledger…" />}
+      {schedules.cancellingId && <TransactionActivity phase={schedules.transactionPhase ?? 'preparing'} title="Returning future payouts" wallet={session ? walletName(session.kind) : undefined} />}
+      {schedules.loading && !count && <ActivityProgress title="Reading payroll history" steps={['Read your payrolls', 'Check every payday']} current={0} detail="Straight from the Stellar ledger, so it’s the same on any device." />}
 
       {count > 0 && (
         <PayrollPaper>

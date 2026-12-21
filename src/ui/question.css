@@ -1,7 +1,7 @@
 /* One question per screen. The page itself is the sheet of payroll paper: the
    feed wheel comes in from its left edge and the answer sits beside it. */
 .question {
-  --gutter: 24px;
+  --gutter: 24px; --title: clamp(34px, 10.6vw, 46px);
   flex: 1; min-height: 0; display: flex; flex-direction: column;
 }
 .question-head { flex: none; padding: 12px var(--gutter) 0; animation: question-in 420ms var(--ease-enter) both; }
@@ -9,19 +9,27 @@
 @keyframes question-in { from { opacity: 0; transform: translateY(calc(var(--roll, 1) * 28px)); } }
 .question-title {
   margin: 0; max-width: 11em; outline: none; text-wrap: balance;
-  font: 800 clamp(34px, 10.6vw, 46px)/.98 var(--font); letter-spacing: -.045em; color: var(--ink);
+  font: 800 var(--title)/.98 var(--font); letter-spacing: -.045em; color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 .question-help { margin: 12px 0 0; max-width: 32em; font: 400 16px/1.45 var(--font); color: var(--ink-muted); }
 
+/* The ledger's countdown: each second rolls up into place, the way the wheel does. */
+.countdown { white-space: nowrap; }
+.countdown-count { display: inline-block; min-width: .62em; color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; animation: countdown-count 220ms var(--ease-enter); }
+@keyframes countdown-count { from { opacity: 0; transform: translateY(55%); } }
+
 .question-notice { flex: none; padding: 0 var(--gutter); }
 .question-notice > *:last-child { margin-bottom: 0; }
-.question-notice .activity-progress, .question-notice .receipt-card { margin-top: 18px; }
+.question-notice .run-strip, .question-notice .receipt-card { margin-top: 18px; }
 .question-notice .account-prompts, .question-notice .sw-notice-gap-bottom { padding: 18px 0 0; }
 
 .question-body { flex: 1 1 0; min-height: 216px; display: flex; flex-direction: column; justify-content: center; }
 .question-body > .dial { flex: 1 1 0; height: auto; max-height: 460px; }
 .question.is-plain .question-body { flex: 1 0 auto; min-height: 0; justify-content: flex-start; padding: 24px var(--gutter) 16px; }
+/* The words change while something is being settled; the wheel between them stays where it is. */
+.question.is-steady .question-head { box-sizing: border-box; min-height: calc(var(--title) * 1.96 + 72px); }
+.question.is-steady .question-foot { box-sizing: border-box; min-height: 144px; }
 
 .question-foot {
   flex: none; position: sticky; bottom: var(--keyboard, 0px); z-index: 3;
@@ -66,8 +74,7 @@
 
 /* Tablets: the same screen, set larger. */
 @media (min-width: 640px) and (max-width: 1023px) {
-  .question { --gutter: 40px; }
-  .question-title { font-size: 60px; }
+  .question { --gutter: 40px; --title: 60px; }
   .question-help, .question-detail { font-size: 19px; }
   .question-body > .dial { --dial-band: 54; max-height: 560px; }
   .question-body > .dial.is-left { padding-left: 72px; }
@@ -78,8 +85,8 @@
 /* From `lg`, everything lines up on the page's own left margin, wheel included. */
 @media (min-width: 1024px) {
   .question, .question-bar { --gutter: max(88px, calc((100vw - 1120px) / 2 + 32px)); }
+  .question { --title: 64px; }
   .question-head { padding-top: 24px; padding-right: 32px; }
-  .question-title { font-size: 64px; }
   .question-help { margin-top: 16px; font-size: 18px; }
   .question-body { min-height: 280px; }
   .question-body > .dial { --dial-band: 58; max-height: 440px; }
@@ -89,6 +96,8 @@
   /* With nothing to fill the middle, the button follows the answer instead of sinking to the edge. */
   .question-body:empty { flex: none; min-height: 0; height: 24px; }
   .question.is-plain .question-body { flex: none; }
+  .question.is-steady .question-head { min-height: calc(var(--title) * .98 + 94px); }
+  .question.is-steady .question-foot { min-height: 156px; }
   .question-foot { position: static; padding-bottom: 48px; background: none; }
   .question-detail { font-size: 18px; margin-bottom: 18px; }
   .question-actions { flex-direction: row; align-items: center; gap: 12px; }
@@ -101,18 +110,20 @@
 /* Short screens give their height to the wheel first, so the next choices stay in view. */
 @media (max-width: 1023px) and (max-height: 700px) {
   .question-bar { height: 50px; }
+  .question { --title: clamp(29px, 9vw, 38px); }
   .question-head { padding-top: 4px; }
-  .question-title { font-size: clamp(29px, 9vw, 38px); }
   .question-help { margin-top: 8px; font-size: 15px; }
   .question-body { min-height: 190px; }
   .question.is-plain .question-body { padding-top: 16px; }
+  .question.is-steady .question-foot { min-height: 124px; }
   .question-foot { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
   .question-detail { margin-bottom: 10px; font-size: 15px; }
   .question-actions > .sw-button.large { height: 50px; }
 }
 @media (min-width: 1024px) and (max-height: 820px) {
   .question-bar { height: 56px; }
+  .question { --title: 50px; }
   .question-head { padding-top: 10px; }
-  .question-title { max-width: 14em; font-size: 50px; }
+  .question-title { max-width: 14em; }
   .question-foot { padding-bottom: 28px; }
 }

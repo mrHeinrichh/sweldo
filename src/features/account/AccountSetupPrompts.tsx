@@ -41,7 +41,7 @@ export function AccountSetupPromptsView({ account, trustlineMessage, showTestUsd
         <div className="account-prompts">
           {prompt}
           {account.enabling && <TransactionActivity phase={account.transactionPhase ?? 'preparing'} title={`Enabling ${asset} in your wallet`} />}
-          {(account.funding || account.fundingAsset) && <ActivityProgress title="Adding your Testnet funds" steps={['Request funds', 'Check wallet balance']} current={0} detail="Requesting practice funds and checking your updated balance on Stellar. This may take a moment…" />}
+          {(account.funding || account.fundingAsset) && <ActivityProgress title="Adding your Testnet funds" steps={['Ask for practice money', 'See it in your wallet']} current={0} detail="Free Testnet money, with no real value. It takes a few seconds." />}
           {account.error && <p className="t-caption account-error">{account.error}</p>}
           {account.fundingReceipt?.hash && <p className="t-caption" role="status">
             {account.fundingReceipt.status === 'pending' ? 'Funding confirmation pending. Check the transaction before retrying. ' : 'Test-USDC received. '}

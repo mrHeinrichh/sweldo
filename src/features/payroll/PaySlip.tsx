@@ -12,7 +12,11 @@ const LINES = 9
  * as blank greenbar paper and prints one answer at a time, then feeds out
  * another line for every payday the wheel adds.
  */
-export function PaySlip({ step, locked }: { step: PayrollStep; locked: boolean }) {
+export function PaySlip({ step, locked, front = null }: {
+  step: PayrollStep; locked: boolean
+  /** The payday in front on the wheel while the payroll is being locked. */
+  front?: number | null
+}) {
   const form = usePayrollForm()
   const now = useNow()
   const { state, assetLabel } = form
@@ -47,14 +51,14 @@ export function PaySlip({ step, locked }: { step: PayrollStep; locked: boolean }
         )}
       >
         {printed.map((payday, index) => (
-          <div key={index} className="pay-slip-line is-printed" style={{ animationDelay: `${step === 'often' ? index * 45 : 0}ms` }}>
+          <div key={index} className={`pay-slip-line is-printed ${front === index ? 'is-front' : ''}`} style={{ animationDelay: `${step === 'often' ? index * 45 : 0}ms` }}>
             <PunchSlot state="locked" />
             <span className="t-figures">{state.cadence === 'minute' ? formatTime(payday) : formatDay(payday)}</span>
             <span className="t-figures pay-slip-amount">{formatAmount(Number(perPayday) / 1e7)} {assetLabel}</span>
           </div>
         ))}
         {more > 0 && (
-          <div className="pay-slip-line">
+          <div className={`pay-slip-line ${front !== null && front >= printed.length ? 'is-front' : ''}`}>
             <span className="t-body-sm">and {more} more {plural(more, 'payday')}, the last on {state.cadence === 'minute' ? formatTime(paydays[paydays.length - 1]) : formatDay(paydays[paydays.length - 1])}</span>
           </div>
         )}

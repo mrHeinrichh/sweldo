@@ -10,6 +10,13 @@
 /* Proof of a locked payroll */
 .proof-row { display: flex; justify-content: space-between; align-items: center; gap: var(--s-md); padding: 10px var(--s-lg); }
 .proof-links { display: flex; flex-direction: column; align-items: flex-start; padding: var(--s-lg); }
+.proof-registry { display: flex; flex-direction: column; align-items: flex-start; margin-top: var(--s-lg); }
+.proof-registry-line { display: flex; align-items: center; gap: 10px; min-height: 34px; margin-top: 4px; }
+.proof-registry-line .t-label { line-height: 1.4; }
+.proof-registry > .text-button { margin-left: 14px; }
+/* Feeds out a line at a time. */
+.is-printing { animation: proof-feed 640ms steps(16) both; }
+@keyframes proof-feed { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
 
 /* A labelled field, for looking up an employer and pasting a roster */
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }

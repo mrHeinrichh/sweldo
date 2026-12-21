@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { claimBalance, getClaimableBalances, getClaimHistory, parseUnlockTime, type BalanceRecord } from '../lib/stellar'
+import { claimBalance, getClaimableBalances, getClaimHistory, parseUnlockTime, readAhead, type BalanceRecord } from '../lib/stellar'
+import { SubmissionUncertain } from '../lib/submission'
+import { preloadWallet } from '../lib/wallets'
 import type { ConversionReceipt } from '../lib/claim-convert'
 import type { NoticeData } from '../ui/Notice'
 import { activityLog } from './activity'
@@ -94,7 +96,11 @@ type PayoutsState = {
 type PayoutsApi = PayoutsState & {
   openPayouts: Payout[]
   refresh: () => void
+  /** Gets everything ready that claiming needs, so the wallet opens the moment the button is pressed. */
+  getReady: () => void
   claim: (payout: Payout) => void
+  /** Stops waiting for the wallet. An approval that still arrives is never sent. */
+  stopClaiming: () => void
   conversionCompleted: (receipt: ConversionReceipt) => void
   dismissNotice: () => void
 }
@@ -160,14 +166,25 @@ export function PayoutsProvider({ children }: { children: ReactNode }) {
   }, [load])
 
   const walletKind = session?.kind
+  const getReady = useCallback(() => {
+    const target = addressRef.current
+    if (!target || !walletKind || stateRef.current.claimingId) return
+    preloadWallet(walletKind)
+    readAhead(target)
+  }, [walletKind])
+
+  const attempt = useRef<{ stop: AbortController; phase: TransactionPhase } | null>(null)
   const claim = useCallback(async (payout: Payout) => {
     const target = addressRef.current
     if (!target || stateRef.current.claimingId) return
+    const run: NonNullable<typeof attempt.current> = { stop: new AbortController(), phase: 'preparing' }
+    attempt.current = run
     setState((previous) => ({ ...previous, claimingId: payout.balanceId, transactionPhase: 'preparing', notice: null }))
     try {
       const response = await claimBalance(target, payout.balanceId, (transactionPhase) => {
-        if (addressRef.current === target) setState((previous) => ({ ...previous, transactionPhase }))
-      })
+        run.phase = transactionPhase
+        if (attempt.current === run && addressRef.current === target) setState((previous) => ({ ...previous, transactionPhase }))
+      }, run.stop.signal)
       if (walletKind) {
         void activityLog.transactionSubmitted('worker_claim_confirmed', response.hash, walletKind)
         testSharing.submitted('claim', response.hash, walletKind)
@@ -187,10 +204,22 @@ export function PayoutsProvider({ children }: { children: ReactNode }) {
         notice: { tone: 'success', text: `${formatAmount(payout.amount)} ${payout.assetCode} claimed. It is in your wallet now.`, link: explorer.transaction(response.hash) },
       }))
     } catch (error) {
-      if (addressRef.current !== target) return
-      setState((previous) => ({ ...previous, claimingId: null, notice: { tone: 'error', text: friendlyError(error) } }))
+      // Someone who stopped waiting has their payday back in front already.
+      if (attempt.current !== run || addressRef.current !== target) return
+      const text = error instanceof SubmissionUncertain
+        ? 'We couldn’t reach Stellar to check this claim. A payday can only be claimed once, so it’s safe to try again.'
+        : friendlyError(error)
+      setState((previous) => ({ ...previous, claimingId: null, notice: { tone: 'error', text } }))
     }
   }, [walletKind])
+
+  const stopClaiming = useCallback(() => {
+    const run = attempt.current
+    if (!run || (run.phase !== 'preparing' && run.phase !== 'approval')) return
+    run.stop.abort()
+    attempt.current = null
+    setState((previous) => ({ ...previous, claimingId: null }))
+  }, [])
 
   const conversionCompleted = useCallback((receipt: ConversionReceipt) => {
     const target = addressRef.current
@@ -216,11 +245,13 @@ export function PayoutsProvider({ children }: { children: ReactNode }) {
       ...state,
       openPayouts,
       refresh,
+      getReady,
       claim: (payout) => { void claim(payout) },
+      stopClaiming,
       conversionCompleted,
       dismissNotice: () => setState((previous) => ({ ...previous, notice: null })),
     }
-  }, [state, refresh, claim, conversionCompleted])
+  }, [state, refresh, getReady, claim, stopClaiming, conversionCompleted])
 
   return <PayoutsContext.Provider value={api}>{children}</PayoutsContext.Provider>
 }

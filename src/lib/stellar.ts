@@ -8,9 +8,11 @@ import {
   nativeToScVal,
   Operation,
   rpc,
+  type Transaction,
   TransactionBuilder,
   xdr,
 } from '@stellar/stellar-sdk'
+import { submitSigned } from './submission'
 import { signXdr } from './wallets'
 import type { TransactionProgress } from './transaction-progress'
 
@@ -82,17 +84,47 @@ export async function getXlmBalance(address: string) {
   return account.balances.find((balance) => balance.asset_type === 'native')?.balance ?? '0'
 }
 
-async function signAndSubmit(transaction: ReturnType<TransactionBuilder['build']>, address: string, onProgress?: TransactionProgress) {
+/** Each account's transaction that is still on its way. One built meanwhile would claim the same sequence number. */
+const underway = new Map<string, Promise<unknown>>()
+
+async function accountInTurn(address: string) {
+  await underway.get(address)
+  return loadAccount(address)
+}
+
+/** An account read ahead of time is only worth using for a moment. */
+const READ_AHEAD_MS = 8_000
+let ahead: { address: string; at: number; account: ReturnType<typeof loadAccount> } | null = null
+
+/** Reads the account while the finger is still on its way to the button, so the wallet opens at once. */
+export function readAhead(address: string) {
+  if (ahead?.address === address && Date.now() - ahead.at < READ_AHEAD_MS) return
+  const account = accountInTurn(address)
+  ahead = { address, at: Date.now(), account }
+  // A failed read is simply done again when it matters.
+  account.catch(() => { if (ahead?.account === account) ahead = null })
+}
+
+/** The account read ahead if it's fresh, once; otherwise a new read. */
+async function accountForSigning(address: string) {
+  const read = ahead
+  ahead = null
+  return read?.address === address && Date.now() - read.at < READ_AHEAD_MS ? read.account : accountInTurn(address)
+}
+
+async function signAndSubmit(transaction: Transaction, address: string, onProgress?: TransactionProgress, signal?: AbortSignal) {
   onProgress?.('approval')
   const signed = await signXdr(transaction.toXDR(), address, NETWORK_PASSPHRASE)
+  // Someone who stopped waiting for their wallet may still approve in it. That is never sent.
+  signal?.throwIfAborted()
   onProgress?.('submitting')
-  const result = await server.submitTransaction(TransactionBuilder.fromXDR(signed, NETWORK_PASSPHRASE))
+  const result = await submitSigned(server, TransactionBuilder.fromXDR(signed, NETWORK_PASSPHRASE) as Transaction, { onProgress })
   onProgress?.('receipt')
   return result
 }
 
 function wait(milliseconds: number) {
-  return new Promise((resolve) => window.setTimeout(resolve, milliseconds))
+  return new Promise((resolve) => setTimeout(resolve, milliseconds))
 }
 
 function hexToBytes(hex: string) {
@@ -122,7 +154,15 @@ export function registryContractId() {
   return import.meta.env.VITE_PAYROLL_REGISTRY_CONTRACT_ID?.trim() ?? ''
 }
 
-export async function recordScheduleProof(input: {
+type Sequenced = Awaited<ReturnType<typeof loadAccount>>
+export type ScheduleProof = { transaction: Transaction; contractId: string; scheduleId: string }
+
+/**
+ * Prepares the payroll's record in the Soroban registry. Given the account the
+ * payroll was just built from, it can be ready before the payroll has landed:
+ * it takes the next sequence number, so Stellar only accepts it afterwards.
+ */
+export async function prepareScheduleProof(input: {
   employer: string
   employee: string
   total: string
@@ -130,13 +170,12 @@ export async function recordScheduleProof(input: {
   cadenceSeconds: number
   claimableBalanceId: string
   payoutTxHash: string
-}) {
+  account?: Sequenced
+}): Promise<ScheduleProof> {
   const contractId = registryContractId()
-  if (!contractId) return null
-
-  const account = await loadAccount(input.employer)
+  const account = input.account ?? await accountInTurn(input.employer)
   const scheduleId = new Uint8Array(32)
-  window.crypto.getRandomValues(scheduleId)
+  globalThis.crypto.getRandomValues(scheduleId)
   const contract = new Contract(contractId)
   const transaction = new TransactionBuilder(account, {
     fee: '1000000',
@@ -153,37 +192,50 @@ export async function recordScheduleProof(input: {
       nativeToScVal(input.claimableBalanceId, { type: 'string' }),
       nativeToScVal(hexToBytes(input.payoutTxHash), { type: 'bytes' }),
     ))
-    .setTimeout(180)
+    // It waits for the payroll's approval as well as its own.
+    .setTimeout(600)
     .build()
 
-  const prepared = await rpcServer.prepareTransaction(transaction)
-  const signed = await signXdr(prepared.toXDR(), input.employer, NETWORK_PASSPHRASE)
-  const signedTransaction = TransactionBuilder.fromXDR(signed, NETWORK_PASSPHRASE)
-  const response = await rpcServer.sendTransaction(signedTransaction)
-  if (response.status === 'ERROR') {
-    throw new Error(`Soroban registry proof failed: ${JSON.stringify(response.errorResult)}`)
-  }
+  return { transaction: await rpcServer.prepareTransaction(transaction) as Transaction, contractId, scheduleId: bytesToHex(scheduleId) }
+}
 
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    const result = await rpcServer.getTransaction(response.hash)
-    if (result.status === 'SUCCESS') {
-      return {
-        hash: response.hash,
-        contractId,
-        scheduleId: bytesToHex(scheduleId),
-      }
-    }
-    if (result.status === 'FAILED') {
-      throw new Error('Soroban registry proof failed on-chain.')
-    }
-    await wait(1000)
-  }
+/** Asks the wallet for the record's approval, then sends it once the payroll has `landed`. */
+export async function recordScheduleProof(employer: string, prepared: Promise<ScheduleProof>, { landed, onProgress, signal }: {
+  landed?: Promise<unknown>
+  onProgress?: (phase: 'approval' | 'recording') => void
+  signal?: AbortSignal
+} = {}) {
+  const proof = await prepared
+  signal?.throwIfAborted()
+  onProgress?.('approval')
+  const signed = TransactionBuilder.fromXDR(await signXdr(proof.transaction.toXDR(), employer, NETWORK_PASSPHRASE), NETWORK_PASSPHRASE)
+  onProgress?.('recording')
+  await landed
+  signal?.throwIfAborted()
+  const recording = sendToRegistry(signed)
+  const settled = recording.catch(() => {})
+  underway.set(employer, settled)
+  void settled.then(() => { if (underway.get(employer) === settled) underway.delete(employer) })
+  return { hash: await recording, contractId: proof.contractId, scheduleId: proof.scheduleId }
+}
 
-  return {
-    hash: response.hash,
-    contractId,
-    scheduleId: bytesToHex(scheduleId),
+async function sendToRegistry(signed: ReturnType<typeof TransactionBuilder.fromXDR>) {
+  for (let attempt = 1; ; attempt += 1) {
+    const response = await rpcServer.sendTransaction(signed)
+    if (response.status === 'PENDING' || response.status === 'DUPLICATE') break
+    // This server may be a moment behind the one that just confirmed the payroll.
+    const early = response.status === 'TRY_AGAIN_LATER' || response.errorResult?.result().switch().name === 'txBadSeq'
+    if (!early || attempt >= 10) throw new Error('The payroll registry didn’t accept the record.')
+    await wait(700)
   }
+  const hash = signed.hash().toString('hex')
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    const result = await rpcServer.getTransaction(hash)
+    if (result.status === 'SUCCESS') return hash
+    if (result.status === 'FAILED') throw new Error('The payroll registry didn’t accept the record.')
+    await wait(500)
+  }
+  throw new Error('Stellar hasn’t confirmed the registry record.')
 }
 
 function createdBalanceIds(resultXdr?: string) {
@@ -225,13 +277,18 @@ export async function createBatchSchedule(input: {
   intervalSeconds: number
   asset: Asset
   onProgress?: TransactionProgress
+  /** The payroll as it's about to be approved. Its hash and balance IDs are already certain. */
+  onBuilt?: (payroll: { hash: string; balanceIds: string[]; account: Sequenced }) => void
+  /** Aborting stops it before it is sent. Afterwards it has no effect. */
+  signal?: AbortSignal
 }) {
   input.onProgress?.('preparing')
   const operationCount = input.recipients.length * input.payouts
   if (operationCount < 1) throw new Error('Add at least one employee before locking payroll.')
   if (operationCount > 100) throw new Error('A Stellar transaction can include up to 100 payroll payouts. Reduce employees or payouts.')
 
-  const account = await loadAccount(input.employer)
+  const account = await accountForSigning(input.employer)
+  input.signal?.throwIfAborted()
   let builder = new TransactionBuilder(account, {
     fee: '100',
     networkPassphrase: NETWORK_PASSPHRASE,
@@ -259,16 +316,23 @@ export async function createBatchSchedule(input: {
   }
 
   const transaction = builder.setTimeout(180).build()
-  const result = await signAndSubmit(transaction, input.employer, input.onProgress)
+  input.onBuilt?.({
+    hash: transaction.hash().toString('hex'),
+    balanceIds: transaction.operations.map((_, index) => transaction.getClaimableBalanceId(index)),
+    account,
+  })
+  const result = await signAndSubmit(transaction, input.employer, input.onProgress, input.signal)
   return {
     ...result,
     balanceIds: createdBalanceIds(result.result_xdr),
   }
 }
 
-export async function claimBalance(address: string, balanceId: string, onProgress?: TransactionProgress) {
+/** Aborting `signal` stops the claim before it is sent. Afterwards it has no effect. */
+export async function claimBalance(address: string, balanceId: string, onProgress?: TransactionProgress, signal?: AbortSignal) {
   onProgress?.('preparing')
-  const account = await loadAccount(address)
+  const account = await accountForSigning(address)
+  signal?.throwIfAborted()
   const transaction = new TransactionBuilder(account, {
     fee: '100',
     networkPassphrase: NETWORK_PASSPHRASE,
@@ -276,14 +340,14 @@ export async function claimBalance(address: string, balanceId: string, onProgres
     .addOperation(Operation.claimClaimableBalance({ balanceId }))
     .setTimeout(180)
     .build()
-  return signAndSubmit(transaction, address, onProgress)
+  return signAndSubmit(transaction, address, onProgress, signal)
 }
 
 export async function cancelBalances(address: string, balanceIds: string[], onProgress?: TransactionProgress) {
   onProgress?.('preparing')
   if (balanceIds.length < 1) throw new Error('There are no future payouts available to cancel.')
   if (balanceIds.length > 100) throw new Error('A Stellar transaction can cancel up to 100 payouts at once.')
-  const account = await loadAccount(address)
+  const account = await accountInTurn(address)
   let builder = new TransactionBuilder(account, {
     fee: '100',
     networkPassphrase: NETWORK_PASSPHRASE,
@@ -297,7 +361,7 @@ export async function cancelBalances(address: string, balanceIds: string[], onPr
 export async function addTrustline(address: string, asset: Asset, onProgress?: TransactionProgress) {
   onProgress?.('preparing')
   if (asset.isNative()) throw new Error('XLM does not need a trustline.')
-  const account = await loadAccount(address)
+  const account = await accountInTurn(address)
   const transaction = new TransactionBuilder(account, {
     fee: '100',
     networkPassphrase: NETWORK_PASSPHRASE,

@@ -7,10 +7,19 @@ import './dial.css'
 
 export type DialSide = 'left' | 'right'
 
+/**
+ * What the punch is doing while something is being settled, instead of marking
+ * a choice. Ringed and waiting for a person, filling up with Stellar's next
+ * ledger, then through the paper.
+ */
+export type DialWork = 'waiting' | 'running' | 'done'
+
 const DEGREES = 180 / Math.PI
 /** Whole holes the wheel turns through as it arrives, so it lands on one. */
 const SPIN_IN = 3
 const SPIN_IN_MS = 820
+/** How far it is drawn back before the punch falls, in holes. */
+const BRACE = 0.13
 
 /** The width of each label at 1px, so the longest one can be fitted to the screen. */
 function widestLabel(labels: string[]) {
@@ -36,6 +45,9 @@ export type DialFaceProps = {
   position: number
   /** Extra turn of the wheel itself, in holes, so it keeps rolling between questions. */
   turned?: number
+  work?: DialWork
+  /** The stretch of time the ring stands for while it's running. It just turns when that isn't known. */
+  passage?: { from: number; to: number } | null
   /** Sits under the chosen label, inside the gap before the next one. */
   children?: ReactNode
 }
@@ -45,7 +57,7 @@ export type DialFaceProps = {
  * round a drum. The hole on the reading line is punched; every other choice
  * curves away from it, fading, so the next one is always in view.
  */
-export function DialFace({ width, height, rim, size, pitch = 1.5, band = 40, side = 'left', labels, position, turned = 0, children }: DialFaceProps) {
+export function DialFace({ width, height, rim, size, pitch = 1.5, band = 40, side = 'left', labels, position, turned = 0, work, passage = null, children }: DialFaceProps) {
   const radius = dialRadius(size, pitch)
   const inner = radius - band
   const way = side === 'left' ? 1 : -1
@@ -74,10 +86,11 @@ export function DialFace({ width, height, rim, size, pitch = 1.5, band = 40, sid
   // Full when a hole is exactly on the line, empty halfway between two.
   const offHole = Math.abs(position + turned - Math.round(position + turned))
   const punched = Math.max(0, 1 - offHole * 2.6)
+  const resting = offHole < 0.02
 
   return (
     <>
-      <svg className="dial-wheel" width={width} height={height} aria-hidden>
+      <svg className={`dial-wheel ${work === 'done' && resting ? 'is-hit' : ''}`} width={width} height={height} aria-hidden>
         <g transform={`translate(${centerX} ${centerY})`}>
           <g transform={`rotate(${angle * DEGREES})`}>
             <circle r={(radius + inner) / 2} fill="none" strokeWidth={band} className="dial-strip" />
@@ -88,7 +101,9 @@ export function DialFace({ width, height, rim, size, pitch = 1.5, band = 40, sid
             <circle r={inner} className="dial-edge" />
             <circle r={radius} className="dial-perforation" />
           </g>
-          <circle className="dial-punch" r={band * 0.2 * (0.55 + 0.45 * punched)} cx={way * (radius - band / 2)} cy={0} style={{ opacity: punched }} />
+          {work
+            ? <g transform={`translate(${way * (radius - band / 2)} 0)`}><DialPunch band={band} work={work} passage={passage} resting={resting} /></g>
+            : <circle className="dial-punch" r={band * 0.2 * (0.55 + 0.45 * punched)} cx={way * (radius - band / 2)} cy={0} style={{ opacity: punched }} />}
         </g>
       </svg>
       {shown.map((item) => (
@@ -114,6 +129,54 @@ export function DialFace({ width, height, rim, size, pitch = 1.5, band = 40, sid
   )
 }
 
+/**
+ * The punch itself, held over the reading line while the paper rolls beneath
+ * it. Its ring is a real clock, so it closes when the thing is done.
+ */
+function DialPunch({ band, work, passage, resting }: { band: number; work: DialWork; passage: { from: number; to: number } | null; resting: boolean }) {
+  const ring = band * 0.4
+  const hole = band * 0.2
+  if (work === 'done') {
+    // It waits for the hole to arrive. The disc it cuts out drops, as it does from a real punch.
+    return !resting ? <circle className="dial-ring" r={ring} /> : (
+      <>
+        <circle className="dial-ring is-burst" r={ring} />
+        <circle className="dial-chad" r={band * 0.17} />
+        <circle className="dial-punch is-landing" r={hole} />
+      </>
+    )
+  }
+  return (
+    <>
+      {work === 'waiting' && <circle className="dial-ring is-calling" r={ring} />}
+      <circle className={`dial-ring ${work === 'running' ? 'is-track' : ''}`} r={ring} />
+      {work === 'running' && (passage
+        ? <RunningRing key={`${passage.from}:${passage.to}`} r={ring} from={passage.from} to={passage.to} />
+        : <circle className="dial-ring is-searching" r={ring} pathLength={1} />)}
+    </>
+  )
+}
+
+/** The same punch on its own, for the strip laid flat. Sized like a hole on a strip `band` wide. */
+export function PunchMark({ band, work, passage = null }: { band: number; work: DialWork; passage?: { from: number; to: number } | null }) {
+  const half = band * 0.95
+  return (
+    <svg className="punch-mark" width={half * 2} height={half * 2} viewBox={`${-half} ${-half} ${half * 2} ${half * 2}`} aria-hidden>
+      <DialPunch band={band} work={work} passage={passage} resting />
+    </svg>
+  )
+}
+
+/** Closes over a stretch of time, starting from however far along it already is. */
+function RunningRing({ r, from, to }: { r: number; from: number; to: number }) {
+  const [along] = useState(() => Date.now() - from)
+  return (
+    <g transform="rotate(-90)">
+      <circle className="dial-ring is-filling" r={r} pathLength={1} style={{ animationDuration: `${to - from}ms`, animationDelay: `${-along}ms` }} />
+    </g>
+  )
+}
+
 const BANDS = Array.from({ length: HOLES / 2 }, (_, i) => (i * 2 - 0.5) * STEP)
 const HOLE_ANGLES = Array.from({ length: HOLES }, (_, i) => i * STEP)
 
@@ -129,7 +192,7 @@ function wedge(outer: number, inner: number, from: number) {
  * use the arrow keys; on a wheel of numbers, type one. `onChange` fires at each
  * hole, so whatever depends on the choice moves with the wheel.
  */
-export function Dial({ label, options, index, onChange, spoken, wheelKey = '', direction = 1, side = 'left', size: maxSize = 44, pitch = 1.5, touch = 'drag', hint = false, className = '', children, ...rest }: {
+export function Dial({ label, options, index, onChange, spoken, wheelKey = '', direction = 1, side = 'left', size: maxSize = 44, pitch = 1.5, touch = 'drag', hint = false, work, passage, braced = false, onPunch, onHold, className = '', children, ...rest }: {
   /** What is being chosen, for screen readers. */
   label: string
   options: string[]
@@ -148,6 +211,14 @@ export function Dial({ label, options, index, onChange, spoken, wheelKey = '', d
   touch?: 'drag' | 'tap'
   /** Rocks once if nobody has touched it, to show that it turns. */
   hint?: boolean
+  work?: DialWork
+  passage?: { from: number; to: number } | null
+  /** Draws the wheel back, like a hammer, until whatever is expected arrives. */
+  braced?: boolean
+  /** The punch has gone through: `work` is done and the hole is under it. */
+  onPunch?: () => void
+  /** Somebody has the wheel in hand, even if they haven't rolled it anywhere yet. */
+  onHold?: () => void
   className?: string
   children?: ReactNode
   'data-tour'?: string
@@ -163,8 +234,8 @@ export function Dial({ label, options, index, onChange, spoken, wheelKey = '', d
   const list = options.join('\n')
 
   // The latest values, for handlers and animation frames that outlive a render.
-  const live = useRef({ position: index, reported: index, count, onChange })
-  useEffect(() => { live.current.count = count; live.current.onChange = onChange })
+  const live = useRef({ position: index, reported: index, count, onChange, onHold })
+  useEffect(() => { live.current.count = count; live.current.onChange = onChange; live.current.onHold = onHold })
   const animation = useRef(0)
   const touched = useRef(false)
 
@@ -238,6 +309,7 @@ export function Dial({ label, options, index, onChange, spoken, wheelKey = '', d
 
   const choose = useCallback((target: number) => {
     touched.current = true
+    live.current.onHold?.()
     const next = clampIndex(target, live.current.count)
     report(next)
     rollTo(next)
@@ -277,6 +349,23 @@ export function Dial({ label, options, index, onChange, spoken, wheelKey = '', d
     return () => window.clearTimeout(timer)
   }, [hint, reduced, animate])
 
+  const onPunchRef = useRef(onPunch)
+  useEffect(() => { onPunchRef.current = onPunch })
+  const through = work === 'done' && Math.abs(position - Math.round(position)) < 0.02
+  useEffect(() => { if (through) onPunchRef.current?.() }, [through])
+
+  useEffect(() => {
+    if (!braced || reduced) return
+    const wheel = live.current
+    const hole = wheel.reported
+    animate(560, (t) => hole - BRACE * Math.sin((t * Math.PI) / 2))
+    return () => {
+      const from = wheel.position
+      // It falls back onto its hole, unless somebody has rolled it elsewhere.
+      if (Math.abs(from - hole) < 0.5) animate(110, (t) => from + (hole - from) * t * t)
+    }
+  }, [braced, reduced, animate])
+
   const size = useMemo(() => {
     if (!frame.width || !widest) return maxSize
     return Math.min(
@@ -294,6 +383,7 @@ export function Dial({ label, options, index, onChange, spoken, wheelKey = '', d
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || (event.target as HTMLElement).closest('.dial-slot')) return
+    live.current.onHold?.()
     drag.current = { id: event.pointerId, startY: event.clientY, from: live.current.position, moved: false, trail: [{ y: event.clientY, at: event.timeStamp }] }
     if (touch === 'tap' && event.pointerType !== 'mouse') return
     event.currentTarget.setPointerCapture(event.pointerId)
@@ -306,6 +396,7 @@ export function Dial({ label, options, index, onChange, spoken, wheelKey = '', d
     if (!grip.moved && Math.abs(travelled) < 6) return
     if (touch === 'tap' && event.pointerType !== 'mouse') { drag.current = null; return }
     if (!grip.moved) { grip.moved = true; touched.current = true; setGrabbed(true) }
+    live.current.onHold?.()
     grip.trail = [...grip.trail.filter((point) => event.timeStamp - point.at < 90), { y: event.clientY, at: event.timeStamp }]
     const next = resist(grip.from - travelled / spacing, live.current.count)
     const before = live.current.reported
@@ -355,6 +446,7 @@ export function Dial({ label, options, index, onChange, spoken, wheelKey = '', d
     const onWheel = (event: globalThis.WheelEvent) => {
       event.preventDefault()
       touched.current = true
+      live.current.onHold?.()
       stop()
       const next = resist(live.current.position + event.deltaY / (spacingRef.current * 1.4), live.current.count)
       place(next)
@@ -410,7 +502,7 @@ export function Dial({ label, options, index, onChange, spoken, wheelKey = '', d
       onKeyDown={onKeyDown}
     >
       {frame.width > 0 && frame.height > 0 && (
-        <DialFace width={frame.width} height={frame.height} rim={frame.rim} band={frame.band} size={size} pitch={pitch} side={side} labels={options} position={position} turned={turned}>
+        <DialFace width={frame.width} height={frame.height} rim={frame.rim} band={frame.band} size={size} pitch={pitch} side={side} labels={options} position={position} turned={turned} work={work} passage={passage}>
           {children}
         </DialFace>
       )}

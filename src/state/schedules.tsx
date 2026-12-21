@@ -84,6 +84,10 @@ export function SchedulesProvider({ children }: { children: ReactNode }) {
     for (const schedule of change.schedules) labels.current.set(`${schedule.hash}:${schedule.employee}`, {
       name: schedule.name, registryHash: schedule.registryHash, registryContractId: schedule.registryContractId,
     })
+    if (change.reread === false) {
+      setState((previous) => ({ ...previous, schedules: previous.schedules.map((schedule) => ({ ...schedule, ...labels.current.get(`${schedule.hash}:${schedule.employee}`) })) }))
+      return
+    }
     if (targetRef.current) void load(targetRef.current)
   }), [load])
 

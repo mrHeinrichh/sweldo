@@ -38,3 +38,9 @@ export function countdownLabel(milliseconds: number) {
 export function plural(count: number, singular: string, pluralForm?: string) {
   return count === 1 ? singular : (pluralForm ?? `${singular}s`)
 }
+
+/** What a run of paydays is called on the wheel: by date, or by time when several share a day. */
+export function paydayLabels(days: (Date | null)[]) {
+  const shared = days.some((day, i) => i > 0 && !!day && days[i - 1]?.toDateString() === day.toDateString())
+  return days.map((day) => (!day ? 'Any time' : shared ? formatClock(day) : formatShortDate(day)))
+}

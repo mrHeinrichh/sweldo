@@ -89,7 +89,8 @@ Use these sparingly; each one means something.
   the same strip carries a menu.
 - **Greenbar paper** with tractor-feed holes: any list that *is* a pay schedule.
 - **Punch slots:** empty while ahead of you, ringed where you are or when payday comes, filled
-  violet once done. They mark progress through the questions and the state of each payday.
+  violet once done. They mark progress through the questions and the state of each payday. The
+  punch on the wheel works the same way while money moves.
 - **The violet stamp:** only for something final (Claimed, Locked, Converted).
 - **The iPhone frame:** whenever the product is shown on a phone. It plays the real screens.
 - **Live numbers:** the countdown to the next payday, and the Testnet ledger closing in the hero.
@@ -134,7 +135,27 @@ to fix it, and shake once. A wallet address shows all 56 characters, so it can b
 **The review** lists every answer on one slip. Tapping a line opens that question alone, and Done
 returns. It holds the one action that can't be undone lightly.
 
-**While a signature is pending** it is the only thing on screen.
+**While money moves** (`useLockRun`, a claim on My pay, `ActivityProgress` everywhere else) it is the
+only thing on screen, and it is never a spinner.
+
+- The wheel stays where it was and keeps what is being paid on it, so it can still be rolled and
+  checked. Locking feeds the paydays past one at a time and holds still when the answer is due.
+- The punch over the reading line is the progress. Ringed and calling while it waits for a person,
+  filling with Stellar's ledger once the payment is sent, then drawn back and through the paper: the
+  hole lands, the disc it cut out drops, the stamp follows.
+- The title says what is happening now, the line above the button what happens next. Every stage
+  starts with something that really happened; time never moves one on.
+- Any number is real. Testnet closes a ledger every 5 seconds, so the countdown is to the ledger
+  carrying this payment, worked out from the ledger's own close time. A device whose clock is off
+  gets no countdown rather than a wrong one.
+- The result shows the moment the money has landed. Anything optional, like the registry record,
+  follows on the receipt and never holds it up. Its approval is asked for in the seconds the ledger
+  takes anyway, except on a phone whose wallet would cover the page: there it waits for a tap.
+- Waiting for a wallet can always be cancelled. An approval that arrives afterwards is never sent.
+- A lost answer from Stellar is looked up by its hash, never reported as a failure that would invite
+  paying twice.
+- Shorter waits, and waits inside a sheet, use the same strip laid flat: one hole to a step,
+  finished steps punched, the one under way in front with the punch over it.
 
 **My pay** puts the next payday in front. The same button waits, claims, then offers the next one.
 

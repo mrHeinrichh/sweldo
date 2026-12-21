@@ -10,6 +10,8 @@
 .pay-mark { display: inline-flex; align-items: center; gap: 9px; min-height: 34px; font: 700 18px/1 var(--font); letter-spacing: -.01em; color: var(--ink-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pay-mark.is-ready { color: var(--payday); }
 .pay-mark .sw-stamp { margin: 2px 0 0 4px; transform-origin: left center; }
+/* A stamp that follows a claim waits for the punch to go through first. */
+.pay-mark .sw-stamp.animate { animation-delay: 140ms; }
 
 /* Every payday, beside the wheel on wide screens */
 .payday-list { flex: none; align-self: flex-end; width: 420px; margin-right: max(32px, calc((100vw - 1120px) / 2 + 32px)); }

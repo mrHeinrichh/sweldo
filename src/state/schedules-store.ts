@@ -32,7 +32,11 @@ export type PayrollSchedule = {
   payouts?: PayrollPayout[]
 }
 
-export type ScheduleStoreChange = { schedules: PayrollSchedule[]; added: string[]; removed: string[] }
+export type ScheduleStoreChange = {
+  schedules: PayrollSchedule[]; added: string[]; removed: string[]
+  /** False when only a label changed, so the ledger needn't be read again. */
+  reread?: boolean
+}
 
 const listeners = new Set<(change: ScheduleStoreChange) => void>()
 
@@ -44,6 +48,11 @@ export function onSchedulesChanged(listener: (change: ScheduleStoreChange) => vo
 /** Notify the dashboard to re-read Horizon after a funding transaction. */
 export function prependSchedules(schedules: PayrollSchedule[], balanceIds: string[] = []) {
   listeners.forEach((listener) => listener({ schedules, added: balanceIds, removed: [] }))
+}
+
+/** A payroll's registry record, which arrives a few seconds after the payroll itself. */
+export function noteRegistryRecord(schedule: PayrollSchedule) {
+  listeners.forEach((listener) => listener({ schedules: [schedule], added: [], removed: [], reread: false }))
 }
 
 export function paydayAt(schedule: PayrollSchedule, index: number): Date | null {

@@ -1,0 +1,84 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { TransactionPhase } from '../lib/transaction-progress'
+import type { WalletKind } from '../lib/wallets'
+import { usePassage, type Passage } from './ledger-clock'
+
+// What locking a payroll and claiming a payday have in common between the
+// press of the button and the stamp: one approval, then one ledger.
+
+/** Every stage starts with something that really happened. Time alone never moves it on. */
+export type RunStage = 'idle' | 'preparing' | 'approve' | 'closing' | 'checking'
+
+/** Stellar usually hands over the account in a third of a second, too short to mention. */
+const PREPARING_MS = 1200
+/** A wallet window still unanswered by now may be hidden. */
+const UNANSWERED_MS = 12_000
+/** Two ledgers have closed without an answer. */
+const SLOW_MS = 12_000
+/** The wheel is drawn back this long before the answer is due. */
+const BRACE_MS = 650
+/** How long a hand stays in charge of the wheel after letting go. */
+const HANDS_OFF_MS = 2500
+
+/** True once `stage` has lasted `milliseconds`. */
+function useOverdue(stage: string, milliseconds: number) {
+  const [late, setLate] = useState('')
+  useEffect(() => {
+    const timer = window.setTimeout(() => setLate(stage), milliseconds)
+    return () => window.clearTimeout(timer)
+  }, [stage, milliseconds])
+  return late === stage
+}
+
+export type PaymentRun = {
+  stage: RunStage
+  passage: Passage | null
+  /** The answer is due any moment. */
+  braced: boolean
+  /** The current stage has gone on for longer than it should. */
+  late: boolean
+  /** Somebody has the wheel in hand: call it from `onHold`. */
+  hold: () => void
+  /** Whether they still have, or only just let go. */
+  inHand: () => boolean
+}
+
+/** Follows one payment from its preparation to Stellar's answer. `phase` is null when none is on its way. */
+export function usePaymentRun(phase: TransactionPhase | null): PaymentRun {
+  const held = useOverdue(phase ?? '', PREPARING_MS) && phase === 'preparing'
+  const stage: RunStage = phase === null ? 'idle'
+    : phase === 'checking' ? 'checking'
+      : phase === 'submitting' || phase === 'receipt' ? 'closing'
+        : held ? 'preparing' : 'approve'
+  const passage = usePassage(phase !== null, stage === 'closing')
+  const unanswered = useOverdue(stage, UNANSWERED_MS)
+  const slow = useOverdue(stage, SLOW_MS)
+
+  const heldAt = useRef(0)
+  const hold = useCallback(() => { heldAt.current = Date.now() }, [])
+  const inHand = useCallback(() => Date.now() - heldAt.current < HANDS_OFF_MS, [])
+
+  const dueAt = passage?.to
+  const [bracedFor, setBracedFor] = useState<number>()
+  useEffect(() => {
+    if (dueAt === undefined) return
+    const timer = window.setTimeout(() => { if (!inHand()) setBracedFor(dueAt) }, Math.max(0, dueAt - BRACE_MS - Date.now()))
+    return () => window.clearTimeout(timer)
+  }, [dueAt, inHand])
+  const braced = dueAt !== undefined && bracedFor === dueAt
+
+  return { stage, passage, braced, late: stage === 'approve' ? unanswered : stage === 'closing' && slow, hold, inHand }
+}
+
+export const CLOSING_HELP = 'Stellar closes a ledger every 5 seconds.'
+export const CLOSING_LATE = 'Taking longer than usual. We’ll keep asking until Stellar answers.'
+
+/** Where to look for a wallet that hasn't been seen yet. */
+export const unseenWallet = (kind: WalletKind | undefined) => (kind === 'freighter-extension'
+  ? 'Can’t see it? Open Varial from your browser’s toolbar.'
+  : kind === 'xbull' ? 'Can’t see it? The xBull window may be behind this one.' : 'Can’t see it? Open Varial and look for the request.')
+
+/** The punch, felt in the hand on phones that can. */
+export function thump() {
+  try { navigator.vibrate?.([14, 40, 22]) } catch { /* Not allowed here, and not needed. */ }
+}

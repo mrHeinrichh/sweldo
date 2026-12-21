@@ -3,6 +3,7 @@ import { ArrowRightLeft, ChevronDown, CircleCheck, Link, RefreshCw, X } from 'lu
 import { claimAndConvert, SubmissionUncertain } from '../../lib/claim-convert-wallet'
 import { QUOTE_LIFETIME_MS, quoteClaimConversion, type ConversionPair, type ConversionQuote, type ConversionReceipt } from '../../lib/claim-convert'
 import { server } from '../../lib/stellar'
+import { walletName } from '../../lib/wallets/names'
 import { activityLog } from '../../state/activity'
 import { testSharing } from '../../state/sharing'
 import { formatAmount } from '../../state/amount'
@@ -100,9 +101,9 @@ function ConversionContent({ address, payout, pair, onClose, onReceipt }: {
       <p className="t-body-sm m0">Claim {formatAmount(payout.amount)} test-USDC and receive PHPT in your connected wallet, in one transaction.</p>
       <div style={{ height: 'var(--s-xl)' }} />
       {state.loading && (
-        <ActivityProgress title="Finding your conversion quote" steps={['Check payout and trustlines', 'Find a conversion route']} current={0} detail="Reading your payout, wallet trustlines and available liquidity on Stellar…" />
+        <ActivityProgress title="Finding your conversion quote" steps={['Check the payout', 'Find the best rate']} current={0} detail="Reading your payout, your wallet and the PHPT market on Stellar." />
       )}
-      {state.signing && <TransactionActivity phase={phase} />}
+      {state.signing && <TransactionActivity phase={phase} title="Claiming and converting" wallet={session ? walletName(session.kind) : undefined} />}
       {!state.loading && quote && <QuoteDetails quote={quote} now={now} />}
       <AnimatedNotice data={state.error ? { tone: 'error', text: state.error } : null} gap="top" />
       {state.uncertainHash && (

@@ -7,7 +7,7 @@ import './question.css'
  * this: the question at the top, its answer in the middle, and what the answer
  * means right above the button that moves on.
  */
-export function Question({ id, title, help, art, notice, children, detail, actions, direction = 1, plain = false }: {
+export function Question({ id, title, help, art, notice, children, detail, actions, direction = 1, plain = false, steady = false }: {
   /** Changes with the question, so the next one rolls in. */
   id: string
   title: string
@@ -23,9 +23,11 @@ export function Question({ id, title, help, art, notice, children, detail, actio
   direction?: 1 | -1
   /** For answers that flow down the page (lists, text), rather than fill it. */
   plain?: boolean
+  /** Keeps the middle where it is while the words around it change. */
+  steady?: boolean
 }) {
   return (
-    <div className={`question ${plain ? 'is-plain' : ''} ${art ? 'has-art' : ''}`}>
+    <div className={`question ${plain ? 'is-plain' : ''} ${art ? 'has-art' : ''} ${steady ? 'is-steady' : ''}`}>
       {art && <div className="question-art" key={`${id}-art`}>{art}</div>}
       <div className="question-head" key={id} style={{ ['--roll' as string]: direction }}>
         <h1 className="question-title" id="question-title" tabIndex={-1}>{title}</h1>

@@ -1,21 +1,24 @@
-import { useMemo, useState, type ReactNode } from 'react'
-import { ArrowRightLeft, LockKeyhole, QrCode, RefreshCw, Wallet } from 'lucide-react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { ArrowRightLeft, LockKeyhole, QrCode, RefreshCw, SquareArrowOutUpRight, Wallet } from 'lucide-react'
 import { supportsConversion } from '../../lib/claim-convert'
 import { payoutTotals } from '../../lib/payroll-assets'
+import { isMobileBrowser, openFreighter, walletName } from '../../lib/wallets'
 import { AccountProvider } from '../../state/account'
 import { formatAmount, formatUnits } from '../../state/amount'
 import { assetLabel, conversionPair, explorer, payrollAssets } from '../../state/config'
 import { unlockTimeFor, usePayouts, type Payout } from '../../state/payouts'
 import { useWallet } from '../../state/wallet'
-import { ActivityProgress, TransactionActivity } from '../../ui/ActivityProgress'
+import { ActivityProgress } from '../../ui/ActivityProgress'
 import { Button, IconButton } from '../../ui/Button'
+import { LedgerCloses } from '../../ui/Countdown'
 import { Dial } from '../../ui/Dial'
 import { ExternalLink } from '../../ui/ExternalLink'
-import { countdownLabel, formatClock, formatDayTime, formatShortDate, plural } from '../../ui/format'
+import { countdownLabel, formatDayTime, paydayLabels, plural } from '../../ui/format'
 import { useNow, useWide } from '../../ui/hooks'
 import { PingDot } from '../../ui/Motion'
 import { AnimatedNotice } from '../../ui/Notice'
 import { ClaimedStamp } from '../../ui/Paper'
+import { CLOSING_HELP, CLOSING_LATE, thump, unseenWallet, usePaymentRun } from '../../ui/payment-run'
 import { Question } from '../../ui/Question'
 import { Segmented } from '../../ui/Segmented'
 import { BlankSlip, WalletTile } from '../../ui/WalletTile'
@@ -55,14 +58,10 @@ function usePaydays(address: string): Payday[] {
   const sorted = useMemo(() => payouts
     .map((payout) => ({ payout, at: unlockTimeFor(payout, address) }))
     .sort((a, b) => (a.at?.getTime() ?? 0) - (b.at?.getTime() ?? 0)), [payouts, address])
-  const sharedDay = sorted.some((item, i) => i > 0 && item.at && sorted[i - 1].at?.toDateString() === item.at.toDateString())
-  return sorted.map(({ payout, at }) => {
+  const labels = paydayLabels(sorted.map(({ at }) => at))
+  return sorted.map(({ payout, at }, i) => {
     const hash = claimedHashes[payout.balanceId]
-    return {
-      payout, at, hash,
-      status: hash ? 'claimed' : !at || now >= at ? 'ready' : 'locked',
-      label: !at ? 'Any time' : sharedDay ? formatClock(at) : formatShortDate(at),
-    }
+    return { payout, at, hash, status: hash ? 'claimed' : !at || now >= at ? 'ready' : 'locked', label: labels[i] }
   })
 }
 
@@ -114,7 +113,7 @@ function PayView({ address }: { address: string }) {
   } else if (!payouts.loaded) {
     content = (
       <Question id="reading" plain title="Finding your pay." actions={null}>
-        <ActivityProgress title="Reading the Stellar ledger" steps={['Wallet connected', 'Read payouts and history']} current={1} detail="Looking for paydays addressed to your wallet…" />
+        <ActivityProgress title="Reading the Stellar ledger" steps={['Wallet connected', 'Find your paydays']} current={1} detail="Looking for every payday addressed to your wallet." />
       </Question>
     )
   } else if (!payday) {
@@ -177,21 +176,27 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, onConvert
   const askForFeedback = useAskForFeedback()
   const { payout, at, status } = payday
   const amount = `${formatAmount(payout.amount)} ${payout.assetCode}`
-  const claiming = payouts.claimingId === payout.balanceId
-  const busy = payouts.claimingId !== null || payouts.loading
+  const claiming = payouts.claimingId !== null
+  const inFront = payouts.claimingId === payout.balanceId
+  const busy = claiming || payouts.loading
   const convertible = !!conversionPair && supportsConversion({ balance_id: payout.balanceId, asset: payout.asset, amount: payout.amount, claimants: payout.claimants }, conversionPair)
   const waiting = paydays.findIndex((item, i) => i !== index && item.status === 'ready')
   const next = paydays.findIndex((item) => item.status !== 'claimed')
   const ahead = payouts.openPayouts.length
+  const claim = useClaimRun(amount)
 
-  // While the wallet has the request, that is the only thing happening.
-  if (claiming) {
-    return (
-      <Question id="claiming" plain title={`Claiming ${amount}.`} actions={null}>
-        <TransactionActivity phase={payouts.transactionPhase ?? 'preparing'} title="Sending it to your wallet" />
-      </Question>
-    )
+  // The wheel can be rolled while a claim is on its way. Once it's in, that payday comes back for its stamp.
+  const { claimingId, claimedHashes } = payouts
+  const [followed, setFollowed] = useState(claimingId)
+  const [arrived, setArrived] = useState<string | null>(null)
+  if (followed !== claimingId) {
+    setFollowed(claimingId)
+    if (claimingId === null && followed && followed in claimedHashes) setArrived(followed)
   }
+  useEffect(() => {
+    const at = paydays.findIndex((item) => item.payout.balanceId === arrived)
+    if (at !== -1) onPick(at)
+  }, [arrived]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const title = status === 'claimed'
     ? 'It’s in your wallet.'
@@ -211,7 +216,16 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, onConvert
         <>
           {/* Holding on this payday keeps it in front once it's claimed, for the stamp. */}
           {convertible && <Button label="Claim as PHPT" icon={<ArrowRightLeft />} large disabled={busy} onClick={() => { onPick(index); onConvert(payout) }} />}
-          <Button label={convertible ? `Claim ${payout.assetCode} only` : `Claim ${amount}`} tone={convertible ? 'quiet' : 'payday'} large disabled={busy} onClick={() => { onPick(index); payouts.claim(payout) }} />
+          <Button
+            label={convertible ? `Claim ${payout.assetCode} only` : `Claim ${amount}`}
+            tone={convertible ? 'quiet' : 'payday'}
+            large
+            disabled={busy}
+            onPointerEnter={payouts.getReady}
+            onPointerDown={payouts.getReady}
+            onFocus={payouts.getReady}
+            onClick={() => { onPick(index); payouts.claim(payout) }}
+          />
         </>
       )
       : (
@@ -223,18 +237,19 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, onConvert
 
   return (
     <Question
-      id="paydays"
-      title={title}
-      help={`${totals(payouts.openPayouts) || 'Nothing'} still to come, over ${ahead} ${plural(ahead, 'payday')}.`}
-      notice={notice}
-      detail={(
+      id={claiming ? claim.stage : 'paydays'}
+      title={claiming ? claim.title : title}
+      help={claiming ? claim.help : `${totals(payouts.openPayouts) || 'Nothing'} still to come, over ${ahead} ${plural(ahead, 'payday')}.`}
+      notice={claiming ? undefined : notice}
+      steady={claiming || status === 'claimed'}
+      detail={claiming ? claim.detail : (
         <span className="pay-detail">
           {status === 'claimed' ? `${amount} claimed.` : at ? `${status === 'ready' ? 'Unlocked' : 'Unlocks'} ${formatDayTime(at)}.` : 'Ready whenever you are.'}
           <ExternalLink href={payday.hash ? explorer.transaction(payday.hash) : explorer.claimableBalance(payout.balanceId)} label={payday.hash ? 'See the receipt' : 'See it on Stellar'} small />
           {payday.hash && <FeedbackFormLink hash={payday.hash} kind="claim" />}
         </span>
       )}
-      actions={actions}
+      actions={claiming ? claim.actions : actions}
     >
       <Dial
         data-tour="pay-dial"
@@ -242,16 +257,61 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, onConvert
         options={paydays.map((item) => item.label)}
         index={index}
         onChange={onPick}
+        onHold={claim.hold}
         spoken={`${payday.label}, ${amount}, ${status === 'ready' ? 'ready to claim' : status}`}
         size={64}
         pitch={1.95}
+        work={inFront ? claim.work : payout.balanceId === arrived ? 'done' : undefined}
+        passage={claim.passage}
+        braced={inFront && claim.braced}
+        onPunch={() => { setArrived(null); thump() }}
       >
         <span key={`${payout.balanceId}${status}`} className={`pay-mark is-${status}`}>
           {status === 'claimed'
             ? <ClaimedStamp animate />
-            : <>{status === 'ready' ? <PingDot size={9} /> : <LockKeyhole size={16} />}{amount}</>}
+            : <>{status === 'ready' ? !inFront && <PingDot size={9} /> : <LockKeyhole size={16} />}{amount}</>}
         </span>
       </Dial>
     </Question>
   )
+}
+
+/** What the screen says while a payday is on its way into the wallet. */
+function useClaimRun(amount: string) {
+  const payouts = usePayouts()
+  const { session } = useWallet()
+  const run = usePaymentRun(payouts.claimingId ? payouts.transactionPhase ?? 'preparing' : null)
+  const wallet = session ? walletName(session.kind) : 'your wallet'
+
+  const words = (): { title: string; help: ReactNode; detail?: ReactNode } => {
+    switch (run.stage) {
+      case 'idle': return { title: '', help: undefined }
+      case 'preparing': return { title: 'Getting it ready.', help: 'Reading your account from Stellar.', detail: `Next: approve it in ${wallet}.` }
+      case 'approve': return {
+        title: `Approve\u00a0it in\u00a0${wallet}.`,
+        help: `This moves ${amount} into your wallet.`,
+        detail: run.late ? unseenWallet(session?.kind) : 'Next: Stellar sends it, in about 5 seconds.',
+      }
+      case 'closing': return {
+        title: 'It’s on its way to\u00a0you.',
+        help: run.late ? CLOSING_LATE : <>{CLOSING_HELP} <LedgerCloses passage={run.passage} say="Yours closes in" after="Yours just closed." /></>,
+        detail: 'Nothing left to do. It lands by itself.',
+      }
+      case 'checking': return {
+        title: 'Checking the ledger.',
+        help: 'Stellar’s answer got lost on the way back, so we’re looking your claim up. Keep this page open.',
+        detail: 'A payday can only be claimed once, so nothing can go missing.',
+      }
+    }
+  }
+  const waiting = run.stage === 'approve' || run.stage === 'preparing'
+  const actions = waiting && (
+    <>
+      {session?.kind === 'freighter-mobile' && isMobileBrowser() && (
+        <Button label={`Open ${wallet}`} icon={<SquareArrowOutUpRight />} large onClick={() => openFreighter(undefined, { storeFallback: false })} />
+      )}
+      <Button label="Cancel" tone="quiet" large onClick={payouts.stopClaiming} />
+    </>
+  )
+  return { ...run, work: waiting ? 'waiting' as const : 'running' as const, actions, ...words() }
 }
