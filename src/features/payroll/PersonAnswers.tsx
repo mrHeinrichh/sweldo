@@ -25,6 +25,7 @@ export function NameAnswer({ person }: { person: PayrollRecipient }) {
     <div className="answer">
       <input
         data-answer
+        data-private
         className="answer-line answer-name"
         aria-labelledby="question-title"
         value={person.name}

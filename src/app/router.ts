@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { House, UsersRound, Wallet, type LucideIcon } from 'lucide-react'
 import { PAYROLL_PATH } from '../features/payroll/steps'
-import { isFeedbackFlow } from '../features/sharing/steps'
+import { isFeedbackFlow, isReplayPath } from '../features/sharing/steps'
 
 // Hash routes, the same URLs as the Flutter web build: /#/, /#/employer, /#/pay, /#/story.
 // /#/activity and /#/feedback are web only.
@@ -24,7 +24,7 @@ export const isPayrollFlow = (path: string) => path === PAYROLL_PATH || path.sta
 function readPath() {
   const raw = window.location.hash.replace(/^#/, '') || '/'
   const path = raw.split('?')[0]
-  return KNOWN.has(path) || isPayrollFlow(path) || isFeedbackFlow(path) ? path : '/'
+  return KNOWN.has(path) || isPayrollFlow(path) || isFeedbackFlow(path) || isReplayPath(path) ? path : '/'
 }
 
 const listeners = new Set<() => void>()

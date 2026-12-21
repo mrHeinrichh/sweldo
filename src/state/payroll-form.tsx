@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { StrKey } from '@stellar/stellar-sdk'
 import { createBatchSchedule, prepareScheduleProof, readAhead, recordScheduleProof, type ScheduleProof } from '../lib/stellar'
 import { SubmissionUncertain } from '../lib/submission'
@@ -8,6 +8,7 @@ import type { RosterImport } from '../lib/roster-import'
 import type { NoticeData } from '../ui/Notice'
 import { plural } from '../ui/format'
 import { activityLog } from './activity'
+import { keepPrivate } from './evidence'
 import { testSharing } from './sharing'
 import { amountString, perPayout, tryUnits } from './amount'
 import { explorer, hasRegistry, MAX_OPERATIONS, MAX_PAYOUTS_PER_EMPLOYEE } from './config'
@@ -165,6 +166,9 @@ export function PayrollFormProvider({ children }: { children: ReactNode }) {
   const employer = session?.address ?? null
   const stateRef = useRef(state)
   stateRef.current = state
+  // Before the page can be captured with them on it.
+  const names = state.recipients.map((row) => row.name).join('\n')
+  useLayoutEffect(() => keepPrivate(names.split('\n')), [names])
   const update = useCallback((change: (previous: PayrollFormState) => PayrollFormState) => {
     setState((previous) => {
       const next = change(previous)

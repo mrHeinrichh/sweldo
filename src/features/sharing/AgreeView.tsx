@@ -8,6 +8,7 @@ const SHARED = [
   { title: 'What you do', note: 'Connecting, locking and claiming' },
   { title: 'Your Stellar receipts', note: 'They publicly show wallets and amounts' },
   { title: 'Your answers', note: 'What you type when we ask how it went' },
+  { title: 'Screenshots and a recording', note: 'Of this page only, with names you type into a payroll hidden' },
 ]
 
 /**

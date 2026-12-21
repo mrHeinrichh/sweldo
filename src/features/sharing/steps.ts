@@ -5,6 +5,11 @@ export const FEEDBACK_PATH = '/feedback'
 export const FEEDBACK_STEPS = ['easy', 'confusing', 'name', 'links', 'sent'] as const
 export type FeedbackStep = (typeof FEEDBACK_STEPS)[number]
 
+/** A tester's recorded session, played back for whoever has the link from their folder. */
+export const REPLAY_PATH = '/replay'
+export const isReplayPath = (path: string) => /^\/replay\/[\w-]{10,100}$/.test(path)
+export const replayId = (path: string) => (isReplayPath(path) ? path.slice(REPLAY_PATH.length + 1) : null)
+
 export const isFeedbackFlow = (path: string) => path === FEEDBACK_PATH || path.startsWith(`${FEEDBACK_PATH}/`)
 export const feedbackPath = (step: FeedbackStep) => (step === 'easy' ? FEEDBACK_PATH : `${FEEDBACK_PATH}/${step}`)
 

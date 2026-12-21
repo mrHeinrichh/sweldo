@@ -93,7 +93,7 @@ test('starting over forgets everything, even when a reply is still on its way', 
 test('damaged or foreign storage never counts as agreeing', () => {
   for (const stored of ['', 'null', '[]', '{"testId":"me","agreedAt":"now"}', '{"agreedAt":"2026-12-19T02:00:00.000Z"}']) assert.equal(browser({ stored }).sharing.state(), null, stored)
   const good = { testId: '00000000-0000-4000-8000-000000000001', agreedAt: '2026-12-19T02:00:00.000Z', receipts: [{ hash: 'x' }, null], waiting: ['?'] }
-  assert.deepEqual(browser({ stored: JSON.stringify(good) }).sharing.state(), { testId: good.testId, agreedAt: good.agreedAt, wallet: null, receipts: [], waiting: [], answeredAt: null })
+  assert.deepEqual(browser({ stored: JSON.stringify(good) }).sharing.state(), { testId: good.testId, agreedAt: good.agreedAt, wallet: null, receipts: [], waiting: [], answeredAt: null, filed: false })
 })
 
 test('a receipt is found in a link or a bare hash, and nowhere else', () => {

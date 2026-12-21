@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Wallet } from 'lucide-react'
 import { ACTIVITY_PATH, navigate, useLocation } from '../../app/router'
+import { isReplayPath } from '../sharing/steps'
 import { useWallet } from '../../state/wallet'
 import { Button } from '../../ui/Button'
 import { Dial } from '../../ui/Dial'
@@ -58,7 +59,8 @@ export function FirstUse({ children, enabled = true }: { children: ReactNode; en
   if (askWallet && wallet.session) setAskWallet(false)
 
   // The activity log asks a question of its own, and can be opened from the wallet picker here.
-  const asking = !enabled || here === ACTIVITY_PATH ? null : role === null ? 'role' : askWallet && !wallet.session ? 'wallet' : null
+  // Someone opening a tester's recording has come to watch, not to use Sweldo.
+  const asking = !enabled || here === ACTIVITY_PATH || isReplayPath(here) ? null : role === null ? 'role' : askWallet && !wallet.session ? 'wallet' : null
   return (
     <>
       <div inert={asking !== null} aria-hidden={asking !== null || undefined}>{children}</div>

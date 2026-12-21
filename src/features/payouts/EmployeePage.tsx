@@ -7,6 +7,7 @@ import { AccountProvider } from '../../state/account'
 import { formatAmount, formatUnits } from '../../state/amount'
 import { assetLabel, conversionPair, explorer, payrollAssets } from '../../state/config'
 import { unlockTimeFor, usePayouts, type Payout } from '../../state/payouts'
+import { useEvidenceShot } from '../../state/evidence'
 import { useWallet } from '../../state/wallet'
 import { ActivityProgress } from '../../ui/ActivityProgress'
 import { Button, IconButton } from '../../ui/Button'
@@ -92,6 +93,9 @@ function PayView({ address }: { address: string }) {
       <IconButton icon={<RefreshCw />} label="Check the ledger again" loading={payouts.loading} onClick={payouts.refresh} size={44} />
     </div>
   )
+  // For the tester's folder, when they share their test.
+  useEvidenceShot('Pay claimed as PHPT', view === 'paydays' ? payouts.receipt?.hash : null, 1300)
+
   const open = payouts.openPayouts
   const receiveAsset = payrollAssets.find((option) => option.id !== 'native' && open.some((payout) => payout.asset === option.id))?.asset ?? payrollAssets[0].asset
   const notice = (
@@ -184,6 +188,7 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, onConvert
   const next = paydays.findIndex((item) => item.status !== 'claimed')
   const ahead = payouts.openPayouts.length
   const claim = useClaimRun(amount)
+  useEvidenceShot('Pay claimed', status === 'claimed' && !claiming ? payday.hash : null, 1300)
 
   // The wheel can be rolled while a claim is on its way. Once it's in, that payday comes back for its stamp.
   const { claimingId, claimedHashes } = payouts

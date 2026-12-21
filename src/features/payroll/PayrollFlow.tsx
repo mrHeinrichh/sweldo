@@ -6,6 +6,7 @@ import { useAccount } from '../../state/account'
 import { formatAmount, formatUnits, tryUnits } from '../../state/amount'
 import { hasValidAddress, usePayrollForm, type PayrollRecipient } from '../../state/payroll-form'
 import { CADENCES, SAMPLE_NAMES } from '../../lib/schedule'
+import { useEvidenceShot } from '../../state/evidence'
 import { useWallet } from '../../state/wallet'
 import { Button } from '../../ui/Button'
 import { formatDay, formatTime, plural, shortKey } from '../../ui/format'
@@ -137,6 +138,11 @@ export function PayrollFlow() {
   }, [running])
   const back = () => (stepBefore(step) ? goBack(stepPath(stepBefore(step)!)) : navigate('/employer', { replace: true }))
   const close = () => navigate('/employer', { replace: true })
+
+  // For the tester's folder, when they share their test: what they set up, and what they got.
+  const setUp = people.map((row) => `${row.id}${row.employee}${row.total}`).join() + state.payouts + state.cadence + state.firstPaydayIn
+  useEvidenceShot('Payroll review', step === 'review' && !locked && !state.submitting && employer ? setUp : null)
+  useEvidenceShot('Payroll locked', locked && !running ? state.lastProof?.hash : null, 900)
 
   const name = firstName(person.name)
   const titles: Record<PayrollStep, string> = {

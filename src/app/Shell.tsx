@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Compass, TriangleAlert } from 'lucide-react'
 import { ActivityLogLink } from '../features/activity/ActivityLinks'
-import { isFeedbackFlow } from '../features/sharing/steps'
+import { isFeedbackFlow, isReplayPath } from '../features/sharing/steps'
 import { useTour } from '../features/tour/tour'
 import { ConnectWalletSheet } from '../features/wallet/ConnectWalletSheet'
 import { WalletButton } from '../features/wallet/WalletButton'
@@ -23,7 +23,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const wide = useWide()
   const sm = useUp('sm')
   // The activity log and the feedback belong to none of the three destinations.
-  const current = path === ACTIVITY_PATH || isFeedbackFlow(path) ? null : routeFor(path)
+  const current = path === ACTIVITY_PATH || isFeedbackFlow(path) || isReplayPath(path) ? null : routeFor(path)
   const scroller = useRef<HTMLElement>(null)
   // A set of questions is one page, full screen on phones.
   const flow = isPayrollFlow(path) ? 'payroll' : isFeedbackFlow(path) ? 'feedback' : null

@@ -4,6 +4,8 @@
  * Set up once:  choose "setUp" at the top, press Run and allow access. Your links appear in the log.
  * Every week:   type the new week in cell B1 of the "Testers" tab. New testers go into a new folder.
  * After a call: paste the Loom link in the tester's row. It is saved in their folder.
+ * By itself:    after a tester's first payroll or claim, the app sends screenshots and a recording of the
+ *               Sweldo page. They go in their folder, and "Watch the session" plays the recording back.
  * Your own try: use the name "Setup test", then run "removeSetupTests". It must not count as a tester.
  *
  * Testers agree to this before they can connect a wallet. Nothing is sent here before that.
@@ -13,6 +15,13 @@ const FIRST_WEEK = 'Sprint 2, Week 2'
 const TIME_ZONE = 'Asia/Manila'
 const HORIZON = 'https://horizon-testnet.stellar.org'
 const MOST_IN_A_DAY = 2000
+const APP = 'https://getsweldo.com'
+/** The most text one screenshot or one part of a recording may be. */
+const MOST_EVIDENCE = 4000000
+const SHOT = /^\d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2} [A-Za-z ]{1,40}\.jpg$/
+const PART = /^Session \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2} part \d{3}\.json$/
+const SESSION_FOLDER = 'Session recording'
+const WATCH = 'Watch the session.txt'
 
 const QUESTIONS = {
   name: 'What should we call you?',
@@ -36,8 +45,8 @@ const FOLDERS = {
   other: 'Other supporting evidence',
 }
 
-const TESTERS = ['Week', 'User', 'Name', 'First test', 'What they did', 'How easy (1-5)', 'Wallets', 'Receipts', 'Test ID', 'Agreed', 'Folder', 'Loom link']
-const WEEK = 0, USER = 1, NAME = 2, DONE = 4, EASE = 5, WALLETS = 6, RECEIPTS = 7, TEST_ID = 8, FOLDER = 10, LOOM = 11
+const TESTERS = ['Week', 'User', 'Name', 'First test', 'What they did', 'How easy (1-5)', 'Wallets', 'Receipts', 'Test ID', 'Agreed', 'Folder', 'Loom link', 'Session']
+const WEEK = 0, USER = 1, NAME = 2, DONE = 4, EASE = 5, WALLETS = 6, RECEIPTS = 7, TEST_ID = 8, FOLDER = 10, LOOM = 11, SESSION = 12
 const FIRST_ROW = 4
 const ACTIVITY = ['Time', 'Test ID', 'What happened', 'Wallet app', 'Stellar receipt']
 const USAGE = ['Day', 'Testers', 'Wallet connected', 'Payroll locked', 'Pay claimed', 'Feedback sent']
@@ -140,6 +149,7 @@ function doPost(e) {
   try { sent = JSON.parse(e.postData.contents) } catch (error) { return reply('refused') }
   if (!sent || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(sent.testId) || !(Date.parse(sent.agreedAt) < Date.now() + 600000)) return reply('refused')
   if (tooManyToday()) return reply('again')
+  if (sent.evidence) return reply(saveEvidence(sent))
   if (sent.receipt) return reply(saveReceipt(sent))
   if (sent.answers) return reply(saveAnswers(sent))
   if (!WALLET_APPS[sent.wallet]) return reply('refused')
@@ -178,6 +188,83 @@ function saveAnswers(sent) {
     fileTest({ testId: sent.testId, agreed: new Date(sent.agreedAt), wallet: sent.wallet, receipts: [], answers })
     return 'saved'
   })
+}
+
+/**
+ * A screenshot or part of a recording of the Sweldo page. It waits for the tester's first payroll or claim,
+ * which makes their folder. Both are named by the time they were made, so the same one is kept once.
+ */
+function saveEvidence(sent) {
+  const { kind, name, data } = sent.evidence || {}
+  const shape = kind === 'screenshot' ? SHOT : kind === 'recording' ? PART : null
+  if (!shape || !shape.test(String(name)) || typeof data !== 'string' || !data || data.length > MOST_EVIDENCE) return 'refused'
+  let image = null
+  if (kind === 'screenshot') {
+    try { image = Utilities.newBlob(Utilities.base64Decode(data), 'image/jpeg', name) } catch (error) { return 'refused' }
+  } else {
+    try { if (!Array.isArray(JSON.parse(data))) return 'refused' } catch (error) { return 'refused' }
+  }
+  return oneAtATime(() => {
+    const rows = testerRows()
+    const at = rows.findIndex((row) => row[TEST_ID].includes(sent.testId))
+    const folder = at >= 0 && openFolder(rows[at][FOLDER])
+    if (!folder) return 'again'
+    if (image) {
+      const shots = inside(folder, FOLDERS.screenshots)
+      if (!shots.getFilesByName(name).hasNext()) shots.createFile(image)
+      return 'saved'
+    }
+    const other = inside(folder, FOLDERS.other)
+    const session = inside(other, SESSION_FOLDER)
+    if (!session.getFilesByName(name).hasNext()) session.createFile(name, data, 'application/json')
+    const watch = `${APP}/#/replay/${session.getId()}`
+    if (!other.getFilesByName(WATCH).hasNext()) {
+      other.createFile(WATCH, `Watch this tester's time in Sweldo:\n${watch}\n\nIt replays what they saw and did on the Sweldo page. Names they typed into a payroll show as dots.\n`)
+    }
+    const list = tab('Testers')
+    const heading = list.getRange(FIRST_ROW - 1, SESSION + 1)
+    if (!heading.getDisplayValue()) heading.setValue(TESTERS[SESSION]).setFontWeight('bold')
+    if (!rows[at][SESSION]) list.getRange(FIRST_ROW + at, SESSION + 1).setValue(watch)
+    return 'saved'
+  })
+}
+
+/**
+ * Hands a tester's recording to the Sweldo page that plays it back. Only a recording this script made can be
+ * read here: a "Session recording" folder in a tester's folder, in one of this script's week folders.
+ */
+function doGet(e) {
+  const session = sessionFolder(String((e && e.parameter && e.parameter.recording) || ''))
+  if (!session) return reply('refused')
+  const parts = []
+  const files = session.getFiles()
+  while (files.hasNext()) {
+    const file = files.next()
+    if (!file.isTrashed() && PART.test(file.getName())) parts.push([file.getName(), file.getBlob().getDataAsString()])
+  }
+  parts.sort((a, b) => (a[0] < b[0] ? -1 : 1))
+  return ContentService.createTextOutput(JSON.stringify({ result: 'saved', parts: parts.map((part) => part[1]) })).setMimeType(ContentService.MimeType.JSON)
+}
+
+function sessionFolder(id) {
+  if (!/^[\w-]{10,100}$/.test(id)) return null
+  try {
+    const session = DriveApp.getFolderById(id)
+    const other = parentOf(session)
+    const user = other && parentOf(other)
+    const week = user && parentOf(user)
+    if (session.isTrashed() || session.getName() !== SESSION_FOLDER || !week || other.getName() !== FOLDERS.other) return null
+    const saved = PropertiesService.getScriptProperties().getProperties()
+    const weeks = Object.keys(saved).filter((key) => key.startsWith('FOLDER ')).map((key) => saved[key])
+    return weeks.includes(week.getUrl()) ? session : null
+  } catch (error) {
+    return null
+  }
+}
+
+function parentOf(folder) {
+  const parents = folder.getParents()
+  return parents.hasNext() ? parents.next() : null
 }
 
 /** Someone filled in the form by hand. */
@@ -233,7 +320,7 @@ function fileTest({ testId, agreed, wallet, receipts, answers }) {
   if (at < 0) {
     list.appendRow([
       week, user, name, time(new Date()), unique(['Connected a wallet', ...did]).join('\n'), answers ? answers[QUESTIONS.ease] || '' : '',
-      wallets.join('\n'), links.join('\n'), testId || '', time(agreed), folder.getUrl(), '',
+      wallets.join('\n'), links.join('\n'), testId || '', time(agreed), folder.getUrl(), '', '',
     ].map(plain))
     return
   }

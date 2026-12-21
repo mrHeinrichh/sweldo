@@ -29,9 +29,17 @@ Google Form with the links already in it.
 | Connecting | That a wallet connected, without its address |
 | Locking or claiming | The transaction hash. It publicly shows wallets and amounts |
 | Answering | Their rating, what confused them, and a name if they give one |
+| After their first payroll or claim | Screenshots of the Sweldo page: the payroll review, the locked payroll and each claim |
+| After their first payroll or claim | A recording of the Sweldo page from the moment they agreed, sent in parts at least once a minute |
 
 Nothing is sent before someone agrees. After they disconnect, only a step that was still waiting from
-before is sent. Passwords, recovery phrases and names typed into a payroll are never sent.
+before is sent. Passwords, recovery phrases and names typed into a payroll are never sent: in the
+screenshots and the recording those names show as dots.
+
+Screenshots and the recording capture only the Sweldo page, never other tabs, other apps or the wallet's
+own window, so the browser asks no permission for them. They are listed in "Can we keep your test?",
+which people agree to before they can connect a wallet. Someone who never locks or claims anything is
+not a tester, so their screenshots and recording are never sent.
 
 ## Turning it on
 
@@ -56,10 +64,24 @@ went" opens the form with the Stellar link filled in.
 After changing the script, choose **Deploy**, **Manage deployments**, **Edit** and a new version, or the
 app keeps using the old one.
 
+## What lands in each tester's folder
+
+| Folder | What | Filled by |
+| --- | --- | --- |
+| Interview and user feedback | `Answers.txt` | The app, when they say how it went |
+| Screenshots | One picture per payroll review, locked payroll and claim | The app |
+| Transaction or wallet activity | `Stellar receipts.txt`, each checked on Stellar | The app |
+| Other supporting evidence | `Watch the session.txt`, the recording in **Session recording**, and `Loom link.txt` | The app, and you for the Loom |
+
+**Watching a session.** Open `Watch the session.txt`, or the **Session** column of the **Testers** tab.
+The link plays the recording back on Sweldo itself, with no sign-in. The script only ever hands out
+recordings it made, from a tester's folder.
+
 ## Every week
 
 - Type the new week in cell B1 of the **Testers** tab. New testers start a new main folder at User 1.
-- Paste each Loom link in the tester's row. It is saved in their folder.
+- Paste each Loom link in the tester's row. It is saved in their folder. The Loom stays required: the
+  recording supports it, it doesn't replace it.
 - Share that week's main folder. The **Usage** tab counts activity for each day.
 - Use the name "Setup test" for your own tries, then run `removeSetupTests`.
 
@@ -71,5 +93,10 @@ delete someone's test, remove their folder, their row and their lines in the **A
 ```bash
 npm run sharing:test
 ```
+
+Screenshots and recordings use [rrweb](https://github.com/rrweb-io/rrweb) and
+[modern-screenshot](https://github.com/qq15725/modern-screenshot), loaded only for people sharing a test.
+Each tester's recording stops growing at about 8 MB per visit, and a screenshot is about 40 to 250 KB. Mind
+the free space in the Google Drive behind the script: when it is full, nothing more can be saved.
 
 To turn sharing off, for example before Mainnet, build without the two addresses.

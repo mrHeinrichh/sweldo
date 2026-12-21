@@ -30,3 +30,9 @@
 .feedback-stamp { display: flex; padding: 18px 6px; }
 .feedback-stamp > .sw-stamp { transform-origin: left center; zoom: 2.6; }
 @media (prefers-reduced-motion: reduce) { .feedback-link.is-new > *, .feedback-stamp > .sw-stamp { animation: none; } }
+
+/* A tester's recorded session, played back. */
+.replay { padding-top: var(--s-xxl); padding-bottom: var(--s-huge); }
+.replay-title { max-width: 14em; }
+.replay-stage { margin-top: var(--s-xl); }
+.replay-stage .rr-player { margin: 0; box-shadow: 0 18px 40px -16px rgba(20, 33, 58, .25); border-radius: var(--r-panel); overflow: hidden; }

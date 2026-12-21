@@ -25,6 +25,8 @@ export type SharedTest = {
   waiting: WaitingStep[]
   /** When this person told us how it went. */
   answeredAt: string | null
+  /** Google has filed one of their payrolls or claims, so they have a folder for screenshots and the recording. */
+  filed: boolean
 }
 
 export type SharedMessage = { testId: string; agreedAt: string; wallet: ActivityWallet | null } & Step
@@ -75,6 +77,7 @@ function parse(text: string | null): SharedTest | null {
       receipts: Array.isArray(value.receipts) ? value.receipts.filter(isReceipt) : [],
       waiting: Array.isArray(value.waiting) ? value.waiting.filter(isWaiting) : [],
       answeredAt: isUtcTime(value.answeredAt) ? value.answeredAt : null,
+      filed: value.filed === true,
     }
   } catch {
     return null
@@ -124,7 +127,9 @@ export function createTestSharing({
       tried.add(item.id)
       const result = await send({ testId: test.testId, agreedAt: test.agreedAt, wallet: item.wallet, ...item.step }).catch((): SaveResult => 'again')
       const expired = now().getTime() - Date.parse(item.at) > KEEP_TRYING_MS
-      if (result !== 'again' || expired) change((current) => ({ waiting: current.waiting.filter((entry) => entry.id !== item.id) }))
+      // A payroll, claim or answers Google kept means this person has a folder now.
+      const filed = result === 'saved' && !('connected' in item.step)
+      if (result !== 'again' || expired) change((current) => ({ waiting: current.waiting.filter((entry) => entry.id !== item.id), ...(filed ? { filed } : {}) }))
     }
   }
 
@@ -174,7 +179,7 @@ export function createTestSharing({
     /** Starts a test. False when this browser won't let Sweldo save anything. */
     agree() {
       if (read()) return true
-      const test: SharedTest = { testId: newId(), agreedAt: now().toISOString(), wallet: null, receipts: [], waiting: [], answeredAt: null }
+      const test: SharedTest = { testId: newId(), agreedAt: now().toISOString(), wallet: null, receipts: [], waiting: [], answeredAt: null, filed: false }
       try { local.setItem(SHARING_KEY, JSON.stringify(test)) } catch { return false }
       reload()
       return true

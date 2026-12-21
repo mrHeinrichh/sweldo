@@ -39,7 +39,7 @@ export function PaySlip({ step, locked, front = null }: {
         header={(
           <div className="pay-slip-head">
             <div className="pay-slip-who">
-              <span className={`pay-slip-name ${title ? '' : 'is-blank'}`}>{title}</span>
+              <span className={`pay-slip-name ${title ? '' : 'is-blank'}`} data-private={one ? '' : undefined}>{title}</span>
               {one && hasValidAddress(one)
                 ? <span className="t-mono">{shortKey(one.employee, 6)}</span>
                 : <span className="pay-slip-blank" />}
