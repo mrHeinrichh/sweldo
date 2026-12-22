@@ -12,7 +12,7 @@
   font: 800 var(--title)/.98 var(--font); letter-spacing: -.045em; color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
-.question-help { margin: 12px 0 0; max-width: 32em; font: 400 16px/1.45 var(--font); color: var(--ink-muted); }
+.question-help { margin: 12px 0 0; max-width: 32em; font: 400 16px/1.45 var(--font); color: var(--ink-muted); text-wrap: pretty; }
 
 /* The ledger's countdown: each second rolls up into place, the way the wheel does. */
 .countdown { white-space: nowrap; }
@@ -36,7 +36,7 @@
   padding: 8px var(--gutter) calc(20px + env(safe-area-inset-bottom));
   background: linear-gradient(transparent, var(--paper) 18px);
 }
-.question-detail { margin: 0 0 14px; min-height: 22px; font: 600 16px/1.4 var(--font); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.question-detail { margin: 0 0 14px; min-height: 22px; font: 600 16px/1.4 var(--font); color: var(--ink-muted); font-variant-numeric: tabular-nums; text-wrap: pretty; }
 .question-detail strong { color: var(--ink); font-weight: 700; }
 .question-actions { display: flex; flex-direction: column; gap: 4px; }
 .question-actions > .sw-button { width: 100%; }

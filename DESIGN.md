@@ -133,15 +133,25 @@ Use these sparingly; each one means something.
 **Typed answers** are set large on a ruled line. Errors appear when someone tries to go on, say how
 to fix it, and shake once. A wallet address shows all 56 characters, so it can be checked.
 
-**The review** lists every answer on one slip. Tapping a line opens that question alone, and Done
-returns. It holds the one action that can't be undone lightly.
+**The review** (`PayrollTerms`, `useLockStep`) says the whole payroll in one sentence, the way you'd say
+it out loud: "Liza Mendoza gets 120 XLM in 6 paydays of 20 XLM, every month from Thu, Jan 21."
+
+- Each answer is full ink on its own ruled line; the words between are a step back. Tapping one opens
+  that question alone, and Done returns. Lines break between phrases, never on "of" or "from".
+- It never lists the answers a second time. On wide screens the paper that printed beside the
+  questions is finished: it feeds up level with the title and stays there through the lock and the stamp.
+- One line above the button, one thing at a time, the most urgent first: how the last try went, an
+  answer that can't be used, a wallet that isn't set up, then whether the wallet covers it.
+- One button, and it does whatever comes next: connect, add the wallet that's missing, get test XLM,
+  lock. Never a disabled button with the reason somewhere else.
+- It fits a laptop or a small phone without scrolling, with the button in view.
 
 **Money comes before approval.** A new wallet is empty, and on Testnet filling it is free, so Sweldo
 offers that the moment one connects, in the same sheet. Whoever says "Not now" finds the offer again
 where the money is needed: on the start page, in place of the lock, and in place of the claim on payday.
 
-- The main button is always the next thing that can work: connect, then the money, then the lock.
-  Nobody is asked to approve a payroll their wallet can't pay for.
+- Nobody is asked to approve a payroll their wallet can't pay for. Where free money covers it, that's
+  the button; where it doesn't, the button goes back to the amount.
 - One offer on screen at a time. It says how much, and that it has no real value.
 - The money counts once Stellar shows it, not when the service that gives it says so.
 
@@ -195,7 +205,9 @@ facts). It ends with the two ways in. Anything that repeats one of these comes o
 a sample. Wallet addresses are never invented. A draft someone has started is kept until it's locked.
 
 **Notices** sit next to the action that caused them, say what happened and what to do next,
-and never apologise.
+and never apologise. Next to a button they are a line of type, not a box: red, with one shake, when
+something went wrong; plain when it was the person's own choice, like declining in their wallet. A
+wallet is called by its name, and when no money moved, the line says so.
 
 **Sheets and dialogs.** Dialogs on wide screens, bottom sheets on phones. A sheet that is
 signing something can't be dismissed by tapping outside it.

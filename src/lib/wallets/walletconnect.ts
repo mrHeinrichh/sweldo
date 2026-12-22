@@ -208,7 +208,7 @@ export async function signWithMobile(xdr: string) {
     return result.signedXDR
   } catch (error) {
     const message = (error as { message?: string })?.message ?? ''
-    if (/reject/i.test(message)) throw new Error('You declined the request in Varial. Nothing was submitted.')
+    if (/reject/i.test(message)) throw new Error('You declined it in Varial. Nothing was sent.')
     throw error instanceof Error ? error : new Error(message || 'Varial could not sign the transaction.')
   }
 }

@@ -1,8 +1,10 @@
+import { useLayoutEffect, useRef } from 'react'
 import { formatAmount, formatUnits, tryUnits } from '../../state/amount'
 import { hasValidAddress, usePayrollForm } from '../../state/payroll-form'
 import { formatDay, formatTime, plural, shortKey } from '../../ui/format'
-import { useNow } from '../../ui/hooks'
+import { useNow, useReducedMotion } from '../../ui/hooks'
 import { ClaimedStamp, PayrollPaper, PunchSlot } from '../../ui/Paper'
+import { firstName } from './person'
 import { stepIndex, type PayrollStep } from './steps'
 
 const LINES = 9
@@ -10,7 +12,8 @@ const LINES = 9
 /**
  * The payroll being written, beside the questions on wide screens. It starts
  * as blank greenbar paper and prints one answer at a time, then feeds out
- * another line for every payday the wheel adds.
+ * another line for every payday the wheel adds. At the review it's finished:
+ * it feeds up level with the question and comes off the machine whole.
  */
 export function PaySlip({ step, locked, front = null }: {
   step: PayrollStep; locked: boolean
@@ -29,20 +32,22 @@ export function PaySlip({ step, locked, front = null }: {
   // The last line stands for the rest when they don't all fit.
   const printed = paydays.length > LINES ? paydays.slice(0, LINES - 1) : paydays
   const more = paydays.length - printed.length
-  const blank = Math.max(0, LINES - printed.length - (more > 0 ? 1 : 0))
+  const whole = step === 'review'
+  const blank = whole ? 0 : Math.max(0, LINES - printed.length - (more > 0 ? 1 : 0))
+  const feed = useFeed(whole)
   const title = one ? one.name.trim() : `${people.length} people`
 
   return (
-    <div className="pay-slip" aria-hidden>
+    <div ref={feed} className={`pay-slip ${whole ? 'is-whole' : ''}`} aria-hidden>
       <PayrollPaper
         elevated
         header={(
           <div className="pay-slip-head">
             <div className="pay-slip-who">
               <span className={`pay-slip-name ${title ? '' : 'is-blank'}`} data-private={one ? '' : undefined}>{title}</span>
-              {one && hasValidAddress(one)
-                ? <span className="t-mono">{shortKey(one.employee, 6)}</span>
-                : <span className="pay-slip-blank" />}
+              {one
+                ? hasValidAddress(one) ? <span className="t-mono">{shortKey(one.employee, 6)}</span> : <span className="pay-slip-blank" />
+                : <span className="t-body-sm pay-slip-team" data-private>{people.map((row) => firstName(row.name)).filter(Boolean).join(', ')}</span>}
             </div>
             {locked
               ? <ClaimedStamp label="Locked" animate />
@@ -66,4 +71,21 @@ export function PaySlip({ step, locked, front = null }: {
       </PayrollPaper>
     </div>
   )
+}
+
+/** Runs the paper from where it was to where it belongs now, instead of jumping there. */
+function useFeed(whole: boolean) {
+  const paper = useRef<HTMLDivElement>(null)
+  const reduced = useReducedMotion()
+  const last = useRef<{ whole: boolean; top: number } | null>(null)
+  useLayoutEffect(() => {
+    const node = paper.current
+    if (!node) return
+    const top = node.getBoundingClientRect().top
+    const before = last.current
+    last.current = { whole, top }
+    if (!before || before.whole === whole || reduced) return
+    node.animate([{ transform: `translateY(${before.top - top}px)` }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.645, .045, .355, 1)' })
+  })
+  return paper
 }

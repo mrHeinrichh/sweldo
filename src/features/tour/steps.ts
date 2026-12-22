@@ -43,7 +43,7 @@ export const SWELDO_TOUR: TourStep[] = [
     route: stepPath('review'),
     target: 'lock',
     title: 'Lock it with one signature',
-    body: 'Your wallet shows the transaction. Once you approve, every payday is locked on Stellar. Tap any line above to change it first.',
+    body: 'Your wallet shows the transaction. Once you approve, every payday is locked on Stellar. Tap any answer above to change it first.',
   },
   {
     route: '/pay',

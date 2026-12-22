@@ -9,7 +9,7 @@ Specification, December 2026. Both components sit on existing screens, reuse exi
 
 ## 1. Funding breakdown (employer)
 
-It replaces the one-line balance check under the slip (`coverage()` in `PayScheduleBuilder.tsx`). Today that line reports only the first problem it finds, so an employer short of both USDC and XLM learns about them one at a time.
+It replaces the one-line balance check above the main button (`Coverage` in `LockLine.tsx`). Today that line reports only the first problem it finds, so an employer short of both USDC and XLM learns about them one at a time.
 
 ### On screen
 
@@ -17,7 +17,7 @@ It replaces the one-line balance check under the slip (`coverage()` in `PaySched
 - **Tapping it opens the numbers**, the way a past payroll opens. It starts open when something is short and closed when nothing is, so a payroll that is ready still fits one screen.
 - **One line per need**, each with a punch slot: punched once the wallet covers it, empty while it is short. Under it: what it needs, what the wallet has, and what is missing.
 - **The round refresh button**, "Check the ledger again", is the one already used on My pay and Past payrolls.
-- **The main button does not change.** It is already the next thing that can work: **Get free test XLM** for a new wallet, or for one that a single helping would cover; then **Lock payroll on Stellar**, which stays off while the wallet is short.
+- **The main button does not change.** It is already the next thing that can work: **Get free test XLM** for a new wallet, or for one that a single helping would cover; **Change the amount** when it would not; then **Lock payroll on Stellar**.
 
 ### The numbers
 

@@ -4,12 +4,14 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 import { arrive, HOLES, indexAtOffset, indexTyped, presence, resist, restingIndex, roll, STEP } from '../src/ui/dial-math.ts'
+import { setupNeeded } from '../src/features/account/setup.ts'
 import { PAYROLL_PATH, PAYROLL_STEPS, stepAfter, stepBefore, stepFromPath, stepPath } from '../src/features/payroll/steps.ts'
 
 const server = await createServer({ mode: 'test', logLevel: 'error', server: { middlewareMode: true, hmr: false, watch: null } })
 after(() => server.close())
 const { DialFace } = await server.ssrLoadModule('/src/ui/Dial.tsx')
 const { MenuList } = await server.ssrLoadModule('/src/ui/Menu.tsx')
+const { PayrollSentence } = await server.ssrLoadModule('/src/features/payroll/PayrollSentence.tsx')
 
 const frames = (move) => Array.from({ length: 201 }, (_, i) => move(i / 200))
 
@@ -125,4 +127,37 @@ test('changing a person in a team finishes that person first, then shows the tea
   const next = (step) => stepAfter(step, { fixing: true, people: 3 })
   assert.deepEqual([next('who'), next('wallet'), next('pay'), next('team')], ['wallet', 'pay', 'team', 'review'])
   assert.equal(next('often'), 'review')
+})
+
+const LIZA = { person: { name: 'Liza Mendoza', wallet: 'GBWE6A…2LEIQN' }, people: 1, total: '120 XLM', each: '20 XLM', payouts: 6, cadence: 'month', day: 'Thu, Jan 21' }
+const review = (change = {}) => renderToStaticMarkup(createElement(PayrollSentence, { terms: { ...LIZA, ...change }, onFix() {} }))
+const said = (change) => review(change).replace(/<\/p>/g, ' | ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').replace(/ \| $/, '').trim()
+
+test('the review says the whole payroll in one sentence, whatever its shape', () => {
+  assert.equal(said(), 'Liza Mendoza gets 120 XLM in 6 paydays of 20 XLM, every month from Thu, Jan 21. | Paid into GBWE6A…2LEIQN')
+  assert.equal(said({ payouts: 1 }), 'Liza Mendoza gets 120 XLM in one payday, on Thu, Jan 21. | Paid into GBWE6A…2LEIQN')
+  assert.equal(said({ payouts: 1, day: null }), 'Liza Mendoza gets 120 XLM in one payday, right away. | Paid into GBWE6A…2LEIQN')
+  assert.equal(said({ day: null }), 'Liza Mendoza gets 120 XLM in 6 paydays of 20 XLM, every month, starting right away. | Paid into GBWE6A…2LEIQN')
+  assert.equal(said({ cadence: 'minute', day: '9:42:11 AM' }), 'Liza Mendoza gets 120 XLM in 6 paydays of 20 XLM, every minute from 9:42:11 AM. | Paid into GBWE6A…2LEIQN')
+  assert.equal(said({ cadence: 'minute', payouts: 1, day: '9:42:11 AM' }), 'Liza Mendoza gets 120 XLM in one payday, at 9:42:11 AM. | Paid into GBWE6A…2LEIQN')
+  assert.equal(said({ person: null, people: 4, total: '5,520 XLM' }), '4 people share 5,520 XLM in 6 paydays, every month from Thu, Jan 21.')
+  assert.equal(said({ person: { name: '  ', wallet: null } }), 'Someone gets 120 XLM in 6 paydays of 20 XLM, every month from Thu, Jan 21. | Paid into no wallet yet')
+})
+
+test('every answer in the review can be changed, and a typed name stays private', () => {
+  const labels = (change) => [...review(change).matchAll(/aria-label="([^"]+)"/g)].map((match) => match[1])
+  assert.deepEqual(labels(), ['For: Liza Mendoza. Change', 'Total: 120 XLM. Change', 'How many: 6 paydays. Change', 'How often: every month. Change', 'Starting: Thu, Jan 21. Change', 'Their wallet: GBWE6A…2LEIQN. Change'])
+  assert.deepEqual(labels({ person: null, people: 4 }).map((label) => label.split(':')[0]), ['For', 'Total', 'How many', 'How often', 'Starting'])
+  assert.match(review(), /<button[^>]*data-private=""[^>]*>Liza Mendoza<\/button>/)
+})
+
+test('a wallet is set up one step at a time before it can lock anything', () => {
+  const account = { needsFunding: false, needsTrustline: false, assetCode: 'XLM', faucet: null, balances: { xlm: 100, asset: 100, reservedXlm: 1 } }
+  assert.equal(setupNeeded(account), null)
+  assert.equal(setupNeeded({ ...account, needsFunding: true, needsTrustline: true }), 'fund')
+  assert.equal(setupNeeded({ ...account, assetCode: 'USDC', needsTrustline: true }), 'trustline')
+  const empty = { ...account, assetCode: 'USDC', faucet: { issuer: 'G' }, balances: { ...account.balances, asset: 0 } }
+  assert.equal(setupNeeded(empty), 'test-usdc')
+  assert.equal(setupNeeded(empty, false), null)
+  assert.equal(setupNeeded({ ...empty, faucet: null }), null)
 })

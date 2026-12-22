@@ -14,7 +14,7 @@ import { testSharing } from './sharing'
 import { amountString, perPayout, tryUnits } from './amount'
 import { explorer, hasRegistry, MAX_OPERATIONS, MAX_PAYOUTS_PER_EMPLOYEE } from './config'
 import { useAccount } from './account'
-import { friendlyError, wasDeclined } from './errors'
+import { friendlyError, resultCodes, wasDeclined } from './errors'
 import { noteRegistryRecord, prependSchedules, type PayrollSchedule } from './schedules-store'
 import { useWallet, type WalletSession } from './wallet'
 import type { TransactionPhase } from '../lib/transaction-progress'
@@ -156,13 +156,19 @@ type Attempt = {
 /** A prepared record expires after ten minutes. This leaves time to approve it. */
 const PROOF_KEEPS_MS = 4 * 60_000
 
+/** An XLM payroll has no asset to enable, only an amount to cover. */
+const NOT_ENOUGH_XLM = 'There isn’t enough XLM in this wallet. Add test XLM, or lower the total.'
+
 /** What became of a payroll that didn't lock. Whether anything moved comes first, because that's what people need to know. */
-function notLocked(error: unknown, tip: string): NoticeData {
+function notLocked(error: unknown, { tip, native }: { tip: string; native: boolean }): NoticeData {
   if (error instanceof SubmissionUncertain) {
     return { tone: 'error', text: 'We couldn’t reach Stellar to check this payroll. Look at the transaction before you lock it again.', link: explorer.transaction(error.transactionHash), linkLabel: 'Check the transaction' }
   }
+  // Saying no in the wallet is a choice, not something that went wrong.
   if (wasDeclined(error)) return { tone: 'info', text: `You didn’t approve it, so nothing was locked.${tip}` }
-  return { tone: 'error', text: `Nothing was locked. ${friendlyError(error)}` }
+  const text = native && resultCodes(error)?.operations?.includes('op_underfunded') ? NOT_ENOUGH_XLM : friendlyError(error)
+  // A wallet that never answered already says that nothing was sent.
+  return { tone: 'error', text: /nothing was sent/i.test(text) ? text : `Nothing was locked. ${text}` }
 }
 
 const PayrollFormContext = createContext<PayrollFormApi | null>(null)
@@ -328,7 +334,7 @@ export function PayrollFormProvider({ children }: { children: ReactNode }) {
       // Once it's in, no other trouble makes it any less locked.
       const notice: NoticeData = landed
         ? { tone: 'caution', text: 'Your payroll is locked. Something went wrong afterwards, so look at the transaction and don’t lock it again.', link: explorer.transaction(landed), linkLabel: 'View payroll transaction' }
-        : notLocked(error, lowFundsTip(session.kind, balances))
+        : notLocked(error, { tip: lowFundsTip(session.kind, balances), native: payrollAsset.isNative() })
       update((previous) => ({ ...previous, submitting: false, registry: null, notice }))
     } finally {
       if (attempt.current === run || attempt.current === null) submitting.current = false

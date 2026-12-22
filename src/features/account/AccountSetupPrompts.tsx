@@ -5,6 +5,7 @@ import { formatAmount } from '../../state/amount'
 import { Button } from '../../ui/Button'
 import { Collapse } from '../../ui/Notice'
 import { ActivityProgress, TransactionActivity } from '../../ui/ActivityProgress'
+import { setupNeeded } from './setup'
 import './account.css'
 
 /** "Enable USDC" and "Get 25 test-USDC" prompts, each shown only while needed. */
@@ -16,13 +17,14 @@ export function AccountSetupPromptsView({ account, trustlineMessage, showTestUsd
   account: ReturnType<typeof useAccount>; trustlineMessage: string; showTestUsdcFunding?: boolean
 }) {
   const asset = account.assetCode
-  const prompt = account.needsTrustline
+  const needed = setupNeeded(account, showTestUsdcFunding)
+  const prompt = needed === 'trustline'
     ? (
       <Prompt key="trust" icon={<Link size={24} />} title={`Enable ${asset} in this wallet`} body={trustlineMessage}>
         <Button label={`Enable ${asset}`} tone="secondary" loading={account.enabling} onClick={account.enableAsset} />
       </Prompt>
     )
-    : showTestUsdcFunding && asset === 'USDC' && account.faucet && account.balances?.asset === 0
+    : needed === 'test-usdc' && account.balances
       ? <Prompt key="test-usdc" icon={<Coins size={24} />} title={`${formatAmount(account.balances.asset)} test-USDC available`} body="Local Testnet funds. No real monetary value.">
         <Button label="Get 25 test-USDC" icon={<Coins size={18} />} tone="secondary" loading={account.fundingAsset}
           disabled={account.fundingReceipt?.status === 'pending'} onClick={account.fundAsset} />

@@ -1,35 +1,33 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
-import { ChevronRight, LockKeyhole, PiggyBank, TriangleAlert, Wallet } from 'lucide-react'
 import { goBack, navigate, useLocation } from '../../app/router'
 import { useAccount } from '../../state/account'
-import { formatAmount, formatUnits, tryUnits } from '../../state/amount'
+import { tryUnits } from '../../state/amount'
 import { hasValidAddress, usePayrollForm, type PayrollRecipient } from '../../state/payroll-form'
-import { CADENCES, SAMPLE_NAMES } from '../../lib/schedule'
+import { SAMPLE_NAMES } from '../../lib/schedule'
 import { useEvidenceShot } from '../../state/evidence'
 import { useWallet } from '../../state/wallet'
 import { Button } from '../../ui/Button'
-import { formatDay, formatTime, plural, shortKey } from '../../ui/format'
-import { useKeyboardSpace, useNow, useWide } from '../../ui/hooks'
+import { useKeyboardSpace, useWide } from '../../ui/hooks'
 import { AnimatedNotice } from '../../ui/Notice'
-import { PayrollPaper } from '../../ui/Paper'
 import { Question, QuestionBar } from '../../ui/Question'
-import { AccountSetupPrompts } from '../account/AccountSetupPrompts'
 import { FeedbackButton, FeedbackFormLink, useAskForFeedback } from '../sharing/FeedbackPrompt'
 import { useLockRun } from './LockRun'
 import { firstName, usePersonProblems } from './person'
 import { NameAnswer, PayAnswer, TeamAnswer, WalletAnswer } from './PersonAnswers'
-import { Check, ScheduleAnswer, ScheduleInsights } from './PayScheduleBuilder'
+import { ScheduleAnswer } from './PayScheduleBuilder'
 import { PayrollProofCard } from './PayrollProofCard'
+import { PayrollTerms } from './PayrollTerms'
 import { PaySlip } from './PaySlip'
 import { RosterImport } from './RosterImport'
 import { isScheduleStep, PAYROLL_PATH, PAYROLL_STEPS, stepAfter, stepBefore, stepFromPath, stepIndex, stepPath, type PayrollStep } from './steps'
+import { useLockStep } from './useLockStep'
 import { useScheduleAnswer } from './useScheduleAnswer'
 import './payroll.css'
 import './flow.css'
 
 /** What's coming, said on the button itself. */
-const NEXT: Record<PayrollStep, string> = {
+const NEXT: Record<Exclude<PayrollStep, 'review'>, string> = {
   who: 'Next: their wallet',
   wallet: 'Next: the amount',
   pay: 'Next: anyone else?',
@@ -37,7 +35,6 @@ const NEXT: Record<PayrollStep, string> = {
   often: 'Next: how many',
   many: 'Next: the first one',
   start: 'Check it over',
-  review: 'Lock payroll on Stellar',
 }
 
 /**
@@ -98,6 +95,8 @@ export function PayrollFlow() {
     focusAnswer(root.current)
   }
   const fix = (next: PayrollStep, who?: PayrollRecipient) => {
+    // Whatever went wrong was about the answers as they were.
+    form.dismissNotice()
     if (who) setPersonId(who.id)
     setFixing(true)
     open(next)
@@ -136,6 +135,7 @@ export function PayrollFlow() {
     else if (wasRunning.current) root.current?.querySelector<HTMLElement>('.question-title')?.focus({ preventScroll: true })
     wasRunning.current = running
   }, [running])
+  const lockStep = useLockStep(fix)
   const back = () => (stepBefore(step) ? goBack(stepPath(stepBefore(step)!)) : navigate('/employer', { replace: true }))
   const close = () => navigate('/employer', { replace: true })
 
@@ -161,13 +161,13 @@ export function PayrollFlow() {
       : 'Only you see this name. It isn’t written to Stellar.',
     wallet: 'Their Stellar wallet address. It starts with G.',
     pay: 'The total. Next you’ll split it into paydays.',
-    review: 'One signature moves the money to Stellar. You can cancel a payday until it arrives.',
+    review: 'You can cancel a payday until it arrives.',
   }
 
   const nextStep = stepAfter(step, { fixing, people: people.length })
   const nextLabel = step === 'start' && schedule.needsDate
     ? 'Pick the date'
-    : fixing && nextStep === 'review' ? 'Done' : NEXT[step]
+    : (fixing && nextStep === 'review') || step === 'review' ? 'Done' : NEXT[step]
 
   const finishing = locked || state.submitting
   const actions: ReactNode = locked
@@ -179,7 +179,8 @@ export function PayrollFlow() {
       </>
     )
     : step === 'review'
-      ? state.submitting ? run.actions : <LockButton />
+      // Kept apart from the questions' own button. As the same one, a press here would also press "Done" on the question it opens.
+      ? state.submitting ? run.actions : <Fragment key="lock">{lockStep.button}</Fragment>
       : (
         <>
           <Button type="submit" label={nextLabel} large />
@@ -207,7 +208,7 @@ export function PayrollFlow() {
           help={finishing ? run.help : help[step]}
           plain={!isScheduleStep(step) && !running}
           steady={running}
-          detail={running ? run.detail : isScheduleStep(step) ? schedule.answers[step].detail : undefined}
+          detail={running ? run.detail : isScheduleStep(step) ? schedule.answers[step].detail : step === 'review' && !finishing ? lockStep.detail : undefined}
           actions={actions}
         >
           {step === 'who' && <NameAnswer key={person.id} person={person} />}
@@ -217,7 +218,7 @@ export function PayrollFlow() {
           {isScheduleStep(step) && <ScheduleAnswer step={step} title={titles[step]} direction={direction} schedule={schedule} />}
           {step === 'review' && (running ? run.wheel : locked && state.lastProof
             ? <><AnimatedNotice data={state.notice?.tone === 'error' ? state.notice : null} /><PayrollProofCard proof={state.lastProof} registry={state.registry} stamped={!wide} onAddToRegistry={form.addToRegistry} /><FeedbackFormLink hash={state.lastProof.hash} kind="payroll" className="feedback-form-link" /></>
-            : <Review onFix={fix} />)}
+            : <PayrollTerms onFix={fix} />)}
         </Question>
         <p className="sr-only" role="status">{finishing ? run.title : ''}</p>
         {schedule.calendar}
@@ -237,107 +238,4 @@ function focusAnswer(root: HTMLElement | null) {
     : precise ? root.querySelector<HTMLElement>('.dial') : null
   ;(target ?? root.querySelector<HTMLElement>('.question-title'))?.focus({ preventScroll: true })
   if (target === answer && precise) answer?.select()
-}
-
-/** Whether free test money is what stands between this payroll and its lock: the wallet is new, or not far short. */
-function useShortOfFreeMoney() {
-  const { needsFunding } = useAccount()
-  const { cover } = usePayrollForm()
-  return needsFunding || !!cover?.freeXlmCovers
-}
-
-/** Every answer on one slip. Tapping a line opens that question and nothing else. */
-function Review({ onFix }: { onFix: (step: PayrollStep, person?: PayrollRecipient) => void }) {
-  const form = usePayrollForm()
-  const { error, refresh } = useAccount()
-  const moneyProblem = useShortOfFreeMoney() ? error : null
-  // What the wallet holds may have changed since it was last read, and here it decides something.
-  useEffect(() => { refresh() }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const now = useNow()
-  const { state, problems, assetLabel } = form
-  const people = state.recipients
-  const one = people.length === 1 ? people[0] : null
-  const first = form.firstPayday(now)
-  const total = `${formatUnits(form.totalLockedUnits)} ${assetLabel}`
-  const perPayday = one ? `${formatAmount(form.amountPerPayout(one.total))} ${assetLabel}` : null
-
-  const lines: { step: PayrollStep; label: string; value: string; bad?: boolean; mono?: boolean }[] = [
-    ...(one
-      ? [
-        { step: 'who' as const, label: 'For', value: one.name.trim() || 'No name yet' },
-        hasValidAddress(one)
-          ? { step: 'wallet' as const, label: 'Into', value: shortKey(one.employee, 5), mono: true }
-          : { step: 'wallet' as const, label: 'Into', value: 'Add a wallet address', bad: true },
-        { step: 'pay' as const, label: 'Total', value: total },
-      ]
-      : [
-        { step: 'team' as const, label: 'For', value: `${people.length} people` },
-        { step: 'team' as const, label: 'Total', value: total },
-      ]),
-    { step: 'often', label: 'How often', value: CADENCES[state.cadence].phrase.replace('every', 'Every') },
-    { step: 'many', label: 'How many', value: state.payouts === 1 ? 'Just one payday' : one ? `${state.payouts} paydays of ${perPayday}` : `${state.payouts} paydays` },
-    { step: 'start', label: 'Starting', value: state.firstPaydayIn === 0 && !state.firstPaydayAt ? 'Right away' : state.cadence === 'minute' ? formatTime(first) : formatDay(first) },
-  ]
-
-  return (
-    <div className="answer review-answer">
-      <AccountSetupPrompts trustlineMessage={`Add a ${assetLabel} trustline so this wallet can hold and lock ${assetLabel} for payroll.`} />
-      <AnimatedNotice data={moneyProblem ? { tone: 'error', text: moneyProblem } : state.notice} />
-      <PayrollPaper>
-        {lines.map((line) => (
-          <button key={line.label} type="button" className="review-line" onClick={() => onFix(line.step, one ?? undefined)} aria-label={`${line.label}: ${line.value}. Change`}>
-            <span className="review-label">{line.label}</span>
-            <span className={`review-value ${line.mono ? 'is-mono' : ''} ${line.bad ? 'is-bad' : ''}`}>{line.value}</span>
-            <ChevronRight size={18} />
-          </button>
-        ))}
-      </PayrollPaper>
-      <ScheduleInsights onLower={() => onFix(one ? 'pay' : 'team', one ?? undefined)}>
-        {!one && problems.missingAddresses > 0 && (
-          <Check icon={TriangleAlert} tone="danger" text={`${problems.missingAddresses} ${plural(problems.missingAddresses, 'person needs', 'people need')} a wallet address.`} actionLabel="Add" onAction={() => onFix('team')} />
-        )}
-        {problems.ownWallet > 0 && (
-          <Check icon={TriangleAlert} tone="danger" text={`${problems.ownWallet === 1 ? 'Someone has' : `${problems.ownWallet} people have`} your own wallet address.`} actionLabel="Fix" onAction={() => onFix(one ? 'wallet' : 'team')} />
-        )}
-        {problems.invalidAmounts > 0 && (
-          <Check icon={TriangleAlert} tone="danger" text={`${problems.invalidAmounts === 1 ? 'An amount' : `${problems.invalidAmounts} amounts`} can’t be split into ${state.payouts} paydays.`} actionLabel="Fix" onAction={() => onFix(one ? 'pay' : 'team')} />
-        )}
-      </ScheduleInsights>
-    </div>
-  )
-}
-
-/** Connect, then the money, then the lock. A lock the wallet can't pay for never starts. */
-function LockButton() {
-  const form = usePayrollForm()
-  const wallet = useWallet()
-  const { fund, funding } = useAccount()
-  const needsMoney = useShortOfFreeMoney()
-  const { problems, cover } = form
-  const session = wallet.session
-  const blocked = problems.missingAddresses > 0 || problems.invalidAmounts > 0 || problems.ownWallet > 0 || problems.overLimit || cover?.covered === false
-  const ready = () => { if (session && !blocked && !needsMoney) form.getReady(session) }
-  return (
-    <span
-      data-tour="lock"
-      className="review-lock"
-      // A hand on its way to the button is enough notice to have the wallet ready.
-      onPointerEnter={ready}
-      onPointerDown={ready}
-      onFocus={ready}
-    >
-      {needsMoney
-        ? <Button expand large label="Get free test XLM" icon={<PiggyBank />} loading={funding} onClick={() => { form.dismissNotice(); fund() }} />
-        : (
-          <Button
-            expand
-            large
-            label={!session ? 'Connect wallet to lock' : NEXT.review}
-            icon={!session ? <Wallet /> : <LockKeyhole />}
-            disabled={!!session && blocked}
-            onClick={() => (!session ? wallet.openSheet() : form.submit(session))}
-          />
-        )}
-    </span>
-  )
 }
