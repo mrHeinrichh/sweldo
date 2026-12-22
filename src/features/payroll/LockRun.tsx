@@ -79,7 +79,7 @@ export function useLockRun(locked: boolean) {
       case 'approve': return {
         title: `Approve\u00a0it in\u00a0${wallet}.`,
         help: `This moves ${total} into ${count === 1 ? 'one payday' : `${count} paydays`} for ${who}.`,
-        detail: run.late ? unseenWallet(session?.kind) : 'Next: Stellar locks it, in about 5 seconds.',
+        detail: run.late ? unseenWallet(session?.kind, run.lost) : 'Next: Stellar locks it, in about 5 seconds.',
       }
       case 'closing': return {
         title: 'Stellar is locking it.',

@@ -295,7 +295,7 @@ function useClaimRun(amount: string) {
       case 'approve': return {
         title: `Approve\u00a0it in\u00a0${wallet}.`,
         help: `This moves ${amount} into your wallet.`,
-        detail: run.late ? unseenWallet(session?.kind) : 'Next: Stellar sends it, in about 5 seconds.',
+        detail: run.late ? unseenWallet(session?.kind, run.lost) : 'Next: Stellar sends it, in about 5 seconds.',
       }
       case 'closing': return {
         title: 'It’s on its way to\u00a0you.',

@@ -13,6 +13,8 @@ export type RunStage = 'idle' | 'preparing' | 'approve' | 'closing' | 'checking'
 const PREPARING_MS = 1200
 /** A wallet window still unanswered by now may be hidden. */
 const UNANSWERED_MS = 12_000
+/** Long enough to find a phone, unlock it and approve. After this, an approval most likely went missing. */
+const LOST_MS = 45_000
 /** Two ledgers have closed without an answer. */
 const SLOW_MS = 12_000
 /** The wheel is drawn back this long before the answer is due. */
@@ -37,6 +39,8 @@ export type PaymentRun = {
   braced: boolean
   /** The current stage has gone on for longer than it should. */
   late: boolean
+  /** The wallet has been waited for so long that its answer probably never arrived. */
+  lost: boolean
   /** Somebody has the wheel in hand: call it from `onHold`. */
   hold: () => void
   /** Whether they still have, or only just let go. */
@@ -52,6 +56,7 @@ export function usePaymentRun(phase: TransactionPhase | null): PaymentRun {
         : held ? 'preparing' : 'approve'
   const passage = usePassage(phase !== null, stage === 'closing')
   const unanswered = useOverdue(stage, UNANSWERED_MS)
+  const lost = useOverdue(stage, LOST_MS)
   const slow = useOverdue(stage, SLOW_MS)
 
   const heldAt = useRef(0)
@@ -67,16 +72,18 @@ export function usePaymentRun(phase: TransactionPhase | null): PaymentRun {
   }, [dueAt, inHand])
   const braced = dueAt !== undefined && bracedFor === dueAt
 
-  return { stage, passage, braced, late: stage === 'approve' ? unanswered : stage === 'closing' && slow, hold, inHand }
+  return { stage, passage, braced, late: stage === 'approve' ? unanswered : stage === 'closing' && slow, lost: stage === 'approve' && lost, hold, inHand }
 }
 
 export const CLOSING_HELP = 'Stellar closes a ledger every 5 seconds.'
 export const CLOSING_LATE = 'Taking longer than usual. We’ll keep asking until Stellar answers.'
 
-/** Where to look for a wallet that hasn't been seen yet. */
-export const unseenWallet = (kind: WalletKind | undefined) => (kind === 'freighter-extension'
-  ? 'Can’t see it? Open Varial from your browser’s toolbar.'
-  : kind === 'xbull' ? 'Can’t see it? The xBull window may be behind this one.' : 'Can’t see it? Open Varial and look for the request.')
+/** Where to look for a wallet that hasn't been seen yet, or what to do once its answer must have gone missing. */
+export function unseenWallet(kind: WalletKind | undefined, lost = false) {
+  if (lost) return 'Already approved it? Cancel and try again. Nothing has moved.'
+  if (kind === 'freighter-extension') return 'Can’t see it? Open Varial from your browser’s toolbar.'
+  return kind === 'xbull' ? 'Can’t see it? The xBull window may be behind this one.' : 'Can’t see it? Open Varial and look for the request.'
+}
 
 /** The punch, felt in the hand on phones that can. */
 export function thump() {

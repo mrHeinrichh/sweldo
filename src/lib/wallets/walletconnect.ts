@@ -1,6 +1,7 @@
 import SignClient from '@walletconnect/sign-client'
 import { getSdkError } from '@walletconnect/utils'
 import type { SessionTypes } from '@walletconnect/types'
+import { joinTabs } from './shared-relay'
 import type { WalletAccount } from './types'
 
 // Varial Mobile over WalletConnect v2. Varial Mobile implements the
@@ -92,6 +93,8 @@ export function openFreighter(pairingUri?: string, { storeFallback = true } = {}
 }
 
 let clientPromise: Promise<SignClient> | null = null
+/** Makes this the tab the phone answers. Set once the client is ready. */
+let comeForward: () => Promise<void>
 let session: SessionTypes.Struct | null = null
 const disconnectListeners = new Set<() => void>()
 
@@ -114,6 +117,7 @@ function client() {
     }
     instance.on('session_delete', dropped)
     instance.on('session_expire', dropped)
+    comeForward = joinTabs(instance.core.relayer, typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('sweldo-phone'))
     return instance
   })
   return clientPromise
@@ -150,6 +154,7 @@ export async function restoreMobile(): Promise<WalletAccount | null> {
  */
 export async function connectMobile(onUri: (uri: string) => void, signal?: AbortSignal): Promise<WalletAccount> {
   const instance = await client()
+  await comeForward()
   const { uri, approval } = await instance.connect({
     optionalNamespaces: {
       [NAMESPACE]: {
@@ -189,8 +194,10 @@ export function mobileAccount(): WalletAccount {
 export async function signWithMobile(xdr: string) {
   const instance = await client()
   if (!session) throw new Error('The Varial app is not connected. Pair it again.')
-  // Bring Varial forward on a phone so the request is in front of the person.
+  // Bring Varial forward on a phone so the request is in front of the person. That
+  // pauses this page, so there's no time to connect again; coming back does it anyway.
   if (isMobileBrowser()) openFreighter(undefined, { storeFallback: false })
+  else await comeForward()
   try {
     const result = await instance.request<{ signedXDR?: string }>({
       topic: session.topic,
