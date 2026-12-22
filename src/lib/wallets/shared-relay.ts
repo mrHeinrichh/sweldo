@@ -11,6 +11,12 @@ type Relayer = {
   onMessageEvent?: (message: RelayMessage) => Promise<void>
 }
 type Tabs = Pick<BroadcastChannel, 'postMessage' | 'onmessage'>
+type Connection = {
+  on: (event: 'relayer_disconnect', listener: () => void) => unknown
+  transportClose: () => Promise<void>
+  transportOpen: () => Promise<void>
+}
+type Page = Pick<Document, 'visibilityState' | 'addEventListener'>
 
 /** The relay spoke to this tab so recently that it still does. */
 const JUST_HEARD_MS = 10_000
@@ -38,4 +44,24 @@ export function joinTabs(relayer: Relayer, tabs: Tabs | null, {
     if (now() - heardAt < JUST_HEARD_MS) return
     await Promise.race([relayer.restartTransport().catch(() => {}), wait(PATIENCE_MS)])
   }
+}
+
+/**
+ * A phone cuts a page off while another app is in front, like Varial. WalletConnect
+ * would keep trying to connect, and each try takes 15 seconds to give up, so whoever
+ * came back from approving something had to wait for that. Now it rests while they're
+ * away, and connects the moment they're back.
+ */
+export function restWhileAway(connection: Connection, page: Page) {
+  let resting = false
+  connection.on('relayer_disconnect', () => {
+    if (resting || page.visibilityState === 'visible') return
+    resting = true
+    connection.transportClose().catch(() => {})
+  })
+  page.addEventListener('visibilitychange', () => {
+    if (!resting || page.visibilityState !== 'visible') return
+    resting = false
+    connection.transportOpen().catch(() => {})
+  })
 }

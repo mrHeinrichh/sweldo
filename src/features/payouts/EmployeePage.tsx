@@ -323,7 +323,7 @@ function useClaimRun(amount: string) {
   const actions = waiting && (
     <>
       {session?.kind === 'freighter-mobile' && isMobileBrowser() && (
-        <Button label={`Open ${wallet}`} icon={<SquareArrowOutUpRight />} large onClick={() => openFreighter(undefined, { storeFallback: false })} />
+        <Button label={`Open ${wallet}`} icon={<SquareArrowOutUpRight />} large onClick={() => openFreighter()} />
       )}
       <Button label="Cancel" tone="quiet" large onClick={payouts.stopClaiming} />
     </>

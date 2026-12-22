@@ -13,18 +13,33 @@ const LONG_MS = 15_000
  * the one under way is in front with the punch over it, and what comes next
  * waits at half strength. Steps move on only when something really happened.
  */
-export function ActivityProgress({ title, steps, current, detail, approval = false, passage = null }: {
+export function ActivityProgress({ title, steps, current, detail, approval = false, help, passage = null }: {
   title: string; steps: string[]; current: number; detail: string; approval?: boolean
+  /** What to do about a long wait, where there's more to say than usual. */
+  help?: string
   /** While Stellar is closing the ledger that carries it, the punch fills up with that ledger. */
   passage?: { from: number; closesAt: number; to: number } | null
 }) {
   const at = Math.max(0, Math.min(current, steps.length - 1))
-  const [long, setLong] = useState(false)
+  // Each step has its own patience, and time away from the page doesn't count: whoever
+  // comes back from their wallet app has only just started to wait.
+  const [longAt, setLongAt] = useState(-1)
+  const long = longAt === at
   useEffect(() => {
-    const timer = window.setTimeout(() => setLong(true), LONG_MS)
-    return () => window.clearTimeout(timer)
-  }, [])
-  const help = approval
+    const wait = () => window.setTimeout(() => setLongAt(at), LONG_MS)
+    let timer = wait()
+    const moved = () => {
+      window.clearTimeout(timer)
+      setLongAt(-1)
+      if (document.visibilityState === 'visible') timer = wait()
+    }
+    document.addEventListener('visibilitychange', moved)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', moved)
+    }
+  }, [at])
+  const usual = approval
     ? 'Approve the request in your wallet, then come back here. It’s still waiting for you.'
     : 'This is taking longer than usual. Keep this page open; it carries on by itself.'
   return (
@@ -44,7 +59,7 @@ export function ActivityProgress({ title, steps, current, detail, approval = fal
         </ol>
       </div>
       <p className="run-strip-detail" role="status">
-        {long ? help : detail}
+        {long ? help ?? usual : detail}
         {passage && <> <LedgerCloses passage={passage} say="Yours closes in" after="Yours just closed." /></>}
       </p>
     </section>

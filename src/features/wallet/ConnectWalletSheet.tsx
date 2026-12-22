@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
-import { ChevronRight, Copy, Globe, LoaderCircle, PiggyBank, Puzzle, Smartphone, SquareArrowOutUpRight, X } from 'lucide-react'
-import { freighterStoreName, freighterStoreUrl, isMobileBrowser, openFreighter, unavailableReason, WALLET_KINDS, walletName, type WalletKind } from '../../lib/wallets'
+import { ChevronRight, Globe, LoaderCircle, PiggyBank, Puzzle, Smartphone, SquareArrowOutUpRight, X } from 'lucide-react'
+import { freighterStoreName, freighterStoreUrl, insideVarial, isMobileBrowser, openFreighter, prepareConnection, properBrowser, unavailableReason, WALLET_KINDS, walletName, type WalletKind } from '../../lib/wallets'
 import { FREE_XLM } from '../../lib/wallet-funds'
 import { useAccount } from '../../state/account'
 import { formatAmount } from '../../state/amount'
 import { testSharing, useSharedTest } from '../../state/sharing'
-import { useToast } from '../../state/toast'
 import { useWallet } from '../../state/wallet'
 import { Button } from '../../ui/Button'
 import { ExternalLink } from '../../ui/ExternalLink'
@@ -26,10 +25,16 @@ import './wallet.css'
 export function ConnectWalletSheet() {
   const wallet = useWallet()
   const asking = useSharedTest() === null && testSharing.required
+  const pairing = wallet.connectingKind === 'freighter-mobile'
+  const view = asking ? 'agree' : wallet.offersMoney ? 'new' : pairing ? 'pairing' : 'choices'
+  // Once it worked the sheet slides away as it is, without the choices coming up again.
+  const [last, setLast] = useState(view)
+  if (wallet.sheetOpen && last !== view) setLast(view)
+  const shown = wallet.sheetOpen ? view : last
   const [blocked, setBlocked] = useState(false)
   const content = useRef<HTMLDivElement>(null)
-  // The wallet that was picked is gone from the sheet, so the offer takes the focus.
-  useEffect(() => { if (wallet.offersMoney) content.current?.focus({ preventScroll: true }) }, [wallet.offersMoney])
+  // The wallet that was picked is gone from the sheet, so what comes next takes the focus.
+  useEffect(() => { if (wallet.offersMoney || pairing) content.current?.focus({ preventScroll: true }) }, [wallet.offersMoney, pairing])
   const agree = () => {
     const agreed = testSharing.agree()
     setBlocked(!agreed)
@@ -39,13 +44,10 @@ export function ConnectWalletSheet() {
   return (
     <Sheet open={wallet.sheetOpen} onClose={wallet.closeSheet} label={asking ? 'Share your test' : wallet.offersMoney ? 'Get free test XLM' : 'Connect wallet'}>
       <div className="connect-content" ref={content} tabIndex={-1}>
-        {asking
-          ? <AgreeView key="agree" blocked={blocked} onAgree={agree} onLeave={wallet.closeSheet} />
-          : wallet.offersMoney
-            ? <NewWalletView key="new" />
-            : wallet.pairingUri
-              ? <PairingView key={wallet.pairingUri} uri={wallet.pairingUri} />
-              : <WalletChoices key="choices" />}
+        {shown === 'agree' && <AgreeView key="agree" blocked={blocked} onAgree={agree} onLeave={wallet.closeSheet} />}
+        {shown === 'new' && <NewWalletView key="new" />}
+        {shown === 'pairing' && <PairingView key="pairing" />}
+        {shown === 'choices' && <WalletChoices key="choices" />}
       </div>
     </Sheet>
   )
@@ -96,15 +98,25 @@ function NewWalletView() {
   )
 }
 
+/** Often enough that the request waiting for a tap is never an old one. */
+const PREPARE_MS = 20_000
+
 function WalletChoices() {
   const wallet = useWallet()
-  const kinds: WalletKind[] = isMobileBrowser()
+  const onPhone = isMobileBrowser()
+  const kinds: WalletKind[] = onPhone
     ? ['freighter-mobile', 'xbull']
     : ['freighter-extension', 'freighter-mobile', 'xbull']
+  useEffect(() => {
+    prepareConnection()
+    const timer = window.setInterval(prepareConnection, PREPARE_MS)
+    return () => window.clearInterval(timer)
+  }, [])
   return (
     <div className="connect-view">
       <h2 className="t-title m0">Connect wallet</h2>
       <p className="t-body-sm m0 connect-lede">Your wallet signs each transaction after you review it. Sweldo never sees your keys.</p>
+      <AnimatedNotice data={wallet.problem} gap="top" />
       <div className="connect-options">
         {kinds.map((kind) => {
           const reason = unavailableReason(kind)
@@ -121,7 +133,7 @@ function WalletChoices() {
               <span className="connect-option-icon">{kind === 'freighter-extension' ? <Puzzle size={20} /> : kind === 'xbull' ? <Globe size={20} /> : <Smartphone size={20} />}</span>
               <span className="connect-option-text">
                 <span className="t-subtitle">{WALLET_KINDS[kind].title}{kind === kinds[0] && <span className="wallet-recommended">Recommended</span>}</span>
-                <span className="t-body-sm">{reason ?? WALLET_KINDS[kind].description}</span>
+                <span className="t-body-sm">{reason ?? (onPhone && kind === 'freighter-mobile' ? 'Opens by itself and asks to connect.' : WALLET_KINDS[kind].description)}</span>
               </span>
               {busy
                 ? <LoaderCircle size={18} className="spin connect-option-spinner" />
@@ -150,45 +162,112 @@ function WalletChoices() {
   )
 }
 
-/** WalletConnect pairing: a QR code for Varial on another device, plus a direct link on phones. */
-function PairingView({ uri }: { uri: string }) {
-  const wallet = useWallet()
-  const toast = useToast()
+/** An app that opens covers the page well within this. */
+const OPENING_MS = 1500
+/** An answer that's there already takes about a second after coming back. */
+const BACK_MS = 4000
+
+/**
+ * What came of asking Varial to open. "stayed": the page kept the focus, so it didn't. Varial isn't installed, or
+ * somebody said no to the phone's question. While that question is up the page has no focus, and nothing is decided
+ * yet; it's back for a moment after a yes, too. "back": somebody was in Varial and has been back for a while, still
+ * not connected.
+ */
+function useVisit(asked: string | null, tries: number) {
+  const [seen, setSeen] = useState<{ ask: string; visit: 'stayed' | 'back' } | null>(null)
+  const ask = `${asked} ${tries}`
+  useEffect(() => {
+    if (!asked) return
+    let since = Date.now()
+    let back = 0
+    const staying = window.setInterval(() => {
+      if (!document.hasFocus() || insideVarial()) since = Date.now()
+      if (Date.now() - since < OPENING_MS) return
+      window.clearInterval(staying)
+      setSeen({ ask, visit: 'stayed' })
+    }, 250)
+    const moved = () => {
+      window.clearInterval(staying)
+      window.clearTimeout(back)
+      setSeen(null)
+      if (document.visibilityState === 'visible') back = window.setTimeout(() => setSeen({ ask, visit: 'back' }), BACK_MS)
+    }
+    document.addEventListener('visibilitychange', moved)
+    return () => {
+      window.clearInterval(staying)
+      window.clearTimeout(back)
+      document.removeEventListener('visibilitychange', moved)
+    }
+  }, [asked, ask])
+  return seen?.ask === ask ? seen.visit : null
+}
+
+function whyNotOpened() {
+  const browser = properBrowser()
+  return browser
+    ? `Varial can’t open from inside this app. Open ${window.location.host} in ${browser} and connect there.`
+    : `Varial hasn’t opened. If it isn’t on this phone yet, get it from ${freighterStoreName()} first.`
+}
+
+/** Waiting for the Varial app: it opens by itself on a phone, and scans a code on a computer. */
+function PairingView() {
+  const { pairingLink: link, session, dismissPairing } = useWallet()
   const onPhone = isMobileBrowser()
   const [svg, setSvg] = useState('')
-
-  // On a phone, hand straight over to Varial (or its store page if it isn't installed).
-  useEffect(() => { if (onPhone) openFreighter(uri) }, [onPhone, uri])
+  // The links opened with the button. Opening the same one again is fine: Varial asks again.
+  const [pressed, setPressed] = useState<string[]>([])
+  const uri = link?.uri ?? null
+  const opened = onPhone && link !== null && (link.opened || pressed.includes(link.uri))
+  const visit = useVisit(opened ? uri : null, pressed.length)
 
   useEffect(() => {
+    if (onPhone || !uri) return
     QRCode.toString(uri, { type: 'svg', margin: 0, errorCorrectionLevel: 'L', color: { dark: '#14213A', light: '#FFFFFF' } })
       .then(setSvg)
       .catch(() => setSvg(''))
-  }, [uri])
+  }, [onPhone, uri])
+
+  const notConnected = `Not connected yet? If Varial said Wrong Network, switch it to Testnet in its Settings, then ${onPhone ? 'open it again' : 'scan again'}.`
+  const detail = session ? LOOKING
+    : !uri ? 'Getting the request ready. It takes a few seconds.'
+      : visit === 'stayed' ? whyNotOpened()
+        : visit === 'back' ? notConnected
+          : !onPhone ? 'Keep this page open. It carries on by itself.'
+            : opened ? 'Then come back here. This page carries on by itself.' : 'The request is ready. Open Varial to see it.'
+  const help = session || !uri ? undefined : visit === 'stayed' || (onPhone && !opened) ? detail : notConnected
 
   return (
     <div className="connect-view">
-      <h2 className="t-title m0">Approve in Varial</h2>
+      <h2 className="t-title m0">{onPhone ? 'Approve it in Varial' : 'Scan it with Varial'}</h2>
       <p className="t-body-sm m0 connect-lede">
         {onPhone
-          ? `Varial should open with a connection request. If it isn't installed, you'll go to ${freighterStoreName()} to get it.`
-          : 'Open Varial on your phone, tap the scanner, and point it at this code. Then approve the connection on Testnet.'}
+          ? 'Varial asks to connect Sweldo. Tap Connect.'
+          : 'Open Varial on your phone, tap the scanner, and point it at this code. Then tap Connect.'}
       </p>
-      {/* On a phone the link opens Varial directly; the code is for scanning from another device. */}
-      {!onPhone && <div className="connect-qr" role="img" aria-label="WalletConnect pairing code" dangerouslySetInnerHTML={{ __html: svg }} />}
-      <ActivityProgress title="Connecting to Varial" steps={['Link ready', 'Approve it in Varial', 'Connected']} current={wallet.session ? 2 : 1} detail={wallet.session ? LOOKING : onPhone ? 'Varial is opening. Approve the connection, then return to this page. We will check for your approval automatically.' : 'Connection link created. Scan the code in Varial and approve the connection.'} approval={!wallet.session} />
-      <div className="connect-actions">
-        <Button
-          label="Copy link"
-          icon={<Copy />}
-          tone="quiet"
-          onClick={async () => {
-            try { await navigator.clipboard.writeText(uri); toast('Pairing link copied.') } catch { toast('Copy is unavailable here. Select the text instead.') }
-          }}
-        />
-        {onPhone && <Button label="Open Varial" icon={<SquareArrowOutUpRight />} onClick={() => openFreighter(uri)} />}
-        <Button label="Back" tone="secondary" onClick={wallet.dismissPairing} />
+      {!onPhone && <div className="connect-qr" role="img" aria-label="Code for Varial to scan" aria-busy={!svg} dangerouslySetInnerHTML={{ __html: svg }} />}
+      <ActivityProgress
+        title="Connecting to Varial"
+        steps={['Request ready', 'You tap Connect in Varial', 'Connected']}
+        current={session ? 2 : uri ? 1 : 0}
+        detail={detail}
+        help={help}
+        approval={uri !== null && !session}
+      />
+      <div className="connect-pairing-actions">
+        {onPhone && (
+          <Button
+            label="Open Varial"
+            icon={<SquareArrowOutUpRight />}
+            large
+            expand
+            loading={!uri && !session}
+            disabled={session !== null}
+            onClick={() => { if (uri) { openFreighter(uri); setPressed((links) => [...links, uri]) } }}
+          />
+        )}
+        <Button label="Back" tone="quiet" large expand disabled={session !== null} onClick={dismissPairing} />
       </div>
+      {onPhone && <p className="t-body-sm m0 connect-get"><ExternalLink href={freighterStoreUrl()} label={`Get Varial on ${freighterStoreName()}`} className="connect-get-link" /></p>}
     </div>
   )
 }

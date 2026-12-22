@@ -32,7 +32,7 @@
     "flutter:configure": "node scripts/configure-flutter-testnet.mjs",
     "contract:build": "PATH=/opt/homebrew/opt/rustup/bin:$PATH stellar contract build",
     "contract:test": "PATH=/opt/homebrew/opt/rustup/bin:$PATH cargo test -p sweldo_payroll_registry",
-    "test": "npm run week2:test && npm run week3:test && npm run week4:test && node --experimental-strip-types --test scripts/explorer.test.mjs scripts/transaction-progress.test.mjs scripts/faster-locking.test.mjs scripts/new-wallet.test.mjs scripts/wallet-pending.test.mjs scripts/shared-relay.test.mjs scripts/roster-template.test.mjs scripts/wallet-qr.test.mjs && npm run sprint2:test && npm run sharing:test"
+    "test": "npm run week2:test && npm run week3:test && npm run week4:test && node --experimental-strip-types --test scripts/explorer.test.mjs scripts/transaction-progress.test.mjs scripts/faster-locking.test.mjs scripts/new-wallet.test.mjs scripts/wallet-pending.test.mjs scripts/shared-relay.test.mjs scripts/varial-app.test.mjs scripts/roster-template.test.mjs scripts/wallet-qr.test.mjs && npm run sprint2:test && npm run sharing:test"
   },
   "dependencies": {
     "@creit.tech/stellar-wallets-kit": "2.8.0",

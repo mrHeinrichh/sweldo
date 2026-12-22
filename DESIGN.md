@@ -146,6 +146,16 @@ it out loud: "Liza Mendoza gets 120 XLM in 6 paydays of 20 XLM, every month from
   lock. Never a disabled button with the reason somewhere else.
 - It fits a laptop or a small phone without scrolling, with the button in view.
 
+**Connecting is one tap.** On a phone Varial opens by itself and asks. Nobody copies a link, pastes one,
+or scans a code off the phone in their hand. The code is for computers.
+
+- The request is ready before anyone taps, while the wallets are on screen. A phone opens another app
+  in answer to a tap, not for a page that needed a few seconds to think.
+- One main button, "Open Varial", for whoever closed it or came back too early. It asks the same question again.
+- The line above it says what to do next: come back, get Varial, switch it to Testnet, or leave
+  Messenger for a real browser. Why a connection failed stays in the sheet, and is still there on the way back.
+- Time spent in Varial isn't waiting. The page connects again the moment somebody is back.
+
 **Money comes before approval.** A new wallet is empty, and on Testnet filling it is free, so Sweldo
 offers that the moment one connects, in the same sheet. Whoever says "Not now" finds the offer again
 where the money is needed: on the start page, in place of the lock, and in place of the claim on payday.

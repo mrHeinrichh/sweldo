@@ -1,7 +1,8 @@
 import SignClient from '@walletconnect/sign-client'
 import { getSdkError } from '@walletconnect/utils'
 import type { SessionTypes } from '@walletconnect/types'
-import { joinTabs } from './shared-relay'
+import { pairings } from './pairing'
+import { joinTabs, restWhileAway } from './shared-relay'
 import type { WalletAccount } from './types'
 
 // Varial Mobile over WalletConnect v2. Varial Mobile implements the
@@ -23,6 +24,17 @@ export function isMobileBrowser() {
 
 const isAndroid = () => /Android/i.test(navigator.userAgent)
 const isIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent)
+
+/** Varial's own browser: the app is in front already, and shows what it's asked over the page. */
+export function insideVarial() {
+  return (window as { stellar?: { platform?: string } }).stellar?.platform === 'mobile'
+}
+
+/** The browser to use instead, when this page is open inside an app like Messenger. Those may not open Varial. */
+export function properBrowser() {
+  if (isAndroid()) return /; wv\)/.test(navigator.userAgent) ? 'Chrome' : null
+  return isIOS() && !/Safari\//.test(navigator.userAgent) ? 'Safari' : null
+}
 
 const FREIGHTER_PACKAGE = 'org.stellar.freighterwallet'
 export const FREIGHTER_STORES = {
@@ -56,47 +68,36 @@ export function freighterDeepLink(pairingUri?: string) {
 }
 
 /**
- * Opens the Varial app on this phone. When it isn't installed, sends the
- * person to the store instead: Android does this exactly through an intent
- * fallback; on iOS the page never hands over to the app, so we follow up.
+ * Opens the Varial app on this phone, and says whether the phone was asked to.
+ * Without the app, Android shows its page in Google Play and an iPhone says it
+ * can't; either way this page stays where it is.
  */
-export function openFreighter(pairingUri?: string, { storeFallback = true } = {}) {
-  if (isAndroid()) {
-    const path = pairingUri ? `wc-redirect?uri=${encodeURIComponent(pairingUri)}` : ''
-    const fallback = storeFallback ? `S.browser_fallback_url=${encodeURIComponent(FREIGHTER_STORES.android)};` : ''
-    window.location.href = `intent://${path}#Intent;scheme=freighterwallet;package=${FREIGHTER_PACKAGE};${fallback}end`
-    return
+export function openFreighter(pairingUri?: string) {
+  if (!isAndroid()) {
+    window.location.href = freighterDeepLink(pairingUri)
+    return true
   }
-  window.location.href = freighterDeepLink(pairingUri)
-  if (!storeFallback || !isIOS()) return
-  let left = false
-  const onHidden = () => { if (document.visibilityState === 'hidden') left = true }
-  const onPageHide = () => { left = true }
-  document.addEventListener('visibilitychange', onHidden)
-  window.addEventListener('pagehide', onPageHide)
-  const started = Date.now()
-  const check = window.setInterval(() => {
-    const done = () => {
-      window.clearInterval(check)
-      document.removeEventListener('visibilitychange', onHidden)
-      window.removeEventListener('pagehide', onPageHide)
-    }
-    if (left) return done()
-    // Still here, visible and not behind a system prompt: Varial isn't installed.
-    if (Date.now() - started >= 2500 && document.visibilityState === 'visible' && document.hasFocus()) {
-      done()
-      window.location.href = FREIGHTER_STORES.ios
-    } else if (Date.now() - started > 10_000) {
-      done()
-    }
-  }, 500)
+  // Too long after the last tap, Chrome would refuse. The button on the page still works.
+  if (navigator.userActivation?.isActive === false) return false
+  const path = pairingUri ? `wc-redirect?uri=${encodeURIComponent(pairingUri)}` : ''
+  window.location.href = `intent://${path}#Intent;scheme=freighterwallet;package=${FREIGHTER_PACKAGE};end`
+  return true
 }
 
 let clientPromise: Promise<SignClient> | null = null
 /** Makes this the tab the phone answers. Set once the client is ready. */
 let comeForward: () => Promise<void>
 let session: SessionTypes.Struct | null = null
+/** How many answers from the phone this tab is waiting for. */
+let expecting = 0
+/** An answer that's there already takes about a second after coming back from Varial. */
+const STILL_WAITING_MS = 3_000
 const disconnectListeners = new Set<() => void>()
+
+async function expect<T>(answer: Promise<T>) {
+  expecting += 1
+  try { return await answer } finally { expecting -= 1 }
+}
 
 function client() {
   const projectId = walletConnectProjectId()
@@ -118,6 +119,13 @@ function client() {
     instance.on('session_delete', dropped)
     instance.on('session_expire', dropped)
     comeForward = joinTabs(instance.core.relayer, typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('sweldo-phone'))
+    if (isMobileBrowser()) {
+      restWhileAway(instance.core.relayer, document)
+      // A connection can also be dead without anyone noticing. Whoever is back and still waits gets a new one.
+      document.addEventListener('visibilitychange', () => {
+        window.setTimeout(() => { if (expecting && document.visibilityState === 'visible') void comeForward() }, STILL_WAITING_MS)
+      })
+    }
     return instance
   })
   return clientPromise
@@ -148,42 +156,72 @@ export async function restoreMobile(): Promise<WalletAccount | null> {
   return toAccount(existing)
 }
 
-/**
- * Starts pairing. `onUri` receives the WalletConnect URI to show as a QR
- * code or open as a deep link; the promise resolves once Varial approves.
- */
-export async function connectMobile(onUri: (uri: string) => void, signal?: AbortSignal): Promise<WalletAccount> {
-  const instance = await client()
-  await comeForward()
-  const { uri, approval } = await instance.connect({
-    optionalNamespaces: {
-      [NAMESPACE]: {
-        chains: [TESTNET_CHAIN],
-        methods: [SIGN_METHOD, 'stellar_signAndSubmitXDR'],
-        events: ['accountsChanged'],
+/** A link runs out while somebody installs Varial. The next one waits for them: a page out of sight may have no connection. */
+const inSight = () => new Promise<void>((resolve) => {
+  const look = () => {
+    if (document.visibilityState !== 'visible') return
+    document.removeEventListener('visibilitychange', look)
+    resolve()
+  }
+  document.addEventListener('visibilitychange', look)
+  look()
+})
+
+const requests = pairings<SessionTypes.Struct>({
+  ask: async () => {
+    await inSight()
+    const instance = await client()
+    await comeForward()
+    return instance.connect({
+      optionalNamespaces: {
+        [NAMESPACE]: {
+          chains: [TESTNET_CHAIN],
+          methods: [SIGN_METHOD, 'stellar_signAndSubmitXDR'],
+          events: ['accountsChanged'],
+        },
       },
-    },
-  })
-  if (uri) onUri(uri)
-  const approved = await new Promise<SessionTypes.Struct>((resolve, reject) => {
-    const abort = () => reject(new DOMException('Pairing cancelled.', 'AbortError'))
-    signal?.addEventListener('abort', abort, { once: true })
-    if (signal?.aborted) abort()
-    approval().then(async (approved) => {
-      if (signal?.aborted) {
-        await instance.disconnect({ topic: approved.topic, reason: getSdkError('USER_DISCONNECTED') }).catch(() => {})
-        return
-      }
-      resolve(approved)
-    }, (error: unknown) => {
-      const message = (error as { message?: string })?.message ?? ''
-      reject(new Error(/reject/i.test(message)
-        ? 'You declined the connection in Varial.'
-        : `Varial did not connect: ${message || 'the request expired'}`))
-    }).finally(() => signal?.removeEventListener('abort', abort))
-  })
-  session = approved
-  return toAccount(approved)
+    })
+  },
+  leave: ({ topic }) => {
+    client().then((instance) => instance.disconnect({ topic, reason: getSdkError('USER_DISCONNECTED') })).catch(() => {})
+  },
+})
+
+/** Has a request to connect ready, so that the tap on Varial opens it straight away. */
+export function prepareMobile() {
+  if (walletConnectProjectId()) requests.prepare()
+}
+
+/** The link that asks Varial to connect, and whether the app was already asked to open with it. */
+export type PairingLink = { uri: string; opened: boolean }
+
+/**
+ * Asks Varial to connect: opens the app on a phone. `onLink` receives the link
+ * behind that, to open again or to show as a QR code. When it runs out there's
+ * none for a moment, and then a new one. The promise resolves once Varial approves.
+ */
+export async function connectMobile(onLink: (link: PairingLink | null) => void, signal: AbortSignal): Promise<WalletAccount> {
+  const onPhone = isMobileBrowser()
+  // Before anything is waited for, so it's still part of the tap.
+  const waiting = onPhone ? requests.link() : null
+  if (waiting) openFreighter(waiting)
+  let first = true
+  try {
+    session = await expect(requests.connect((uri) => {
+      if (!uri) { onLink(null); return }
+      // A link that came later opens Varial by itself too, if the tap was only just now.
+      const opened = uri === waiting || (onPhone && first && openFreighter(uri))
+      first = false
+      onLink({ uri, opened })
+    }, signal))
+  } catch (error) {
+    if (signal.aborted) throw error
+    const message = (error as { message?: string })?.message ?? ''
+    // Varial's Cancel says nothing. It only refuses by itself, when there's no wallet open in it.
+    if (/authenticated/i.test(message)) throw new Error('Varial has no wallet open. Log in there, then connect again.')
+    throw new Error(/reject/i.test(message) ? 'You declined the connection in Varial.' : `Varial did not connect: ${message || 'the request expired'}`)
+  }
+  return toAccount(session)
 }
 
 export function mobileAccount(): WalletAccount {
@@ -195,15 +233,15 @@ export async function signWithMobile(xdr: string) {
   const instance = await client()
   if (!session) throw new Error('The Varial app is not connected. Pair it again.')
   // Bring Varial forward on a phone so the request is in front of the person. That
-  // pauses this page, so there's no time to connect again; coming back does it anyway.
-  if (isMobileBrowser()) openFreighter(undefined, { storeFallback: false })
-  else await comeForward()
+  // pauses this page, so there's no time to connect again; coming back does it.
+  const covered = isMobileBrowser() && openFreighter()
+  if (!covered) await comeForward()
   try {
-    const result = await instance.request<{ signedXDR?: string }>({
+    const result = await expect(instance.request<{ signedXDR?: string }>({
       topic: session.topic,
       chainId: TESTNET_CHAIN,
       request: { method: SIGN_METHOD, params: { xdr } },
-    })
+    }))
     if (!result?.signedXDR) throw new Error('Varial returned no signature. Nothing was submitted.')
     return result.signedXDR
   } catch (error) {

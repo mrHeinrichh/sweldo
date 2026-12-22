@@ -8,16 +8,19 @@ import {
   isMobileBrowser,
   mobileAccount,
   onMobileDisconnect,
+  prepareMobile,
   restoreMobile,
   signWithMobile,
   walletConnectProjectId,
+  type PairingLink,
 } from './walletconnect'
 import type { WalletAccount, WalletKind, WalletState } from './types'
 
 export type { WalletAccount, WalletKind, WalletState } from './types'
+export type { PairingLink } from './walletconnect'
 export { walletName } from './names'
 export { FREIGHTER_MISSING, FreighterMissingError } from './freighter-extension'
-export { freighterDeepLink, freighterStoreName, freighterStoreUrl, isMobileBrowser, openFreighter, walletConnectProjectId } from './walletconnect'
+export { freighterDeepLink, freighterStoreName, freighterStoreUrl, insideVarial, isMobileBrowser, openFreighter, properBrowser, walletConnectProjectId } from './walletconnect'
 
 // All payroll signatures use the same account, Testnet and envelope checks.
 
@@ -29,14 +32,14 @@ export function mobileAvailable() {
   return walletConnectProjectId().length > 0
 }
 
-export async function connect(kind: WalletKind, options: { onPairingUri?: (uri: string) => void; signal?: AbortSignal } = {}): Promise<WalletState> {
+export async function connect(kind: WalletKind, options: { onPairingLink: (link: PairingLink | null) => void; signal: AbortSignal }): Promise<WalletState> {
   const version = ++connectionVersion
   const reason = unavailableReason(kind)
   if (reason) throw new Error(reason)
   const account = kind === 'freighter-mobile'
-    ? await connectMobile(options.onPairingUri ?? (() => {}), options.signal)
+    ? await connectMobile(options.onPairingLink, options.signal)
     : await connectKit(kind, options.signal)
-  if (options.signal?.aborted || version !== connectionVersion) throw new DOMException('Connection cancelled.', 'AbortError')
+  if (options.signal.aborted || version !== connectionVersion) throw new DOMException('Connection cancelled.', 'AbortError')
   if (active === 'freighter-mobile' && kind !== 'freighter-mobile') await disconnectMobile()
   active = kind
   try { localStorage.setItem(LAST_WALLET_KEY, kind) } catch { /* storage may be blocked */ }
@@ -63,9 +66,14 @@ export function preloadWallet(kind: WalletKind) {
   if (kind !== 'freighter-mobile') preloadKit()
 }
 
+/** On a phone, has Varial's request to connect ready before it's tapped. A computer shows a code to scan, which can wait. */
+export function prepareConnection() {
+  if (isMobileBrowser()) prepareMobile()
+}
+
 export const WALLET_KINDS: Record<WalletKind, { title: string; description: string }> = {
   'freighter-extension': { title: 'Varial extension', description: 'Sign in this browser with the Varial extension.' },
-  'freighter-mobile': { title: 'Varial app', description: 'Approve each payroll action in Varial on your phone.' },
+  'freighter-mobile': { title: 'Varial app', description: 'Scan a code with Varial on your phone.' },
   xbull: { title: 'xBull', description: 'Connect your xBull wallet on Stellar Testnet.' },
 }
 

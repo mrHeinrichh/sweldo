@@ -137,7 +137,7 @@ export function useLockRun(locked: boolean) {
   const actions = (stage === 'approve' || stage === 'preparing') && (
     <>
       {session?.kind === 'freighter-mobile' && isMobileBrowser() && (
-        <Button label={`Open ${wallet}`} icon={<SquareArrowOutUpRight />} large onClick={() => openFreighter(undefined, { storeFallback: false })} />
+        <Button label={`Open ${wallet}`} icon={<SquareArrowOutUpRight />} large onClick={() => openFreighter()} />
       )}
       <Button label="Cancel" tone="quiet" large onClick={form.stopWaiting} />
     </>

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
-import { joinTabs } from '../src/lib/wallets/shared-relay.ts'
+import { joinTabs, restWhileAway } from '../src/lib/wallets/shared-relay.ts'
 
 const settle = async () => { for (let i = 0; i < 20; i += 1) await Promise.resolve() }
 const never = () => new Promise(() => {})
@@ -44,7 +44,30 @@ test('a tab keeps its own message when the others can’t be reached, or stumble
   const heard = [], relayer = { restartTransport: never, async onMessageEvent({ message }) { if (message === 'odd') throw new Error('odd'); heard.push(message) } }, channel = { onmessage: null, postMessage() { throw new Error('closed') } }
   joinTabs(relayer, channel); await relayer.onMessageEvent({ topic: 't', message: 'mine' }); channel.onmessage({ data: { topic: 't', message: 'odd' } }); await settle(); assert.deepEqual(heard, ['mine'])
 })
+/** A page on a phone, and its connection. Like WalletConnect, closing it says "disconnected" once more. */
+function phone() {
+  const did = [], page = { visibilityState: 'visible', listeners: [], addEventListener(_event, listener) { this.listeners.push(listener) } }
+  const connection = { listeners: [], on(_event, listener) { this.listeners.push(listener) }, drop() { this.listeners.forEach((listener) => listener()) }, async transportClose() { did.push('rest'); this.drop() }, async transportOpen() { did.push('connect') } }
+  const show = (state) => { page.visibilityState = state; page.listeners.forEach((listener) => listener()) }
+  restWhileAway(connection, page)
+  return { did, connection, leave: () => show('hidden'), comeBack: () => show('visible') }
+}
+test('a connection lost while Varial is in front rests, and is back the moment the person is', () => {
+  const { did, connection, leave, comeBack } = phone()
+  leave(); connection.drop(); connection.drop(); assert.deepEqual(did, ['rest'], 'no tries that fail one after another')
+  comeBack(); assert.deepEqual(did, ['rest', 'connect']); leave(); comeBack(); assert.deepEqual(did, ['rest', 'connect'], 'a connection that held is left alone')
+  leave(); connection.drop(); comeBack(); assert.deepEqual(did, ['rest', 'connect', 'rest', 'connect'], 'every time')
+})
+test('one lost while the page is in front is WalletConnect’s to repair', () => {
+  const { did, connection, leave, comeBack } = phone(); connection.drop(); leave(); comeBack(); assert.deepEqual(did, [])
+})
+test('a phone without internet on the way back breaks nothing', async () => {
+  const page = { visibilityState: 'hidden', addEventListener(_event, listener) { this.back = listener } }, connection = { on(_event, listener) { this.drop = listener }, transportClose: async () => { throw new Error('closed') }, transportOpen: async () => { throw new Error('No internet connection detected.') } }
+  restWhileAway(connection, page); connection.drop(); page.visibilityState = 'visible'; page.back(); await settle()
+})
 test('the installed WalletConnect still passes every message through the step this uses', () => {
   const code = readFileSync(createRequire(import.meta.url).resolve('@walletconnect/core'), 'utf8')
   assert.match(code, /async onMessageEvent\(/); assert.match(code, /onProviderPayload\([\s\S]{0,900}this\.onMessageEvent\(/); assert.match(code, /async restartTransport\(/)
+  assert.match(code, /disconnect:\s*["']relayer_disconnect["']/); assert.match(code, /async transportClose\(\)\s*\{\s*this\.transportExplicitlyClosed\s*=/); assert.match(code, /async transportOpen\(/)
+  assert.match(code, /async onProviderDisconnect\(\)\s*\{[\s\S]{0,500}this\.transportExplicitlyClosed/, 'a closed connection stays closed until it’s opened')
 })
