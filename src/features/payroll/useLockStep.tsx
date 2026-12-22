@@ -9,8 +9,9 @@ import { ActivityProgress, TransactionActivity } from '../../ui/ActivityProgress
 import { Button } from '../../ui/Button'
 import { ExternalLink } from '../../ui/ExternalLink'
 import { plural } from '../../ui/format'
+import { Trouble } from '../../ui/Trouble'
 import { setupNeeded } from '../account/setup'
-import { Coverage, Trouble } from './LockLine'
+import { Coverage } from './LockLine'
 import { firstName, possessive } from './person'
 import type { Fix } from './PayrollTerms'
 

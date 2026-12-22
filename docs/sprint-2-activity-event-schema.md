@@ -6,7 +6,7 @@ The activity log is an opt-in record of what someone did in Sweldo on Stellar Te
 
 ## Consent
 
-Recording is off until the person presses **Turn on the activity log**. While it is off, Sweldo saves no record, creates no session ID and makes no extra Horizon request. Nothing that happened earlier is added later. Turning it off stops recording at once, including for a transaction that is still being checked.
+Recording is off until the person presses **Turn on the activity log**. While it is off, Sweldo saves no record, creates no session ID and asks Horizon nothing by itself. Records saved before can still be downloaded, and that checks them with Horizon again. Nothing that happened while it was off is added later. Turning it off stops recording at once, including for a transaction that is still being checked.
 
 ## The three events
 
@@ -91,6 +91,40 @@ Pending transactions are never counted as events.
 
 An event is added once per `eventId` and once per `transactionHash`. A reload, a second tab, a retry or the same hash reported as a different type adds nothing.
 
+## Export
+
+**Download as CSV** saves the log as one file, `sweldo-activity-YYYY-MM-DD.csv`, on that person's device. It is not sent anywhere.
+
+Before the file is written, Horizon is asked about every funding and claim again, by the same rules as when it was recorded:
+
+| Horizon's answer | In the file |
+| --- | --- |
+| Confirmed and matching | One line, with the time its ledger closed |
+| Failed, a different action, or not listed | Left out. The app says how many, and stops counting them |
+| Unreachable | Nothing is saved, and the app says so |
+
+Pending transactions are never in the file. A repeated `eventId` or `transactionHash` is written once.
+
+One line per record, oldest first:
+
+| Column | Value |
+| --- | --- |
+| `time_utc` | `time` |
+| `event_type` | `type` |
+| `confirmed_by` | `horizon` for funding and claims, `wallet` for connections, which are not on the ledger |
+| `transaction_hash` | `transactionHash`. Empty for connections |
+| `wallet`, `network` | The same |
+| `session_id`, `event_id`, `schema_version` | `sessionId`, `eventId`, `schemaVersion` |
+
+The sample records above, exported:
+
+```csv
+time_utc,event_type,confirmed_by,transaction_hash,wallet,network,session_id,event_id,schema_version
+2026-12-17T04:28:41.120Z,wallet_connected,wallet,,varial-extension,testnet,c2f1b6d8-03a9-4e57-8b1c-6d9e4a7f2035,a7d3f0c1-5b82-4e69-8c14-9f6e2d0b7a53,1
+2026-12-17T04:30:05.000Z,schedule_funding_confirmed,horizon,0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef,varial-extension,testnet,c2f1b6d8-03a9-4e57-8b1c-6d9e4a7f2035,5e0c7a52-8d41-4f6b-9a3e-2b7d10c4f8a6,1
+2026-12-17T04:33:20.000Z,worker_claim_confirmed,horizon,fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210,xbull,testnet,40d8e6b3-92c7-4a1f-b6e5-8f7a3c0d1b29,e91b4d27-7f06-4c3a-a58d-1c2e8b5f9047,1
+```
+
 ## Where it is kept
 
 | Browser storage | Key | Holds |
@@ -102,10 +136,10 @@ An event is added once per `eventId` and once per `transactionHash`. A reload, a
 ## Limits
 
 - The log is not the payroll source of truth. Payroll state is still rebuilt from Horizon, and anyone can check a hash there.
-- People can edit their own browser storage. The Week 2 export therefore has to check each hash against Horizon again.
+- People can edit their own browser storage, so the export asks Horizon about every hash again. That proves the payroll or the claim happened, not whose it was: the log holds no address to compare.
 - A session is a browser tab, not a person, and a wallet is not a verified person.
 - A transaction hash is public and leads to the wallets and amounts in it. The app says so before anyone turns the log on.
 - xBull cannot report its network. Sweldo asks it for Testnet and checks the signature against Testnet.
 - If Horizon times out while a funding transaction is being submitted, Sweldo has no hash and records nothing, even if it lands later. The log can undercount but not overcount.
 
-CSV export, the activity summary and the control that clears saved records are Week 2 work.
+The activity summary and the control that clears saved records follow later in Week 2.

@@ -24,7 +24,7 @@ const STOPPED = { ...OFF, events: [SAMPLE_EVENT] }
 
 const untouched = () => assert.fail('Rendering must not change consent')
 const render = (state, props) => renderToStaticMarkup(createElement(ActivityView, {
-  state, connected: false, onTurnOn: untouched, onTurnOff: untouched, onConnect: untouched, onLeave: untouched, ...props,
+  state, connected: false, onTurnOn: untouched, onTurnOff: untouched, onConnect: untouched, onDownload: untouched, onLeave: untouched, file: { step: 'ready', unconfirmed: [] }, ...props,
 }))
 const count = (html, part) => html.split(part).length - 1
 const slots = (html) => ['is-locked', 'is-ready', 'is-punched'].map((state) => count(html, `sw-punch ${state}`))
@@ -78,7 +78,34 @@ test('turning it off keeps the records already made, and says so', () => {
   const html = render(STOPPED)
   assert.match(html, /Your activity log is off\./)
   assert.match(html, /Nothing new is recorded\. Your 1 record is still in this browser\./)
-  assert.match(html, /Turn on the activity log/)
+  assert.match(html, /Turn it on/)
+})
+
+test('the records can be downloaded once there is a payment to show, or once the log is off', () => {
+  const connection = { ...SAMPLE_EVENT, type: 'wallet_connected', transactionHash: undefined }
+  for (const [state, offered] of [
+    [OFF, false], [ON, false], [{ ...ON, pending }, false], [{ ...ON, events: [connection] }, false],
+    [RECORDED, true], [STOPPED, true], [{ ...OFF, events: [connection] }, true],
+  ]) assert.equal(render(state).includes('Download as CSV'), offered)
+})
+
+test('the line above the button says how the download went, and never claims more than was saved', () => {
+  const line = (file) => render(RECORDED, { file: { unconfirmed: [], ...file } })
+  assert.match(line({ step: 'ready' }), /Stellar checks every payment again first\./)
+  assert.match(line({ step: 'checking', checked: 2, of: 6 }), /Checked 2 of 6 payments with Stellar\./)
+  assert.match(line({ step: 'saved', records: 8, payments: 6 }), /Saved 8 records\.<\/strong> Stellar confirmed all 6 payments\./)
+  assert.match(line({ step: 'saved', records: 1, payments: 1 }), /Saved 1 record\.<\/strong> Stellar confirmed the payment\./)
+  const failed = line({ step: 'failed' })
+  assert.match(failed, /role="alert".*so nothing was saved\. Try again in a moment\./)
+  assert.doesNotMatch(failed, /Saved/)
+})
+
+test('a payment Stellar doesn’t have is shown, and not counted', () => {
+  const html = render(RECORDED, { file: { step: 'saved', records: 0, payments: 0, unconfirmed: [SAMPLE_EVENT.eventId] } })
+  assert.match(html, /0 records so far/)
+  assert.match(html, /Not on Stellar, so it isn’t counted\./)
+  assert.match(html, /1 payment isn’t on Stellar, so it was left out\. There was nothing else to save\./)
+  assert.deepEqual(slots(html), [1, 0, 0])
 })
 
 test('a browser that refuses to save says what to do about it', () => {

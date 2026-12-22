@@ -5,6 +5,9 @@
 @media (min-height: 640px) { .log-view .question-head { padding-top: 14px; } }
 @media (min-height: 701px) { .log-view .question-head { padding-top: 24px; } }
 
+/* The line above the button changes while a file is saved. The button stays where it is. */
+.log-file { display: flex; align-items: flex-end; min-height: 2.8em; }
+
 .log-head { display: none; align-items: center; justify-content: space-between; gap: var(--s-md); min-height: 72px; padding: 0 var(--s-lg); border-bottom: 1px solid var(--rule); background: #fff; }
 .sw-paper-rows > .log-lines { margin: 0; padding: 0; list-style: none; background: none; }
 .log-lines > li { background: #fff; }

@@ -38,6 +38,17 @@
 }
 .question-detail { margin: 0 0 14px; min-height: 22px; font: 600 16px/1.4 var(--font); color: var(--ink-muted); font-variant-numeric: tabular-nums; text-wrap: pretty; }
 .question-detail strong { color: var(--ink); font-weight: 700; }
+.question-trouble { display: flex; align-items: flex-start; gap: 8px; max-width: 34em; color: var(--danger); text-wrap: balance; }
+.question-trouble > svg { flex: none; margin-top: 2px; }
+.question-trouble .sw-link { --fg: var(--danger); font-size: inherit; }
+/* An answer that can't be used shakes its head. */
+.shake { animation: answer-shake 420ms cubic-bezier(.36, .07, .19, .97) both; }
+@keyframes answer-shake {
+  10%, 90% { transform: translateX(-1px); }
+  20%, 80% { transform: translateX(2px); }
+  30%, 50%, 70% { transform: translateX(-5px); }
+  40%, 60% { transform: translateX(5px); }
+}
 .question-actions { display: flex; flex-direction: column; gap: 4px; }
 .question-actions > .sw-button { width: 100%; }
 

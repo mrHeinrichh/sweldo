@@ -4,6 +4,7 @@ import { parseRoster, RosterError, type RosterImport as ImportedRoster } from '.
 import { createRosterTemplate, ROSTER_PLACEHOLDER_PREFIX, rosterTemplateRows } from '../../lib/roster-template'
 import { usePayrollForm } from '../../state/payroll-form'
 import { Button, IconButton } from '../../ui/Button'
+import { downloadCsv } from '../../ui/download'
 import { KeyText } from '../../ui/KeyText'
 import { Sheet } from '../../ui/Sheet'
 
@@ -41,14 +42,7 @@ export function RosterImport({ label = 'Import roster', onImported }: { label?: 
   }
   const downloadTemplate = () => {
     // The byte-order mark makes Excel read the file as UTF-8.
-    const url = URL.createObjectURL(new Blob(['﻿', sample], { type: 'text/csv;charset=utf-8' }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'sweldo-roster-template.csv'
-    document.body.append(link)
-    link.click()
-    link.remove()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    downloadCsv('sweldo-roster-template.csv', `\ufeff${sample}`)
   }
   const fillHere = () => {
     changeText(sample)

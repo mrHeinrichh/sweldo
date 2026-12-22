@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { goBack } from '../../app/router'
-import { activityLog, useActivityLog } from '../../state/activity'
+import { activityLog, useActivityExport, useActivityLog } from '../../state/activity'
 import { testSharing } from '../../state/sharing'
 import { useWallet } from '../../state/wallet'
 import { ActivityView } from './ActivityView'
 
-/** Turns the activity log on or off, and shows what it holds. */
+/** Turns the activity log on or off, shows what it holds, and saves it as a file. */
 export function ActivityPage() {
   const state = useActivityLog()
   const wallet = useWallet()
   const [blocked, setBlocked] = useState(false)
+  const file = useActivityExport()
   const on = state.consentedAt !== null
 
   // Someone is looking, so ask Stellar again about anything it hadn't confirmed.
@@ -30,9 +31,11 @@ export function ActivityPage() {
       connecting={wallet.isBusy}
       blocked={blocked}
       shared={testSharing.required}
+      file={file.state}
       onTurnOn={() => setBlocked(!activityLog.optIn())}
       onTurnOff={activityLog.optOut}
       onConnect={wallet.openSheet}
+      onDownload={file.save}
       onLeave={() => goBack('/')}
     />
   )

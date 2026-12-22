@@ -33,13 +33,6 @@
 .answer-note svg { flex: none; margin-top: 2px; }
 .answer-note .good { color: var(--payday); }
 .answer-note.is-bad { color: var(--danger); }
-.shake { animation: answer-shake 420ms cubic-bezier(.36, .07, .19, .97) both; }
-@keyframes answer-shake {
-  10%, 90% { transform: translateX(-1px); }
-  20%, 80% { transform: translateX(2px); }
-  30%, 50%, 70% { transform: translateX(-5px); }
-  40%, 60% { transform: translateX(5px); }
-}
 
 /* The team: payroll paper whose lines can be tapped. */
 .team-row { display: flex; align-items: stretch; }
@@ -81,9 +74,6 @@
 .terms-into .term.is-key { font: 500 15px/1.4 var(--mono); }
 .terms-into .term::after { inset: -13px -6px -10px; }
 /* Right above the button: the one thing worth knowing before pressing it. */
-.lock-trouble { display: flex; align-items: flex-start; gap: 8px; max-width: 34em; color: var(--danger); text-wrap: balance; }
-.lock-trouble > svg { flex: none; margin-top: 2px; }
-.lock-trouble .sw-link { --fg: var(--danger); font-size: inherit; }
 .is-short { color: var(--caution); }
 .question-detail > .run-strip { margin: 0; }
 

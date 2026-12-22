@@ -1,5 +1,3 @@
-import { useEffect, useRef, type ReactNode } from 'react'
-import { CircleAlert } from 'lucide-react'
 import { useAccount } from '../../state/account'
 import { formatUnits, roughUnits } from '../../state/amount'
 import { usePayrollForm } from '../../state/payroll-form'
@@ -18,24 +16,6 @@ export function Coverage() {
         : cover.short.of === 'xlm'
           ? `${by}, counting the ${formatUnits(cover.reserves)} XLM Stellar holds until each payday is claimed.`
           : `${by}.`}
-    </span>
-  )
-}
-
-/** What went wrong and what to do about it, in the same voice as a typed answer's: red, and one shake each time it happens. */
-export function Trouble({ text, trigger, children }: { text: string; trigger: unknown; children?: ReactNode }) {
-  const line = useRef<HTMLSpanElement>(null)
-  useEffect(() => {
-    const node = line.current
-    if (!node) return
-    node.classList.remove('shake')
-    void node.offsetWidth // restart the animation
-    node.classList.add('shake')
-  }, [trigger])
-  return (
-    <span ref={line} className="lock-trouble" role="alert">
-      <CircleAlert size={18} />
-      <span>{text}{children && <> {children}</>}</span>
     </span>
   )
 }
