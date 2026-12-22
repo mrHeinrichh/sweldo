@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ArrowRightLeft, LockKeyhole, QrCode, RefreshCw, SquareArrowOutUpRight, Wallet } from 'lucide-react'
+import { ArrowRightLeft, LockKeyhole, PiggyBank, QrCode, RefreshCw, SquareArrowOutUpRight, Wallet } from 'lucide-react'
 import { supportsConversion } from '../../lib/claim-convert'
 import { payoutTotals } from '../../lib/payroll-assets'
 import { isMobileBrowser, openFreighter, walletName } from '../../lib/wallets'
-import { AccountProvider } from '../../state/account'
+import { AccountProvider, useAccount } from '../../state/account'
 import { formatAmount, formatUnits } from '../../state/amount'
 import { assetLabel, conversionPair, explorer, payrollAssets } from '../../state/config'
 import { unlockTimeFor, usePayouts, type Payout } from '../../state/payouts'
@@ -19,11 +19,12 @@ import { useNow, useWide } from '../../ui/hooks'
 import { PingDot } from '../../ui/Motion'
 import { AnimatedNotice } from '../../ui/Notice'
 import { ClaimedStamp } from '../../ui/Paper'
-import { CLOSING_HELP, CLOSING_LATE, thump, unseenWallet, usePaymentRun } from '../../ui/payment-run'
+import { awaitingApproval, CLOSING_HELP, CLOSING_LATE, thump, usePaymentRun } from '../../ui/payment-run'
 import { Question } from '../../ui/Question'
 import { Segmented } from '../../ui/Segmented'
 import { BlankSlip, WalletTile } from '../../ui/WalletTile'
 import { AccountSetupPrompts } from '../account/AccountSetupPrompts'
+import { FreeMoneyPrompt } from '../account/FreeMoneyPrompt'
 import { ConversionReceiptCard, ConversionSheet } from '../conversion/ConversionSheet'
 import { FeedbackButton, FeedbackFormLink, useAskForFeedback } from '../sharing/FeedbackPrompt'
 import { WalletAddressQr } from '../wallet/WalletAddressQr'
@@ -101,6 +102,8 @@ function PayView({ address }: { address: string }) {
   const notice = (
     <>
       <AnimatedNotice data={payouts.notice?.tone === 'error' ? payouts.notice : null} />
+      {/* On payday the main button offers it instead. */}
+      {payday?.status !== 'ready' && <FreeMoneyPrompt />}
       <AccountProvider assetOverride={receiveAsset}>
         <AccountSetupPrompts showTestUsdcFunding={false} trustlineMessage="Add a trustline so this wallet can receive the payroll asset before you claim." />
       </AccountProvider>
@@ -178,7 +181,9 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, onConvert
 }) {
   const payouts = usePayouts()
   const askForFeedback = useAskForFeedback()
+  const account = useAccount()
   const { payout, at, status } = payday
+  const needsMoney = status === 'ready' && account.needsFunding
   const amount = `${formatAmount(payout.amount)} ${payout.assetCode}`
   const claiming = payouts.claimingId !== null
   const inFront = payouts.claimingId === payout.balanceId
@@ -216,29 +221,31 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, onConvert
           : <Button label={`Next: ${paydays[next].label}`} large tone={askForFeedback ? 'quiet' : 'primary'} onClick={() => onPick(next)} />}
       </>
     )
-    : status === 'ready'
-      ? (
-        <>
-          {/* Holding on this payday keeps it in front once it's claimed, for the stamp. */}
-          {convertible && <Button label="Claim as PHPT" icon={<ArrowRightLeft />} large disabled={busy} onClick={() => { onPick(index); onConvert(payout) }} />}
-          <Button
-            label={convertible ? `Claim ${payout.assetCode} only` : `Claim ${amount}`}
-            tone={convertible ? 'quiet' : 'payday'}
-            large
-            disabled={busy}
-            onPointerEnter={payouts.getReady}
-            onPointerDown={payouts.getReady}
-            onFocus={payouts.getReady}
-            onClick={() => { onPick(index); payouts.claim(payout) }}
-          />
-        </>
-      )
-      : (
-        <>
-          <Button label={`Claim ${payday.label.includes(':') ? 'at' : 'on'} ${payday.label}`} icon={<LockKeyhole />} tone="secondary" large disabled />
-          {waiting !== -1 && <Button label={`${paydays[waiting].label} is ready to claim`} tone="quiet" large onClick={() => onPick(waiting)} />}
-        </>
-      )
+    : needsMoney
+      ? <Button label="Get free test XLM" icon={<PiggyBank />} large loading={account.funding} onClick={account.fund} />
+      : status === 'ready'
+        ? (
+          <>
+            {/* Holding on this payday keeps it in front once it's claimed, for the stamp. */}
+            {convertible && <Button label="Claim as PHPT" icon={<ArrowRightLeft />} large disabled={busy} onClick={() => { onPick(index); onConvert(payout) }} />}
+            <Button
+              label={convertible ? `Claim ${payout.assetCode} only` : `Claim ${amount}`}
+              tone={convertible ? 'quiet' : 'payday'}
+              large
+              disabled={busy}
+              onPointerEnter={payouts.getReady}
+              onPointerDown={payouts.getReady}
+              onFocus={payouts.getReady}
+              onClick={() => { onPick(index); payouts.claim(payout) }}
+            />
+          </>
+        )
+        : (
+          <>
+            <Button label={`Claim ${payday.label.includes(':') ? 'at' : 'on'} ${payday.label}`} icon={<LockKeyhole />} tone="secondary" large disabled />
+            {waiting !== -1 && <Button label={`${paydays[waiting].label} is ready to claim`} tone="quiet" large onClick={() => onPick(waiting)} />}
+          </>
+        )
 
   return (
     <Question
@@ -249,7 +256,9 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, onConvert
       steady={claiming || status === 'claimed'}
       detail={claiming ? claim.detail : (
         <span className="pay-detail">
-          {status === 'claimed' ? `${amount} claimed.` : at ? `${status === 'ready' ? 'Unlocked' : 'Unlocks'} ${formatDayTime(at)}.` : 'Ready whenever you are.'}
+          {needsMoney
+            ? account.error ?? (account.funding ? 'Stellar is adding your test XLM. It takes about 5 seconds.' : 'This wallet is new. It needs a little test XLM to claim with, and that’s free.')
+            : status === 'claimed' ? `${amount} claimed.` : at ? `${status === 'ready' ? 'Unlocked' : 'Unlocks'} ${formatDayTime(at)}.` : 'Ready whenever you are.'}
           <ExternalLink href={payday.hash ? explorer.transaction(payday.hash) : explorer.claimableBalance(payout.balanceId)} label={payday.hash ? 'See the receipt' : 'See it on Stellar'} small />
           {payday.hash && <FeedbackFormLink hash={payday.hash} kind="claim" />}
         </span>
@@ -287,6 +296,7 @@ function useClaimRun(amount: string) {
   const { session } = useWallet()
   const run = usePaymentRun(payouts.claimingId ? payouts.transactionPhase ?? 'preparing' : null)
   const wallet = session ? walletName(session.kind) : 'your wallet'
+  const { balances } = useAccount()
 
   const words = (): { title: string; help: ReactNode; detail?: ReactNode } => {
     switch (run.stage) {
@@ -295,7 +305,7 @@ function useClaimRun(amount: string) {
       case 'approve': return {
         title: `Approve\u00a0it in\u00a0${wallet}.`,
         help: `This moves ${amount} into your wallet.`,
-        detail: run.late ? unseenWallet(session?.kind, run.lost) : 'Next: Stellar sends it, in about 5 seconds.',
+        detail: awaitingApproval('Next: Stellar sends it, in about 5 seconds.', run, session?.kind, balances),
       }
       case 'closing': return {
         title: 'It’s on its way to\u00a0you.',

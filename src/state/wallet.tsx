@@ -20,9 +20,14 @@ type WalletContextValue = {
   session: WalletSession | null
   connectingKind: WalletKind | null
   pairingUri: string | null
-  xlmBalance: string | null
+  /** Testnet has never heard of this wallet, so it's empty and can't sign for anything yet. */
+  isNew: boolean
+  /** For whoever last looked `address` up on the ledger. */
+  setNew: (address: string, isNew: boolean) => void
   isBusy: boolean
   sheetOpen: boolean
+  /** The sheet stayed open after a new wallet connected, to offer it free test money. */
+  offersMoney: boolean
   openSheet: () => void
   closeSheet: () => void
   connect: (kind: WalletKind) => void
@@ -31,6 +36,10 @@ type WalletContextValue = {
 }
 
 const WalletContext = createContext<WalletContextValue | null>(null)
+
+/** A connected wallet isn't held up for longer than this to see what's in it. */
+const LOOK_MS = 2500
+const inTime = <T,>(work: Promise<T>) => Promise.race([work, new Promise<never>((_, reject) => { window.setTimeout(() => reject(new Error('Still looking.')), LOOK_MS) })])
 
 function toSession(state: wallets.WalletState): WalletSession {
   const onTestnet = state.networkPassphrase ? state.networkPassphrase === Networks.TESTNET : state.network === 'TESTNET'
@@ -43,13 +52,29 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<WalletSession | null>(null)
   const [connectingKind, setConnectingKind] = useState<WalletKind | null>(null)
   const [pairingUri, setPairingUri] = useState<string | null>(null)
-  const [xlmBalance, setXlmBalance] = useState<string | null>(null)
+  const [isNew, setIsNew] = useState(false)
+  const newRef = useRef(false)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [offersMoney, setOffersMoney] = useState(false)
   const pairing = useRef<AbortController | null>(null)
   const statusRef = useRef(status)
   statusRef.current = status
   const sessionRef = useRef(session)
   sessionRef.current = session
+
+  const setNew = useCallback((address: string, value: boolean) => {
+    if (sessionRef.current?.address !== address) return
+    newRef.current = value
+    setIsNew(value)
+  }, [])
+  /** Another wallet, or none: nobody has looked it up yet. */
+  const enter = useCallback((next: WalletSession | null) => {
+    sessionRef.current = next
+    newRef.current = false
+    setSession(next)
+    setIsNew(false)
+    setOffersMoney(false)
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -58,26 +83,28 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setStatus('restoring')
     // Someone connected before sharing was required agrees first, like everyone else.
     const earlier = testSharing.needsAgreement() ? Promise.resolve(null) : wallets.restore(controller.signal)
-    pendingWallet(earlier, controller.signal).then(async (restored) => {
+    pendingWallet(earlier, controller.signal).then((restored) => {
       if (cancelled || pairing.current) return
       window.clearTimeout(timeout)
       if (!restored) { setStatus('disconnected'); return }
-      const next = toSession(restored)
-      setSession(next)
+      enter(toSession(restored))
       setStatus('connected')
-      try { setXlmBalance(await getXlmBalance(next.address)) } catch { /* unfunded wallets get the funding prompt */ }
     }).catch(() => { if (!cancelled && !pairing.current) setStatus('disconnected') }).finally(() => window.clearTimeout(timeout))
     const off = wallets.onWalletDisconnected(() => {
-      setSession(null)
-      setXlmBalance(null)
+      enter(null)
       setStatus('disconnected')
     })
     return () => { cancelled = true; controller.abort(); window.clearTimeout(timeout); off() }
+  }, [enter])
+
+  const openSheet = useCallback(() => {
+    setOffersMoney(false)
+    setSheetOpen(true)
   }, [])
 
   const connect = useCallback(async (kind: WalletKind) => {
     if (statusRef.current === 'connecting') return
-    if (testSharing.needsAgreement()) { setSheetOpen(true); return }
+    if (testSharing.needsAgreement()) { openSheet(); return }
     pairing.current?.abort()
     const controller = new AbortController()
     const timeout = window.setTimeout(() => controller.abort(new Error('Your wallet has not replied after 2 minutes. Reopen Varial and approve the connection, or try connecting again.')), 120_000)
@@ -90,26 +117,26 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const connected = toSession(await pendingWallet(wallets.connect(kind, { onPairingUri: (uri) => { if (!controller.signal.aborted) setPairingUri(uri) }, signal: controller.signal }), controller.signal))
       window.clearTimeout(timeout)
       if (controller.signal.aborted) return
-      setSession(connected)
-      setXlmBalance(null)
+      enter(connected)
       setStatus('connected')
-      setConnectingKind(null)
-      setPairingUri(null)
-      setSheetOpen(false)
       if (connected.onTestnet) {
         activityLog.walletConnected(kind)
         testSharing.connected(kind)
       }
-      let balance: string | null = null
-      let text: string
-      try {
-        balance = await getXlmBalance(connected.address)
-        text = `Connected. ${formatAmount(balance)} XLM available.`
-      } catch (error) {
-        text = isNotFound(error) ? "Connected. This wallet isn't funded on Testnet yet." : 'Connected.'
+      let text = 'Connected.'
+      if (connected.onTestnet) {
+        try {
+          text = `Connected. ${formatAmount(await inTime(getXlmBalance(connected.address)))} XLM available.`
+        } catch (error) {
+          if (isNotFound(error)) setNew(connected.address, true)
+        }
       }
       if (controller.signal.aborted) return
-      setXlmBalance(balance)
+      setConnectingKind(null)
+      setPairingUri(null)
+      // Offered right there, before anything needs it.
+      if (newRef.current) { setOffersMoney(true); return }
+      setSheetOpen(false)
       toast(text)
     } catch (error) {
       if (controller.signal.aborted && controller.signal.reason?.name === 'AbortError') return
@@ -124,7 +151,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     } finally {
       window.clearTimeout(timeout)
     }
-  }, [toast])
+  }, [toast, enter, setNew, openSheet])
 
   const dismissPairing = useCallback(() => {
     if (statusRef.current !== 'connecting') return
@@ -137,11 +164,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const disconnect = useCallback(async () => {
     pairing.current?.abort()
     await wallets.disconnect()
-    setSession(null)
-    setXlmBalance(null)
+    enter(null)
     setStatus('disconnected')
     toast('Wallet disconnected.')
-  }, [toast])
+  }, [toast, enter])
 
   const closeSheet = useCallback(() => {
     setSheetOpen(false)
@@ -149,15 +175,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [dismissPairing])
 
   const value = useMemo<WalletContextValue>(() => ({
-    status, session, connectingKind, pairingUri, xlmBalance,
+    status, session, connectingKind, pairingUri, isNew, setNew,
     isBusy: status === 'connecting' || status === 'restoring',
     sheetOpen,
-    openSheet: () => setSheetOpen(true),
+    offersMoney,
+    openSheet,
     closeSheet,
     connect: (kind) => { void connect(kind) },
     dismissPairing,
     disconnect: () => { void disconnect() },
-  }), [status, session, connectingKind, pairingUri, xlmBalance, sheetOpen, closeSheet, connect, dismissPairing, disconnect])
+  }), [status, session, connectingKind, pairingUri, isNew, setNew, sheetOpen, offersMoney, openSheet, closeSheet, connect, dismissPairing, disconnect])
 
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>
 }

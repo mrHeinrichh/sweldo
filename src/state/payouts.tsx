@@ -8,7 +8,9 @@ import { activityLog } from './activity'
 import { testSharing } from './sharing'
 import { formatAmount } from './amount'
 import { explorer } from './config'
-import { friendlyError } from './errors'
+import { lowFundsTip } from '../lib/wallet-funds'
+import { useAccount } from './account'
+import { friendlyError, wasDeclined } from './errors'
 import { useWallet } from './wallet'
 import type { TransactionPhase } from '../lib/transaction-progress'
 
@@ -166,6 +168,7 @@ export function PayoutsProvider({ children }: { children: ReactNode }) {
   }, [load])
 
   const walletKind = session?.kind
+  const { balances } = useAccount()
   const getReady = useCallback(() => {
     const target = addressRef.current
     if (!target || !walletKind || stateRef.current.claimingId) return
@@ -208,10 +211,10 @@ export function PayoutsProvider({ children }: { children: ReactNode }) {
       if (attempt.current !== run || addressRef.current !== target) return
       const text = error instanceof SubmissionUncertain
         ? 'We couldn’t reach Stellar to check this claim. A payday can only be claimed once, so it’s safe to try again.'
-        : friendlyError(error)
+        : wasDeclined(error) ? `You didn’t approve it, so nothing was claimed.${lowFundsTip(walletKind, balances)}` : friendlyError(error)
       setState((previous) => ({ ...previous, claimingId: null, notice: { tone: 'error', text } }))
     }
-  }, [walletKind])
+  }, [walletKind, balances])
 
   const stopClaiming = useCallback(() => {
     const run = attempt.current

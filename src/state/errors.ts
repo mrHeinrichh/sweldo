@@ -13,6 +13,10 @@ export function isNotFound(error: unknown) {
   return status === 404 || (error as { name?: string })?.name === 'NotFoundError'
 }
 
+/** Somebody said no in their wallet, or closed its window. Stellar's own refusals carry a response. */
+export const wasDeclined = (error: unknown) =>
+  error instanceof Error && !('response' in error) && /reject|declin|cancel/i.test(error.message)
+
 function rejectedMessage(codes: string[]) {
   if (codes.includes('tx_insufficient_balance') || codes.includes('op_low_reserve')) {
     return 'Not enough available Testnet XLM for fees and reserves. Add test XLM or reduce the number of payouts.'

@@ -101,12 +101,17 @@ const vite = await createServer({
 })
 after(async () => { delete globalThis.__sweldoLockingSign; await vite.close() })
 const { createBatchSchedule, prepareScheduleProof, recordScheduleProof, rpcServer, server } = await vite.ssrLoadModule('/src/lib/stellar.ts')
+/** An account as Horizon hands it over, with enough in it to lock a payroll. */
+const funded = (keys, sequence) => Object.assign(new Account(keys.publicKey(), sequence), {
+  balances: [{ asset_type: 'native', balance: '10000.0000000', selling_liabilities: '0.0000000' }],
+  subentry_count: 0, num_sponsoring: 0, num_sponsored: 0, last_modified_ledger: 6300000, last_modified_time: '2026-12-01T00:00:00Z',
+})
 
 test('the registry record is asked for while the payroll lands, and sent only once it has', async () => {
   const employer = Keypair.random()
   const events = []
   let land
-  server.loadAccount = async () => new Account(employer.publicKey(), '100')
+  server.loadAccount = async () => funded(employer, '100')
   server.submitTransaction = (transaction) => { events.push(`payroll sent at ${transaction.sequence}`); return new Promise((resolve) => { land = () => resolve({ hash: transaction.hash().toString('hex'), result_xdr: undefined }) }) }
   globalThis.__sweldoLockingSign = async (xdr) => {
     const transaction = TransactionBuilder.fromXDR(xdr, Networks.TESTNET)
@@ -138,13 +143,14 @@ test('the registry record is asked for while the payroll lands, and sent only on
   assert.deepEqual(events.slice(3), ['record sent at 102'], 'the record goes out only after the payroll')
   assert.equal(result.hash, built.hash)
   assert.equal(built.balanceIds.length, 3)
+  assert.deepEqual(result.balanceIds, built.balanceIds, 'known beforehand, so an unreadable answer changes nothing')
   assert.equal(record.contractId, REGISTRY)
 })
 
 test('someone who stops waiting for their wallet never has the late approval sent', async () => {
   const employer = Keypair.random()
   let approve
-  server.loadAccount = async () => new Account(employer.publicKey(), '7')
+  server.loadAccount = async () => funded(employer, '7')
   server.submitTransaction = () => assert.fail('A stopped payroll must never be sent')
   globalThis.__sweldoLockingSign = (xdr) => new Promise((resolve) => { approve = () => resolve(xdr) })
   const stop = new AbortController()

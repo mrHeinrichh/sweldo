@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRe
 import { StrKey } from '@stellar/stellar-sdk'
 import { createBatchSchedule, prepareScheduleProof, readAhead, recordScheduleProof, type ScheduleProof } from '../lib/stellar'
 import { SubmissionUncertain } from '../lib/submission'
-import { isMobileBrowser, preloadWallet } from '../lib/wallets'
+import { lowFundsTip, payrollCover, type PayrollCover } from '../lib/wallet-funds'
+import { isMobileBrowser, preloadWallet, walletName } from '../lib/wallets'
 import { CADENCES, capacity, firstPayday, paydays, rollSample, type Cadence } from '../lib/schedule'
 import type { RosterImport } from '../lib/roster-import'
 import type { NoticeData } from '../ui/Notice'
@@ -13,7 +14,7 @@ import { testSharing } from './sharing'
 import { amountString, perPayout, tryUnits } from './amount'
 import { explorer, hasRegistry, MAX_OPERATIONS, MAX_PAYOUTS_PER_EMPLOYEE } from './config'
 import { useAccount } from './account'
-import { friendlyError } from './errors'
+import { friendlyError, wasDeclined } from './errors'
 import { noteRegistryRecord, prependSchedules, type PayrollSchedule } from './schedules-store'
 import { useWallet, type WalletSession } from './wallet'
 import type { TransactionPhase } from '../lib/transaction-progress'
@@ -71,6 +72,8 @@ type PayrollFormApi = {
   balanceCount: number
   overOperationLimit: boolean
   totalLockedUnits: bigint
+  /** Whether the connected wallet can pay for this payroll. Null until its balance is known. */
+  cover: PayrollCover | null
   firstPayday: (now: Date) => Date
   paydays: (now: Date) => Date[]
   /** The paydays as they were signed. None until then. */
@@ -153,13 +156,20 @@ type Attempt = {
 /** A prepared record expires after ten minutes. This leaves time to approve it. */
 const PROOF_KEEPS_MS = 4 * 60_000
 
-const wasDeclined = (error: unknown) => /reject|declin|cancel/i.test(error instanceof Error ? error.message : '')
+/** What became of a payroll that didn't lock. Whether anything moved comes first, because that's what people need to know. */
+function notLocked(error: unknown, tip: string): NoticeData {
+  if (error instanceof SubmissionUncertain) {
+    return { tone: 'error', text: 'We couldn’t reach Stellar to check this payroll. Look at the transaction before you lock it again.', link: explorer.transaction(error.transactionHash), linkLabel: 'Check the transaction' }
+  }
+  if (wasDeclined(error)) return { tone: 'info', text: `You didn’t approve it, so nothing was locked.${tip}` }
+  return { tone: 'error', text: `Nothing was locked. ${friendlyError(error)}` }
+}
 
 const PayrollFormContext = createContext<PayrollFormApi | null>(null)
 
 export function PayrollFormProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState(initialState)
-  const { asset, assetCode, assetId, selectAsset: selectAccountAsset } = useAccount()
+  const { asset, assetCode, assetId, balances, selectAsset: selectAccountAsset } = useAccount()
   const submitting = useRef(false)
   // The connected wallet pays; an employee using it would be paying themselves.
   const { session } = useWallet()
@@ -240,6 +250,7 @@ export function PayrollFormProvider({ children }: { children: ReactNode }) {
     update((previous) => ({ ...previous, submitting: true, transactionPhase: 'preparing', signedFirst: firstUnlock, notice: null, registry: null }))
     // Varial on this same phone takes over the screen when it's asked for something. Not while money is moving.
     const coversPage = session.kind === 'freighter-mobile' && isMobileBrowser()
+    let landed = ''
     try {
       const locking = createBatchSchedule({
         employer: session.address,
@@ -269,6 +280,7 @@ export function PayrollFormProvider({ children }: { children: ReactNode }) {
         },
       })
       const result = await locking
+      landed = result.hash
       void activityLog.transactionSubmitted('schedule_funding_confirmed', result.hash, session.kind)
       testSharing.submitted('payroll', result.hash, session.kind)
       const createdAt = new Date().toISOString()
@@ -313,14 +325,15 @@ export function PayrollFormProvider({ children }: { children: ReactNode }) {
       // Someone who stopped waiting is already back at the review.
       if (attempt.current !== run) return
       attempt.current = null
-      const uncertain = error instanceof SubmissionUncertain
-        ? { text: 'We couldn’t reach Stellar to check this payroll. Look at the transaction before you lock it again.', link: explorer.transaction(error.transactionHash), linkLabel: 'Check the transaction' }
-        : null
-      update((previous) => ({ ...previous, submitting: false, registry: null, notice: { tone: 'error', text: friendlyError(error), ...uncertain } }))
+      // Once it's in, no other trouble makes it any less locked.
+      const notice: NoticeData = landed
+        ? { tone: 'caution', text: 'Your payroll is locked. Something went wrong afterwards, so look at the transaction and don’t lock it again.', link: explorer.transaction(landed), linkLabel: 'View payroll transaction' }
+        : notLocked(error, lowFundsTip(session.kind, balances))
+      update((previous) => ({ ...previous, submitting: false, registry: null, notice }))
     } finally {
       if (attempt.current === run || attempt.current === null) submitting.current = false
     }
-  }, [update, validate, asset, record])
+  }, [update, validate, asset, balances, record])
 
   const stopWaiting = useCallback(() => {
     const run = attempt.current
@@ -328,8 +341,11 @@ export function PayrollFormProvider({ children }: { children: ReactNode }) {
     run.stop.abort()
     attempt.current = null
     submitting.current = false
-    update((previous) => ({ ...previous, submitting: false, registry: null }))
-  }, [update])
+    update((previous) => ({
+      ...previous, submitting: false, registry: null,
+      notice: { tone: 'info', text: `Nothing was locked. If ${session ? walletName(session.kind) : 'your wallet'} is still asking, you can close it.` },
+    }))
+  }, [update, session])
 
   const addToRegistry = useCallback(() => {
     const run = attempt.current
@@ -349,6 +365,7 @@ export function PayrollFormProvider({ children }: { children: ReactNode }) {
 
   const api = useMemo<PayrollFormApi>(() => {
     const balanceCount = state.recipients.length * state.payouts
+    const totalLockedUnits = state.recipients.reduce((sum, row) => sum + (tryUnits(row.total) ?? 0n), 0n)
     // Once signed, the paydays are the ones that were signed.
     const signed = state.submitting || state.lastProof ? state.signedFirst : null
     const firstFrom = (now: Date) => signed ?? firstPayday(now, state.cadence, state.firstPaydayIn, state.firstPaydayAt)
@@ -363,7 +380,8 @@ export function PayrollFormProvider({ children }: { children: ReactNode }) {
       capacity: capacity(state.recipients.length),
       balanceCount,
       overOperationLimit: balanceCount > MAX_OPERATIONS,
-      totalLockedUnits: state.recipients.reduce((sum, row) => sum + (tryUnits(row.total) ?? 0n), 0n),
+      totalLockedUnits,
+      cover: balances && payrollCover(balances, { total: totalLockedUnits, paydays: balanceCount, native: asset.isNative() }),
       firstPayday: firstFrom,
       paydays: (now) => paydays(firstFrom(now), state.cadence, state.payouts),
       signedPaydays: signed ? paydays(signed, state.cadence, state.payouts) : [],
@@ -418,7 +436,7 @@ export function PayrollFormProvider({ children }: { children: ReactNode }) {
       addToRegistry,
       skipRegistry,
     }
-  }, [state, amountPerPayout, update, getReady, submit, stopWaiting, addToRegistry, skipRegistry, employer, assetCode, assetId, selectAccountAsset])
+  }, [state, amountPerPayout, update, getReady, submit, stopWaiting, addToRegistry, skipRegistry, employer, asset, assetCode, assetId, balances, selectAccountAsset])
 
   return <PayrollFormContext.Provider value={api}>{children}</PayrollFormContext.Provider>
 }

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
-import { ChevronRight, LockKeyhole, TriangleAlert, Wallet } from 'lucide-react'
+import { ChevronRight, LockKeyhole, PiggyBank, TriangleAlert, Wallet } from 'lucide-react'
 import { goBack, navigate, useLocation } from '../../app/router'
 import { useAccount } from '../../state/account'
 import { formatAmount, formatUnits, tryUnits } from '../../state/amount'
@@ -239,9 +239,20 @@ function focusAnswer(root: HTMLElement | null) {
   if (target === answer && precise) answer?.select()
 }
 
+/** Whether free test money is what stands between this payroll and its lock: the wallet is new, or not far short. */
+function useShortOfFreeMoney() {
+  const { needsFunding } = useAccount()
+  const { cover } = usePayrollForm()
+  return needsFunding || !!cover?.freeXlmCovers
+}
+
 /** Every answer on one slip. Tapping a line opens that question and nothing else. */
 function Review({ onFix }: { onFix: (step: PayrollStep, person?: PayrollRecipient) => void }) {
   const form = usePayrollForm()
+  const { error, refresh } = useAccount()
+  const moneyProblem = useShortOfFreeMoney() ? error : null
+  // What the wallet holds may have changed since it was last read, and here it decides something.
+  useEffect(() => { refresh() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const now = useNow()
   const { state, problems, assetLabel } = form
   const people = state.recipients
@@ -271,7 +282,7 @@ function Review({ onFix }: { onFix: (step: PayrollStep, person?: PayrollRecipien
   return (
     <div className="answer review-answer">
       <AccountSetupPrompts trustlineMessage={`Add a ${assetLabel} trustline so this wallet can hold and lock ${assetLabel} for payroll.`} />
-      <AnimatedNotice data={state.notice} />
+      <AnimatedNotice data={moneyProblem ? { tone: 'error', text: moneyProblem } : state.notice} />
       <PayrollPaper>
         {lines.map((line) => (
           <button key={line.label} type="button" className="review-line" onClick={() => onFix(line.step, one ?? undefined)} aria-label={`${line.label}: ${line.value}. Change`}>
@@ -281,7 +292,7 @@ function Review({ onFix }: { onFix: (step: PayrollStep, person?: PayrollRecipien
           </button>
         ))}
       </PayrollPaper>
-      <ScheduleInsights>
+      <ScheduleInsights onLower={() => onFix(one ? 'pay' : 'team', one ?? undefined)}>
         {!one && problems.missingAddresses > 0 && (
           <Check icon={TriangleAlert} tone="danger" text={`${problems.missingAddresses} ${plural(problems.missingAddresses, 'person needs', 'people need')} a wallet address.`} actionLabel="Add" onAction={() => onFix('team')} />
         )}
@@ -296,13 +307,16 @@ function Review({ onFix }: { onFix: (step: PayrollStep, person?: PayrollRecipien
   )
 }
 
+/** Connect, then the money, then the lock. A lock the wallet can't pay for never starts. */
 function LockButton() {
   const form = usePayrollForm()
   const wallet = useWallet()
-  const { problems } = form
+  const { fund, funding } = useAccount()
+  const needsMoney = useShortOfFreeMoney()
+  const { problems, cover } = form
   const session = wallet.session
-  const blocked = problems.missingAddresses > 0 || problems.invalidAmounts > 0 || problems.ownWallet > 0 || problems.overLimit
-  const ready = () => { if (session && !blocked) form.getReady(session) }
+  const blocked = problems.missingAddresses > 0 || problems.invalidAmounts > 0 || problems.ownWallet > 0 || problems.overLimit || cover?.covered === false
+  const ready = () => { if (session && !blocked && !needsMoney) form.getReady(session) }
   return (
     <span
       data-tour="lock"
@@ -312,14 +326,18 @@ function LockButton() {
       onPointerDown={ready}
       onFocus={ready}
     >
-      <Button
-        expand
-        large
-        label={!session ? 'Connect wallet to lock' : NEXT.review}
-        icon={!session ? <Wallet /> : <LockKeyhole />}
-        disabled={!!session && blocked}
-        onClick={() => (!session ? wallet.openSheet() : form.submit(session))}
-      />
+      {needsMoney
+        ? <Button expand large label="Get free test XLM" icon={<PiggyBank />} loading={funding} onClick={() => { form.dismissNotice(); fund() }} />
+        : (
+          <Button
+            expand
+            large
+            label={!session ? 'Connect wallet to lock' : NEXT.review}
+            icon={!session ? <Wallet /> : <LockKeyhole />}
+            disabled={!!session && blocked}
+            onClick={() => (!session ? wallet.openSheet() : form.submit(session))}
+          />
+        )}
     </span>
   )
 }

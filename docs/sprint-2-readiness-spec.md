@@ -1,6 +1,6 @@
 # Sprint 2, Deliverable 2: readiness components
 
-Specification, December 2026. Both components sit on existing screens, reuse existing calculations and follow the [design guide](../DESIGN.md): one thing in front, the numbers behind it a tap away. Neither changes how a transaction is built, and neither blocks anything that is allowed today. Together they are capped at 24 engineering hours.
+Specification, December 2026. Both components sit on existing screens, reuse existing calculations and follow the [design guide](../DESIGN.md): one thing in front, the numbers behind it a tap away. Neither changes how a transaction is built, and neither blocks a payroll or a claim that Stellar would accept. Together they are capped at 24 engineering hours.
 
 | Component | Screen | Build |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ It replaces the one-line balance check under the slip (`coverage()` in `PaySched
 - **Tapping it opens the numbers**, the way a past payroll opens. It starts open when something is short and closed when nothing is, so a payroll that is ready still fits one screen.
 - **One line per need**, each with a punch slot: punched once the wallet covers it, empty while it is short. Under it: what it needs, what the wallet has, and what is missing.
 - **The round refresh button**, "Check the ledger again", is the one already used on My pay and Past payrolls.
-- **The main button does not change.** It still locks the payroll.
+- **The main button does not change.** It is already the next thing that can work: **Get free test XLM** for a new wallet, or for one that a single helping would cover; then **Lock payroll on Stellar**, which stays off while the wallet is short.
 
 ### The numbers
 
@@ -42,34 +42,37 @@ For XLM, both lines draw on one balance, so a total line carries the comparison:
 | --- | --- |
 | Payroll required | `totalLockedUnits` in `state/payroll-form.tsx` |
 | Payout count | `balanceCount` in `state/payroll-form.tsx` |
-| Reserves | 1 XLM per payout: 0.5 XLM for each of its two claimants, as `coverage()` uses now |
+| Reserves | 1 XLM per payout: 0.5 XLM for each of its two claimants, in `payrollCover` (`lib/wallet-funds.ts`) |
 | Fees | 100 stroops per payout, as `createBatchSchedule` sets. The optional registry proof is a separate transaction and is not included |
 | Balances | `getBalances` in `lib/stellar.ts`, through `useAccount()` |
 
-Amounts are compared in stroops (`amountUnits`), not floating point.
+Amounts are compared in stroops, not floating point. `payrollCover` does this for the one-line check, and `createBatchSchedule` runs it again on a fresh read before the wallet is asked to approve anything. The breakdown needs the same numbers one need at a time.
 
-### Fix needed first: reserved XLM
+### Fixed first: reserved XLM
 
-`getBalances` works out the XLM a wallet must keep as `(2 + subentry_count) × 0.5`. Stellar also counts entries the account sponsors, and an employer sponsors two for every payout that is still open:
+`getBalances` used to work out the XLM a wallet must keep as `(2 + subentry_count) × 0.5`. Stellar also counts entries the account sponsors, and an employer sponsors two for every payout that is still open:
 
 ```text
 (2 + subentry_count + num_sponsoring - num_sponsored) × 0.5, plus XLM selling liabilities
 ```
 
-So the current check overstates spendable XLM by 1 XLM per open payout. On 17 December 2026 a Testnet employer with 17 open payouts had `num_sponsoring` 34: the app reserved 1.5 XLM where Stellar requires 18.5. Such a wallet can read "Your wallet covers it" and still be refused. Week 2 corrects this number before building the breakdown on it.
+So the check overstated spendable XLM by 1 XLM per open payout. On 17 December 2026 a Testnet employer with 17 open payouts had `num_sponsoring` 34: the app reserved 1.5 XLM where Stellar requires 18.5. Such a wallet could read "Your wallet covers it" and still be refused.
+
+Corrected on 22 December 2026 in `walletBalances` (`lib/wallet-funds.ts`), and checked on Testnet with a wallet that already had open payouts: a payroll of exactly what the check allows landed, and one stroop more was refused with `op_low_reserve`.
 
 ### States
 
 | State | When | What it shows |
 | --- | --- | --- |
 | No wallet | Not connected | Nothing, as now. The main button reads **Connect wallet to lock** |
+| New wallet | Testnet has never heard of it | "This wallet is new and still empty." The main button reads **Get free test XLM** |
 | Checking | Balances are loading | "Checking this wallet's Testnet balance." |
 | **Sufficient funds** | No shortfall | "Your wallet covers it", with what is left over. Every slot punched |
 | **Insufficient payout asset** | Payroll exceeds the asset balance | The shortfall on the payroll line. The existing **Enable USDC** prompt still appears if the trustline is missing |
 | **Insufficient XLM** | Reserves and fees exceed spendable XLM | The shortfall on the XLM line: add test XLM or use fewer paydays |
 | Not refreshed | Horizon could not be read | The last numbers with their time, marked as old. Never "covered" |
 
-Both shortfalls can show at once. The existing **Get free test XLM** button appears only for a wallet that is not on Testnet yet, so it is not the answer to a low balance.
+Both shortfalls can show at once. **Get free test XLM** is offered only where one helping settles it: Friendbot gives 10,000 XLM to a wallet that holds less than that, and nothing to one that holds more. Otherwise the way out is a smaller payroll.
 
 ### Refresh
 

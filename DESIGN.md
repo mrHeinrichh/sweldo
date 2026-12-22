@@ -136,6 +136,15 @@ to fix it, and shake once. A wallet address shows all 56 characters, so it can b
 **The review** lists every answer on one slip. Tapping a line opens that question alone, and Done
 returns. It holds the one action that can't be undone lightly.
 
+**Money comes before approval.** A new wallet is empty, and on Testnet filling it is free, so Sweldo
+offers that the moment one connects, in the same sheet. Whoever says "Not now" finds the offer again
+where the money is needed: on the start page, in place of the lock, and in place of the claim on payday.
+
+- The main button is always the next thing that can work: connect, then the money, then the lock.
+  Nobody is asked to approve a payroll their wallet can't pay for.
+- One offer on screen at a time. It says how much, and that it has no real value.
+- The money counts once Stellar shows it, not when the service that gives it says so.
+
 **While money moves** (`useLockRun`, a claim on My pay, `ActivityProgress` everywhere else) it is the
 only thing on screen, and it is never a spinner.
 
@@ -153,6 +162,11 @@ only thing on screen, and it is never a spinner.
   follows on the receipt and never holds it up. Its approval is asked for in the seconds the ledger
   takes anyway, except on a phone whose wallet would cover the page: there it waits for a tap.
 - Waiting for a wallet can always be cancelled. An approval that arrives afterwards is never sent.
+- Nothing is called locked before it is. The approval says so, and after a cancel, a refusal or a
+  failure the review says in so many words that nothing was locked. It never says that when the
+  payment could be in.
+- What a wallet says by mistake is answered beside the approval. Varial's extension can take a new
+  wallet for an empty one for a few minutes, so its "Insufficient funds" is explained before it comes up.
 - A lost answer from Stellar is looked up by its hash, never reported as a failure that would invite
   paying twice.
 - Shorter waits, and waits inside a sheet, use the same strip laid flat: one hole to a step,

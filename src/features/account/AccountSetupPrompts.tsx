@@ -1,4 +1,4 @@
-import { Coins, Link, PiggyBank } from 'lucide-react'
+import { Coins, Link } from 'lucide-react'
 import { useAccount } from '../../state/account'
 import { explorer } from '../../state/config'
 import { formatAmount } from '../../state/amount'
@@ -7,7 +7,7 @@ import { Collapse } from '../../ui/Notice'
 import { ActivityProgress, TransactionActivity } from '../../ui/ActivityProgress'
 import './account.css'
 
-/** "This wallet is empty" and "Enable USDC" prompts, each shown only while needed. */
+/** "Enable USDC" and "Get 25 test-USDC" prompts, each shown only while needed. */
 export function AccountSetupPrompts({ trustlineMessage, showTestUsdcFunding = true }: { trustlineMessage: string; showTestUsdcFunding?: boolean }) {
   return <AccountSetupPromptsView account={useAccount()} trustlineMessage={trustlineMessage} showTestUsdcFunding={showTestUsdcFunding} />
 }
@@ -16,24 +16,18 @@ export function AccountSetupPromptsView({ account, trustlineMessage, showTestUsd
   account: ReturnType<typeof useAccount>; trustlineMessage: string; showTestUsdcFunding?: boolean
 }) {
   const asset = account.assetCode
-  const prompt = account.needsFunding
+  const prompt = account.needsTrustline
     ? (
-      <Prompt key="fund" icon={<PiggyBank size={24} />} title="This wallet is empty" body="Get free Testnet XLM to try Sweldo. It has no real value.">
-        <Button label="Get free test XLM" loading={account.funding} onClick={account.fund} />
+      <Prompt key="trust" icon={<Link size={24} />} title={`Enable ${asset} in this wallet`} body={trustlineMessage}>
+        <Button label={`Enable ${asset}`} tone="secondary" loading={account.enabling} onClick={account.enableAsset} />
       </Prompt>
     )
-    : account.needsTrustline
-      ? (
-        <Prompt key="trust" icon={<Link size={24} />} title={`Enable ${asset} in this wallet`} body={trustlineMessage}>
-          <Button label={`Enable ${asset}`} tone="secondary" loading={account.enabling} onClick={account.enableAsset} />
-        </Prompt>
-      )
-      : showTestUsdcFunding && asset === 'USDC' && account.faucet && account.balances?.asset === 0
-        ? <Prompt key="test-usdc" icon={<Coins size={24} />} title={`${formatAmount(account.balances.asset)} test-USDC available`} body="Local Testnet funds. No real monetary value.">
-          <Button label="Get 25 test-USDC" icon={<Coins size={18} />} tone="secondary" loading={account.fundingAsset}
-            disabled={account.fundingReceipt?.status === 'pending'} onClick={account.fundAsset} />
-        </Prompt>
-        : null
+    : showTestUsdcFunding && asset === 'USDC' && account.faucet && account.balances?.asset === 0
+      ? <Prompt key="test-usdc" icon={<Coins size={24} />} title={`${formatAmount(account.balances.asset)} test-USDC available`} body="Local Testnet funds. No real monetary value.">
+        <Button label="Get 25 test-USDC" icon={<Coins size={18} />} tone="secondary" loading={account.fundingAsset}
+          disabled={account.fundingReceipt?.status === 'pending'} onClick={account.fundAsset} />
+      </Prompt>
+      : null
 
   return (
     <Collapse open={prompt !== null || !!account.fundingReceipt?.hash}>
@@ -41,7 +35,7 @@ export function AccountSetupPromptsView({ account, trustlineMessage, showTestUsd
         <div className="account-prompts">
           {prompt}
           {account.enabling && <TransactionActivity phase={account.transactionPhase ?? 'preparing'} title={`Enabling ${asset} in your wallet`} />}
-          {(account.funding || account.fundingAsset) && <ActivityProgress title="Adding your Testnet funds" steps={['Ask for practice money', 'See it in your wallet']} current={0} detail="Free Testnet money, with no real value. It takes a few seconds." />}
+          {account.fundingAsset && <AddingFunds />}
           {account.error && <p className="t-caption account-error">{account.error}</p>}
           {account.fundingReceipt?.hash && <p className="t-caption" role="status">
             {account.fundingReceipt.status === 'pending' ? 'Funding confirmation pending. Check the transaction before retrying. ' : 'Test-USDC received. '}
@@ -53,7 +47,11 @@ export function AccountSetupPromptsView({ account, trustlineMessage, showTestUsd
   )
 }
 
-function Prompt({ icon, title, body, children }: { icon: React.ReactNode; title: string; body: string; children: React.ReactNode }) {
+export function AddingFunds() {
+  return <ActivityProgress title="Adding your Testnet funds" steps={['Ask for practice money', 'See it in your wallet']} current={0} detail="Free Testnet money, with no real value. It takes a few seconds." />
+}
+
+export function Prompt({ icon, title, body, children }: { icon: React.ReactNode; title: string; body: string; children: React.ReactNode }) {
   return (
     <div className="account-prompt">
       <div className="account-prompt-text">

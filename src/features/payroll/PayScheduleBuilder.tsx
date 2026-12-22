@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
-import { ShieldCheck, TriangleAlert, Wallet, type LucideIcon } from 'lucide-react'
+import { PiggyBank, ShieldCheck, TriangleAlert, Wallet, type LucideIcon } from 'lucide-react'
 import { useAccount } from '../../state/account'
-import { formatAmount } from '../../state/amount'
+import { formatUnits, roughUnits } from '../../state/amount'
 import { MAX_OPERATIONS } from '../../state/config'
 import { usePayrollForm } from '../../state/payroll-form'
 import { useWallet } from '../../state/wallet'
@@ -38,31 +38,26 @@ export function ScheduleAnswer({ step, title, direction, schedule }: {
 export type Tone = 'good' | 'neutral' | 'caution' | 'danger'
 
 /** Live checks of the plan. What the slip already says isn't repeated here. */
-export function ScheduleInsights({ children }: { children?: ReactNode }) {
-  return <div className="checks" data-tour="insights"><Insights>{children}</Insights></div>
+export function ScheduleInsights({ children, onLower }: { children?: ReactNode; onLower: () => void }) {
+  return <div className="checks" data-tour="insights"><Insights onLower={onLower}>{children}</Insights></div>
 }
 
-function Insights({ children }: { children?: ReactNode }) {
+function Insights({ children, onLower }: { children?: ReactNode; onLower: () => void }) {
   const form = usePayrollForm()
   const { session } = useWallet()
-  const { balances, asset, assetCode: assetLabel } = useAccount()
+  const { needsFunding, funding, assetCode: assetLabel } = useAccount()
+  const { cover } = form
   const count = form.balanceCount
 
   const coverage = (): ReactNode => {
-    if (!session) return null
-    if (!balances) return <Check icon={Wallet} tone="neutral" text="Checking this wallet’s Testnet balance." />
-    const total = Number(form.totalLockedUnits) / 1e7
-    // Each payout reserves 0.5 XLM per claimant, and Sweldo uses two.
-    const reserves = count * 1
-    const spendableXlm = Math.max(0, balances.xlm - balances.reservedXlm)
-    if (asset.isNative()) {
-      const need = total + reserves
-      if (spendableXlm >= need) return <Check icon={ShieldCheck} tone="good" text={`Your wallet covers it, with ${formatAmount(spendableXlm - need)} XLM to spare.`} />
-      return <Check icon={TriangleAlert} tone="caution" text={`Short by ${formatAmount(need - spendableXlm)} XLM, including ${formatAmount(reserves)} XLM in payout reserves.`} />
-    }
-    if (balances.asset < total) return <Check icon={TriangleAlert} tone="caution" text={`Short by ${formatAmount(total - balances.asset)} ${assetLabel}.`} />
-    if (spendableXlm < reserves) return <Check icon={TriangleAlert} tone="caution" text={`Needs ${formatAmount(reserves)} XLM for payout reserves. This wallet has ${formatAmount(spendableXlm)} free.`} />
-    return <Check icon={ShieldCheck} tone="good" text={`Your wallet covers it, with ${formatAmount(balances.asset - total)} ${assetLabel} to spare.`} />
+    if (!session?.onTestnet) return null
+    if (funding) return <Check icon={PiggyBank} tone="neutral" text="Stellar is adding your test XLM. It takes about 5 seconds." />
+    if (needsFunding) return <Check icon={PiggyBank} tone="caution" text="This wallet is new and still empty. Test XLM is free, and has no real value." />
+    if (!cover) return <Check icon={Wallet} tone="neutral" text="Checking this wallet’s Testnet balance." />
+    if (!cover.short) return <Check icon={ShieldCheck} tone="good" text={`Your wallet covers it, with ${roughUnits(cover.spare, 'less')} ${assetLabel} to spare.`} />
+    const by = `Short by ${roughUnits(cover.short.units, 'more')} ${cover.short.of === 'xlm' ? 'XLM' : assetLabel}`
+    if (cover.freeXlmCovers) return <Check icon={PiggyBank} tone="caution" text={`${by}. Get more test XLM for free, then lock it.`} />
+    return <Check icon={TriangleAlert} tone="danger" text={cover.short.of === 'xlm' ? `${by}, including ${formatUnits(cover.reserves)} XLM in payout reserves.` : `${by}.`} actionLabel="Pay less" onAction={onLower} />
   }
 
   return (

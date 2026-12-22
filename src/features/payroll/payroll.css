@@ -2,6 +2,8 @@
 .employer { display: flex; flex-direction: column; gap: var(--s-xxxl); }
 .employer-start { display: flex; flex-direction: column; align-items: flex-start; }
 .employer-start > .sw-button { margin-top: var(--s-xl); }
+.employer-start > .free-money { width: 100%; }
+.employer-start > .free-money .account-prompts { padding: var(--s-xl) 0 0; }
 @media (max-width: 639px) { .employer-start > .sw-button { width: 100%; } }
 @media (min-width: 1024px) {
   .employer { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); align-items: start; gap: var(--s-huge); }

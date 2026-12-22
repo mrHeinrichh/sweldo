@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TransactionPhase } from '../lib/transaction-progress'
+import { LOW_FUNDS_TIP, mayBeBehind, type WalletBalances } from '../lib/wallet-funds'
 import type { WalletKind } from '../lib/wallets'
 import { usePassage, type Passage } from './ledger-clock'
 
@@ -78,11 +79,17 @@ export function usePaymentRun(phase: TransactionPhase | null): PaymentRun {
 export const CLOSING_HELP = 'Stellar closes a ledger every 5 seconds.'
 export const CLOSING_LATE = 'Taking longer than usual. We’ll keep asking until Stellar answers.'
 
-/** Where to look for a wallet that hasn't been seen yet, or what to do once its answer must have gone missing. */
-export function unseenWallet(kind: WalletKind | undefined, lost = false) {
-  if (lost) return 'Already approved it? Cancel and try again. Nothing has moved.'
-  if (kind === 'freighter-extension') return 'Can’t see it? Open Varial from your browser’s toolbar.'
-  return kind === 'xbull' ? 'Can’t see it? The xBull window may be behind this one.' : 'Can’t see it? Open Varial and look for the request.'
+/**
+ * The line above the button while a wallet has the request. `next` is what happens once it's approved. After a while it
+ * says where to look, and once the answer must have gone missing, what to do about it.
+ */
+export function awaitingApproval(next: string, { late, lost }: Pick<PaymentRun, 'late' | 'lost'>, kind: WalletKind | undefined, balances: WalletBalances | null) {
+  const extension = kind === 'freighter-extension'
+  if (lost) return `${extension ? `${LOW_FUNDS_TIP} ` : ''}Already approved it? Cancel and try again. Nothing has moved.`
+  if (late) return kind === 'xbull'
+    ? 'Can’t see it? The xBull window may be behind this one.'
+    : extension ? `Can’t see it? Open Varial from your browser’s toolbar. ${LOW_FUNDS_TIP}` : 'Can’t see it? Open Varial and look for the request.'
+  return extension && mayBeBehind(balances) ? `${LOW_FUNDS_TIP} It may not have heard of your new wallet’s money yet.` : next
 }
 
 /** The punch, felt in the hand on phones that can. */

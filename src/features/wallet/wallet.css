@@ -49,6 +49,14 @@
 .connect-activity .sw-link { min-height: 32px; border: 0; background: none; cursor: pointer; }
 .connect-activity .sw-link:focus-visible { outline: 2px solid var(--stamp); outline-offset: 2px; }
 .wallet-recommended { display: inline-block; margin-left: 8px; padding: 3px 6px; border-radius: 4px; background: var(--stamp-wash); color: var(--stamp); font-size: 10px; vertical-align: middle; }
+/* A new wallet: one line of paper, where the money is seen to land. */
+.new-wallet-slip { margin: var(--s-xl) 0; }
+.new-wallet-line { display: flex; align-items: center; gap: var(--s-md); min-height: 60px; padding: 8px var(--s-lg); }
+.new-wallet-amount { margin-left: auto; font: 700 20px/1.2 var(--font); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.new-wallet-actions { display: flex; flex-direction: column; gap: 4px; }
+/* Keeps its place, so the sheet doesn't jump when the money lands. */
+.new-wallet-actions .is-gone { visibility: hidden; }
+.new-wallet-amount.is-in { animation: countdown-count 320ms var(--ease-enter); }
 .connect-qr {
   align-self: center; width: 240px; height: 240px; margin-top: var(--s-xl); padding: var(--s-md);
   background: #fff; border: 1px solid var(--rule); border-radius: var(--r-panel);

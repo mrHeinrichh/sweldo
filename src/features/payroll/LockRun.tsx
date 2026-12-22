@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { LockKeyhole, LockKeyholeOpen, SquareArrowOutUpRight } from 'lucide-react'
 import { isMobileBrowser, openFreighter, walletName } from '../../lib/wallets'
+import { lowFundsTip } from '../../lib/wallet-funds'
+import { useAccount } from '../../state/account'
 import { formatAmount, formatUnits, tryUnits } from '../../state/amount'
 import { usePayrollForm } from '../../state/payroll-form'
 import { useWallet } from '../../state/wallet'
@@ -10,7 +12,7 @@ import { Dial } from '../../ui/Dial'
 import { paydayLabels } from '../../ui/format'
 import { useReducedMotion, useWide } from '../../ui/hooks'
 import { ClaimedStamp } from '../../ui/Paper'
-import { CLOSING_HELP, CLOSING_LATE, thump, unseenWallet, usePaymentRun } from '../../ui/payment-run'
+import { awaitingApproval, CLOSING_HELP, CLOSING_LATE, thump, usePaymentRun } from '../../ui/payment-run'
 import { firstName } from './person'
 
 /** One payday rolls past in this time while the ledger is closing. */
@@ -66,6 +68,7 @@ export function useLockRun(locked: boolean) {
   }, [stage, reduced, count, dueAt, inHand])
 
   const wallet = session ? walletName(session.kind) : 'your wallet'
+  const { balances } = useAccount()
   const people = state.recipients
   const who = people.length === 1 ? firstName(people[0].name) || 'one person' : `${people.length} people`
   const total = `${formatUnits(form.totalLockedUnits)} ${assetLabel}`
@@ -78,15 +81,15 @@ export function useLockRun(locked: boolean) {
       case 'preparing': return { title: 'Getting it ready.', help: 'Reading your account from Stellar.', detail: `Next: approve it in ${wallet}.` }
       case 'approve': return {
         title: `Approve\u00a0it in\u00a0${wallet}.`,
-        help: `This moves ${total} into ${count === 1 ? 'one payday' : `${count} paydays`} for ${who}.`,
-        detail: run.late ? unseenWallet(session?.kind, run.lost) : 'Next: Stellar locks it, in about 5 seconds.',
+        help: `This moves ${total} into ${count === 1 ? 'one payday' : `${count} paydays`} for ${who}. Nothing is locked until you approve it.`,
+        detail: awaitingApproval('Next: Stellar locks it, in about 5 seconds.', run, session?.kind, balances),
       }
       case 'closing': return {
         title: 'Stellar is locking it.',
         // The registry's approval comes up in the seconds the ledger takes anyway.
         ...(registry?.status === 'approval'
           ? {
-            help: `One more approval in ${wallet} adds it to the payroll registry.`,
+            help: `One more approval in ${wallet} adds it to the payroll registry.${lowFundsTip(session?.kind, balances)}`,
             detail: <>Your money is already on its way. <LedgerCloses passage={run.passage} say="Its ledger closes in" after="Its ledger just closed." /></>,
           }
           : {

@@ -10,13 +10,14 @@ import {
   rpc,
   type Transaction,
   TransactionBuilder,
-  xdr,
 } from '@stellar/stellar-sdk'
 import { submitSigned } from './submission'
 import { signXdr } from './wallets'
 import type { TransactionProgress } from './transaction-progress'
+import { NotEnoughFunds, payrollCover, payrollTotal, walletBalances, type WalletBalances } from './wallet-funds'
 
 export type { WalletState } from './wallets'
+export type { WalletBalances } from './wallet-funds'
 
 export const HORIZON_URL = 'https://horizon-testnet.stellar.org'
 export const SOROBAN_RPC_URL = 'https://soroban-testnet.stellar.org'
@@ -56,23 +57,10 @@ export async function loadAccount(address: string) {
   return server.loadAccount(address)
 }
 
-export type WalletBalances = {
-  xlm: number
-  asset: number
-  /** XLM the account must keep as its own minimum balance. */
-  reservedXlm: number
-}
-
-/** XLM and payroll-asset balances, or null for an unfunded wallet. */
+/** What a wallet holds and has to keep, or null for a new one: Testnet has never heard of it. */
 export async function getBalances(address: string, asset: Asset): Promise<WalletBalances | null> {
   try {
-    const account = await loadAccount(address)
-    const xlm = Number(account.balances.find((balance) => balance.asset_type === 'native')?.balance ?? 0)
-    const held = asset.isNative()
-      ? xlm
-      : Number(account.balances.find((balance) => 'asset_code' in balance
-        && balance.asset_code === asset.getCode() && balance.asset_issuer === asset.getIssuer())?.balance ?? 0)
-    return { xlm, asset: held, reservedXlm: (2 + Number(account.subentry_count)) * 0.5 }
+    return walletBalances(await loadAccount(address), asset)
   } catch (error) {
     if (isNotFound(error)) return null
     throw error
@@ -238,18 +226,6 @@ async function sendToRegistry(signed: ReturnType<typeof TransactionBuilder.fromX
   throw new Error('Stellar hasn’t confirmed the registry record.')
 }
 
-function createdBalanceIds(resultXdr?: string) {
-  if (!resultXdr) return []
-  const transactionResult = xdr.TransactionResult.fromXDR(resultXdr, 'base64')
-  return transactionResult.result().results().map((operationResult) => (
-    operationResult
-      .tr()
-      .createClaimableBalanceResult()
-      .balanceId()
-      .toXDR('hex')
-  ))
-}
-
 export async function createSchedule(input: {
   employer: string
   employee: string
@@ -289,6 +265,11 @@ export async function createBatchSchedule(input: {
 
   const account = await accountForSigning(input.employer)
   input.signal?.throwIfAborted()
+  // Nobody is asked to approve a payroll their wallet can't pay for.
+  const cover = payrollCover(walletBalances(account, input.asset), {
+    total: payrollTotal(input.recipients, input.payouts), paydays: operationCount, native: input.asset.isNative(),
+  })
+  if (!cover.covered) throw new NotEnoughFunds()
   let builder = new TransactionBuilder(account, {
     fee: '100',
     networkPassphrase: NETWORK_PASSPHRASE,
@@ -316,16 +297,10 @@ export async function createBatchSchedule(input: {
   }
 
   const transaction = builder.setTimeout(180).build()
-  input.onBuilt?.({
-    hash: transaction.hash().toString('hex'),
-    balanceIds: transaction.operations.map((_, index) => transaction.getClaimableBalanceId(index)),
-    account,
-  })
-  const result = await signAndSubmit(transaction, input.employer, input.onProgress, input.signal)
-  return {
-    ...result,
-    balanceIds: createdBalanceIds(result.result_xdr),
-  }
+  const balanceIds = transaction.operations.map((_, index) => transaction.getClaimableBalanceId(index))
+  input.onBuilt?.({ hash: transaction.hash().toString('hex'), balanceIds, account })
+  // Nothing is read from the answer: whatever it looks like, the money has moved by then.
+  return { ...await signAndSubmit(transaction, input.employer, input.onProgress, input.signal), balanceIds }
 }
 
 /** Aborting `signal` stops the claim before it is sent. Afterwards it has no effect. */
@@ -372,35 +347,32 @@ export async function addTrustline(address: string, asset: Asset, onProgress?: T
   return signAndSubmit(transaction, address, onProgress)
 }
 
-export async function isAccountFunded(address: string) {
-  try {
-    await loadAccount(address)
-    return true
-  } catch (error) {
-    if (isNotFound(error)) return false
-    throw error
-  }
-}
+/** Friendbot usually takes one ledger. After this, its answer isn't coming. */
+const FRIENDBOT_MS = 30_000
+const xlmHeld = async (address: string) => (await getBalances(address, Asset.native()))?.xlm ?? -1
 
-// Friendbot is Stellar's public Testnet faucet; it only works on Testnet and sends valueless test XLM.
+/**
+ * Friendbot is Stellar's public Testnet faucet; it only works on Testnet and sends valueless test XLM.
+ * It gives a wallet 10,000 at a time, for as long as the wallet holds less than that. Done once the
+ * money can be seen on the ledger, whatever became of Friendbot's own answer.
+ */
 export async function fundWithFriendbot(address: string) {
-  const response = await fetch(`https://friendbot.stellar.org/?addr=${encodeURIComponent(address)}`)
-  if (!response.ok) {
-    const detail = await response.text().catch(() => '')
-    if (detail.includes('op_already_exists') || detail.includes('already funded')) return
-    throw new Error('The free practice money service is busy. Wait a moment and try again.')
-  }
-}
-
-export async function hasTrustline(address: string, asset: Asset) {
-  if (asset.isNative()) return true
+  const before = await xlmHeld(address)
+  let given = false
   try {
-    const account = await loadAccount(address)
-    return account.balances.some((balance) => 'asset_code' in balance && balance.asset_code === asset.getCode() && balance.asset_issuer === asset.getIssuer())
-  } catch (error) {
-    if (isNotFound(error)) return false
-    throw error
+    const response = await fetch(`https://friendbot.stellar.org/?addr=${encodeURIComponent(address)}`, { signal: AbortSignal.timeout(FRIENDBOT_MS) })
+    const refusal = response.ok ? '' : await response.text().catch(() => '')
+    if (refusal.includes('already funded')) return
+    given = response.ok || refusal.includes('op_already_exists')
+  } catch { /* A lost answer says nothing about the money. The ledger does. */ }
+  for (let look = 0; look < (given ? 10 : 2); look += 1) {
+    if (look > 0) await wait(1000)
+    if (await xlmHeld(address) <= before) continue
+    // An account read before it arrived would still look empty.
+    ahead = null
+    return
   }
+  throw new Error(given ? 'Your test money isn’t showing yet. Wait a moment and try again.' : 'The free practice money service is busy. Wait a moment and try again.')
 }
 
 export async function getClaimableBalances(address: string): Promise<BalanceRecord[]> {

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Asset } from '@stellar/stellar-sdk'
-import { addTrustline, fundWithFriendbot, getBalances, hasTrustline, isAccountFunded, type WalletBalances } from '../lib/stellar'
+import { addTrustline, fundWithFriendbot, getBalances, type WalletBalances } from '../lib/stellar'
 import { payrollAssets } from './config'
 import { friendlyError } from './errors'
 import { useWallet } from './wallet'
@@ -13,7 +13,6 @@ import type { TransactionPhase } from '../lib/transaction-progress'
 type AccountState = {
   address: string | null
   balances: WalletBalances | null
-  needsFunding: boolean
   needsTrustline: boolean
   funding: boolean
   enabling: boolean
@@ -25,22 +24,28 @@ type AccountState = {
 }
 
 type AccountContextValue = AccountState & {
+  /** This wallet is new: it needs its free test money before it can do anything. */
+  needsFunding: boolean
   assetCode: string
   asset: Asset
   assetId: string
   selectAsset: (id: string) => boolean
-  fund: () => void
+  /** True once the test money can be seen on the ledger. */
+  fund: () => Promise<boolean>
   enableAsset: () => void
   refresh: () => void
   fundAsset: () => void
 }
 
-const EMPTY: AccountState = { address: null, balances: null, needsFunding: false, needsTrustline: false, funding: false, enabling: false, error: null, faucet: null, fundingAsset: false, fundingReceipt: null }
+const EMPTY: AccountState = { address: null, balances: null, needsTrustline: false, funding: false, enabling: false, error: null, faucet: null, fundingAsset: false, fundingReceipt: null }
 const AccountContext = createContext<AccountContextValue | null>(null)
 type Scope = { address: string | null; asset: Asset }
 
+/** Coming back to the page looks again, but not at every click between windows. */
+const LOOK_AGAIN_MS = 5000
+
 export function AccountProvider({ children, assetOverride }: { children: ReactNode; assetOverride?: Asset }) {
-  const { session } = useWallet()
+  const { session, isNew, setNew } = useWallet()
   const [selected, setSelected] = useState(payrollAssets[0])
   const asset = assetOverride ?? selected.asset
   const address = session?.onTestnet ? session.address : null
@@ -58,24 +63,17 @@ export function AccountProvider({ children, assetOverride }: { children: ReactNo
     setSnapshot((previous) => ({ scope: target, value: { ...(previous.scope === target ? previous.value : { ...EMPTY, address: target.address }), ...next } }))
   }, [])
 
-  const loadBalances = useCallback(async (target: Scope) => {
-    if (!target.address) return
-    try { patch(target, { balances: await getBalances(target.address, target.asset) }) } catch { /* coverage is a hint */ }
-  }, [patch])
-
+  const lookedAt = useRef(0)
   const check = useCallback(async (target: Scope) => {
     if (!target.address) return
+    lookedAt.current = Date.now()
     try {
-      const funded = await isAccountFunded(target.address)
-      if (!funded) {
-        patch(target, { needsFunding: true, needsTrustline: false, balances: null })
-        return
-      }
-      const trusted = target.asset.isNative() || await hasTrustline(target.address, target.asset)
-      patch(target, { needsFunding: !funded, needsTrustline: !trusted })
-      await loadBalances(target)
+      const balances = await getBalances(target.address, target.asset)
+      if (current.current !== target) return
+      setNew(target.address, balances === null)
+      patch(target, { balances, needsTrustline: balances?.trusted === false })
     } catch { /* a failed lookup must not block the page */ }
-  }, [loadBalances, patch])
+  }, [patch, setNew])
 
   useEffect(() => {
     setSnapshot({ scope, value: { ...EMPTY, address } })
@@ -85,6 +83,24 @@ export function AccountProvider({ children, assetOverride }: { children: ReactNo
       if (issuer) void localTestFaucet(issuer).then((faucet) => patch(scope, { faucet }))
     }
   }, [address, asset, scope, check, patch])
+
+  // The money may have been added somewhere else in Sweldo, or with the wallet's own button.
+  const wasNew = useRef(isNew)
+  useEffect(() => {
+    if (wasNew.current && !isNew && !stateRef.current.balances) void check(scope)
+    wasNew.current = isNew
+  }, [isNew, check, scope])
+  useEffect(() => {
+    if (!address) return
+    const look = () => { if (!document.hidden && !busy.current && Date.now() - lookedAt.current > LOOK_AGAIN_MS) void check(scope) }
+    window.addEventListener('focus', look)
+    // Phones coming back from the wallet app only say this.
+    document.addEventListener('visibilitychange', look)
+    return () => {
+      window.removeEventListener('focus', look)
+      document.removeEventListener('visibilitychange', look)
+    }
+  }, [address, check, scope])
 
   const selectAsset = useCallback((id: string) => {
     const option = payrollAssets.find((candidate) => candidate.id === id)
@@ -97,14 +113,16 @@ export function AccountProvider({ children, assetOverride }: { children: ReactNo
 
   const fund = useCallback(async () => {
     const target = scope
-    if (!target.address || busy.current) return
+    if (!target.address || busy.current) return false
     busy.current = true
     patch(target, { funding: true, error: null })
     try {
       await fundWithFriendbot(target.address)
       await check(target)
+      return current.current === target
     } catch (error) {
       patch(target, { error: friendlyError(error) })
+      return false
     } finally {
       busy.current = false
       patch(target, { funding: false })
@@ -136,26 +154,27 @@ export function AccountProvider({ children, assetOverride }: { children: ReactNo
     try {
       const receipt = await requestTestUsdc(faucet, target.address)
       patch(target, { fundingReceipt: receipt })
-      await loadBalances(target)
+      await check(target)
     } catch (error) {
       patch(target, { error: friendlyError(error) })
     } finally {
       busy.current = false
       patch(target, { fundingAsset: false })
     }
-  }, [scope, patch, loadBalances])
+  }, [scope, patch, check])
 
   const value = useMemo<AccountContextValue>(() => ({
     ...state,
+    needsFunding: isNew && address !== null,
     asset,
     assetId: asset.isNative() ? 'native' : `${asset.getCode()}:${asset.getIssuer()}`,
     assetCode: asset.getCode(),
     selectAsset,
-    fund: () => { void fund() },
+    fund,
     enableAsset: () => { void enableAsset() },
     refresh: () => { void refresh() },
     fundAsset: () => { void fundAsset() },
-  }), [state, asset, selectAsset, fund, enableAsset, refresh, fundAsset])
+  }), [state, isNew, address, asset, selectAsset, fund, enableAsset, refresh, fundAsset])
 
   return <AccountContext.Provider value={value}>{children}</AccountContext.Provider>
 }

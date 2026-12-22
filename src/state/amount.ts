@@ -31,3 +31,9 @@ export function formatAmount(value: string | number | null | undefined) {
 }
 
 export const formatUnits = (units: bigint) => formatAmount(amountString(units))
+
+/** Whole numbers from 10 up, two decimals below. Rounded so that a shortage never looks smaller, or what's left larger, than it is. */
+export function roughUnits(units: bigint, toward: 'more' | 'less') {
+  const step = units >= 100_000_000n ? 10_000_000n : 100_000n
+  return formatUnits((units + (toward === 'more' ? step - 1n : 0n)) / step * step)
+}
