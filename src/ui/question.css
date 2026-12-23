@@ -156,7 +156,9 @@
   .page-transition:has(> .stage), .first-use-page { overflow: hidden; overflow: clip; }
   .stage {
     flex: none; min-height: min(var(--page-height), var(--page-room)); margin-top: var(--page-drop); padding-right: var(--page-right);
-    display: grid; grid-template: minmax(min-content, 1fr) / minmax(0, 1fr) 400px; column-gap: 56px;
+    display: grid; grid-template: minmax(min-content, 1fr) / minmax(0, 1fr) 400px;
+    /* The narrowest windows take a little of the gap, so "How many paydays?" has room for both of its buttons. */
+    column-gap: clamp(32px, 100vw - 992px, 56px);
   }
   .stage-paper { contain: size; padding: var(--page-line) 0 var(--page-foot); }
   /* A paper people open and read down: the page grows with it. */
