@@ -232,7 +232,7 @@ See the [step-by-step demo](docs/sprint-2-week-1-demo.md), the [event schema](do
 
 ## Sharing tests on Testnet
 
-When it is switched on, people agree to share their test before they connect a wallet. Their Stellar links are filled in for them and saved with their answers to a Google Form, a sheet and a Drive folder for each tester. It is off by default and separate from the activity log. See [how it works and how to turn it on](docs/test-sharing.md).
+When it is switched on, people agree to share their test before they connect a wallet, and answer four short questions after their first payroll or claim before they go on. Their Stellar links are filled in for them and saved with their answers to a Google Form, a sheet and a Drive folder for each tester. It is off by default and separate from the activity log. See [how it works and how to turn it on](docs/test-sharing.md).
 
 ## Safety and current scope
 

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
+import { feedbackHome, waitsForFeedback } from '../src/features/sharing/steps.ts'
 import { createTestSharing, filledForm, receiptHash, SHARING_KEY } from '../src/lib/sharing/share.ts'
 
 const A = 'a'.repeat(64), B = 'b'.repeat(64)
@@ -22,7 +23,7 @@ function browser({ replies = [], blocked = false, stored } = {}) {
     send: async (message) => { sent.push(message); const reply = replies.shift() ?? 'saved'; if (reply === 'offline') throw new TypeError('Failed to fetch'); return typeof reply === 'function' ? reply() : reply },
     wait: (milliseconds) => new Promise((resolve) => pauses.push({ milliseconds, end: () => { clock += milliseconds; resolve() } })),
   })
-  return { sharing, sent, pauses, store, later: (milliseconds) => { clock += milliseconds } }
+  return { sharing, sent, pauses, store, later: (milliseconds) => { clock += milliseconds }, full: () => { blocked = true } }
 }
 const settle = async () => { for (let i = 0; i < 40; i += 1) await Promise.resolve() }
 const steps = (sent) => sent.map((m) => m.connected ? 'connected' : m.receipt ?? 'answers')
@@ -55,6 +56,7 @@ test('each step is sent once, in order, with nothing but what people agreed to',
 
 test('a wallet app is only named once one has connected', async () => {
   const { sharing, sent } = browser(); sharing.agree(); sharing.pasted(A, 'payroll'); await settle(); assert.equal(sent[0].wallet, null)
+  assert.deepEqual([sharing.state().receipts[0].pasted, 'pasted' in sent[0]], [true, false])
   sharing.connected('xbull'); sharing.pasted(B, 'claim'); await settle(); assert.deepEqual(sent.slice(1).map((message) => message.wallet), ['xbull', 'xbull'])
 })
 
@@ -82,6 +84,15 @@ test('answers say whether they arrived, and are only asked for once either way',
   assert.deepEqual(online.sent[0].answers, { ease: 4, confusing: 'the popup', name: 'Ana' }); assert.ok(online.sharing.state().answeredAt)
   const offline = browser({ replies: Array(20).fill('offline') }); offline.sharing.agree(); const waiting = offline.sharing.answer({ ease: 1 }); await settle()
   offline.pauses.find((pause) => pause.milliseconds === 20_000).end(); assert.equal(await waiting, false); assert.equal(offline.sharing.state().waiting.length, 1); assert.ok(offline.sharing.state().answeredAt)
+})
+
+test('a browser that stops saving still sends the answers, and never asks for them twice', async () => {
+  for (const [reply, arrived] of [['saved', true], ['offline', false]]) {
+    const { sharing, sent, store, full } = browser({ replies: ['saved', reply] }); sharing.agree(); sharing.submitted('payroll', A, 'xbull'); await settle()
+    const before = store.get(SHARING_KEY); full(); let heard = 0; sharing.subscribe(() => { heard += 1 })
+    assert.equal(await sharing.answer({ ease: 3 }), arrived); assert.deepEqual(sent.at(-1).answers, { ease: 3 }); assert.equal(sent.length, 2)
+    assert.ok(sharing.state().answeredAt); assert.equal(heard, 1); assert.equal(store.get(SHARING_KEY), before)
+  }
 })
 
 test('starting over forgets everything, even when a reply is still on its way', async () => {
@@ -127,7 +138,7 @@ const feedback = (step, props) => renderToStaticMarkup(createElement(FeedbackVie
 
 test('people read what is kept, who sees it and how to stop, before the one button that agrees', () => {
   const html = renderToStaticMarkup(createElement(AgreeView, { onAgree: untouched, onLeave: untouched }))
-  for (const text of ['every test is saved and shown to the Stellar grant team', 'You can connect a wallet once you agree', 'What you do', 'They publicly show wallets and amounts', 'What you type when we ask how it went', 'Never your password or recovery phrase', 'disconnect your wallet']) assert.ok(html.includes(text), text)
+  for (const text of ['every test is saved and shown to the Stellar grant team', 'You can connect a wallet once you agree', 'What you do', 'They publicly show wallets and amounts', 'Four quick questions after your first payroll or claim', 'Never your password or recovery phrase', 'disconnect your wallet']) assert.ok(html.includes(text), text)
   assert.ok(html.indexOf('Agree and choose a wallet') > html.indexOf('recovery phrase')); assert.deepEqual([count(html, 'tone-primary'), count(html, 'tone-quiet')], [1, 1])
 })
 
@@ -139,8 +150,26 @@ test('every feedback step asks one thing, with one main button', () => {
 
 test('the Stellar links are filled in, and pasting is suggested when one is missing', () => {
   const html = feedback('links'); assert.match(html, /Your Stellar links are in\./); assert.match(html, /Paste another link/)
+  assert.match(html, /Pasting another is optional\./); assert.match(html, /placeholder="Paste another Stellar link \(optional\)"/)
   for (const hash of [A, B]) assert.ok(html.includes(`https://stellar.expert/explorer/testnet/tx/${hash}`)); assert.equal(count(html, 'sw-punch is-punched'), 2)
-  const none = feedback('links', { receipts: [] }); assert.match(none, /Paste your Stellar link\./); assert.match(none, /Open your receipt on Stellar Expert, copy its address, then paste it here\./); assert.match(none, /Send without one/)
+  const none = feedback('links', { receipts: [] }); assert.match(none, /Paste your Stellar link\./); assert.match(none, /Optional\. Open your receipt on Stellar Expert, copy its address, then paste it here\./); assert.match(none, /Send without one/)
+  assert.match(none, /placeholder="Paste a Stellar link \(optional\)"/)
+})
+
+test('the questions say what they are about and how many there are, and have no way around them while they’re due', () => {
+  assert.match(feedback('easy'), /Four quick questions about your last claim\./); assert.match(feedback('easy', { receipts: [receipts[0]] }), /Four quick questions about your last payroll\./)
+  for (const step of FEEDBACK_STEPS) {
+    const due = feedback(step, { onClose: undefined }); assert.equal(count(due, 'aria-label="Close"'), 0, step); assert.equal(count(due, 'aria-label="Back"'), 1, step)
+    assert.equal(count(feedback(step), 'aria-label="Close"'), 1, step)
+  }
+})
+
+test('until someone says how it went, only the page with their payroll or claim stays open', () => {
+  const locked = [receipts[0]], claimed = receipts, open = (done) => ['/', '/employer', '/pay', '/employer/new', '/employer/new/review', '/story', '/activity', '/feedback', '/feedback/links', '/replay/0123456789'].filter((path) => !waitsForFeedback(path, done))
+  assert.deepEqual([feedbackHome([]), feedbackHome(locked), feedbackHome(claimed)], ['/', '/employer', '/pay'])
+  // A link somebody pastes doesn't change what they did here.
+  const pasted = { ...receipts[0], hash: 'c'.repeat(64), pasted: true }; assert.deepEqual([feedbackHome([pasted]), feedbackHome([...locked, pasted]), feedbackHome([...claimed, pasted])], ['/', '/employer', '/pay'])
+  assert.deepEqual(open(locked), ['/employer', '/feedback', '/feedback/links', '/replay/0123456789']); assert.deepEqual(open(claimed), ['/pay', '/feedback', '/feedback/links', '/replay/0123456789'])
 })
 
 test('answers that didn’t arrive are never called sent', () => {

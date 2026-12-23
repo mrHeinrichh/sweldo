@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type RefObject } from 'react'
 
 // Tailwind's breakpoints, matching the Flutter app's `Breakpoint` enum.
 export const BREAKPOINTS = { sm: 640, md: 768, lg: 1024, xl: 1280 } as const
@@ -80,4 +80,19 @@ export function useKeyboardSpace() {
       root.style.removeProperty('--keyboard')
     }
   }, [])
+}
+
+/** Gives a text box the height its text needs, in browsers where `field-sizing: content` doesn't. */
+export function useGrowingBox(ref: RefObject<HTMLTextAreaElement | null>, text: string) {
+  useLayoutEffect(() => {
+    const box = ref.current
+    if (!box || CSS.supports('field-sizing', 'content')) return
+    const fit = () => {
+      box.style.height = 'auto'
+      box.style.height = `${box.scrollHeight}px`
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [ref, text])
 }

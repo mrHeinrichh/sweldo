@@ -50,7 +50,10 @@ export function Question({ id, title, help, art, notice, children, detail, actio
 
 /** Back, how far along you are, and a way out. Nothing else competes with the question. */
 export function QuestionBar({ at, of, onBack, onClose, backLabel = 'Back', closeLabel = 'Close', disabled }: {
-  at: number; of: number; onBack: () => void; onClose: () => void; backLabel?: string; closeLabel?: string; disabled?: boolean
+  at: number; of: number; onBack: () => void
+  /** Left out where the questions can't be skipped. */
+  onClose?: () => void
+  backLabel?: string; closeLabel?: string; disabled?: boolean
 }) {
   return (
     <div className="question-bar" data-tour="question-bar">
@@ -60,7 +63,9 @@ export function QuestionBar({ at, of, onBack, onClose, backLabel = 'Back', close
           <span key={i} className={`question-slot ${i < at ? 'is-punched' : i === at ? 'is-ready' : ''}`} />
         ))}
       </div>
-      <button type="button" className="question-bar-button" onClick={onClose} disabled={disabled} aria-label={closeLabel} title={closeLabel}><X size={22} /></button>
+      {onClose
+        ? <button type="button" className="question-bar-button" onClick={onClose} disabled={disabled} aria-label={closeLabel} title={closeLabel}><X size={22} /></button>
+        : <span className="question-bar-gap" />}
     </div>
   )
 }

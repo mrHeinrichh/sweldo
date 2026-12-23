@@ -10,7 +10,7 @@ import { useWide } from '../../ui/hooks'
 import { ClaimedStamp, PayrollPaper, PunchSlot } from '../../ui/Paper'
 import { Question, QuestionBar } from '../../ui/Question'
 import { BlankPaper, OpenSlip, Stage } from '../../ui/Stage'
-import { EASE, FEEDBACK_STEPS, type FeedbackStep } from './steps'
+import { EASE, FEEDBACK_STEPS, lastDone, type FeedbackStep } from './steps'
 import '../payroll/flow.css'
 import './sharing.css'
 
@@ -41,7 +41,8 @@ export function FeedbackView({ step, direction, feedback, receipts, problem, che
   onChange: (change: Partial<Feedback>) => void
   onNext: () => void
   onBack: () => void
-  onClose: () => void
+  /** Left out while the answers are due. */
+  onClose?: () => void
   onPaste: () => void
   onPasted: (text: string) => void
   onStartOver: () => void
@@ -58,12 +59,12 @@ export function FeedbackView({ step, direction, feedback, receipts, problem, che
     sent: arrived ? 'Sent. Thank you.' : 'Saved. Thank you.',
   }
   const help: Record<FeedbackStep, string> = {
-    easy: 'Turn the wheel, or tap your answer.',
+    easy: `Four quick questions about your last ${lastDone(receipts) ?? 'test'}. Turn the wheel, or tap your answer.`,
     confusing: 'Anything that stopped you, or made you think twice.',
     name: 'A first name is enough. The Stellar grant team can see it.',
     links: has
-      ? `Sweldo filled ${receipts.length === 1 ? 'it' : 'them'} in from your test. Paste another if one is missing.`
-      : 'Open your receipt on Stellar Expert, copy its address, then paste it here.',
+      ? `Sweldo filled ${receipts.length === 1 ? 'it' : 'them'} in from your test. Pasting another is optional.`
+      : 'Optional. Open your receipt on Stellar Expert, copy its address, then paste it here.',
     sent: arrived
       ? 'Your answers and Stellar links are with the Sweldo team.'
       : `Your answers couldn’t be sent just now. This browser keeps trying${formLink ? `, or you can send the form yourself${has ? '. Your links are already in it' : ''}` : ''}.`,
@@ -159,8 +160,8 @@ function Links({ receipts, listed, problem, onPasted }: { receipts: SharedReceip
       <div>
         {/* Pasting here adds the link at once. Typing one out is checked when it is complete. */}
         <input
-          ref={input} className={`feedback-paste ${problem ? 'is-bad' : ''}`} type="url" inputMode="url" aria-label="Paste a Stellar link" aria-describedby="paste-note"
-          placeholder={receipts.length ? 'Paste another Stellar link' : 'https://stellar.expert/…'} autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
+          ref={input} className={`feedback-paste ${problem ? 'is-bad' : ''}`} type="url" inputMode="url" aria-label="Paste a Stellar link (optional)" aria-describedby="paste-note"
+          placeholder={receipts.length ? 'Paste another Stellar link (optional)' : 'Paste a Stellar link (optional)'} autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
           onPaste={(event) => { event.preventDefault(); onPasted(event.clipboardData.getData('text')) }}
           onChange={(event) => { if (/[0-9a-f]{64}/i.test(event.target.value)) onPasted(event.target.value) }}
           onKeyDown={(event) => { if (event.key === 'Enter' && event.currentTarget.value) { event.preventDefault(); onPasted(event.currentTarget.value) } }}

@@ -6,6 +6,7 @@ import { useWide } from '../../ui/hooks'
 import { Question } from '../../ui/Question'
 import { Stage } from '../../ui/Stage'
 import { useFreeMoney } from '../account/useFreeMoney'
+import { useFeedbackDue } from '../sharing/useFeedbackDue'
 import { ScheduleList, ScheduleNotices } from './ScheduleList'
 import { PAYROLL_PATH } from './steps'
 import './payroll.css'
@@ -17,15 +18,17 @@ const HELP = 'A few quick questions, then one signature. Everyone claims their o
 export function EmployerPage() {
   const { started } = usePayrollForm()
   const wide = useWide()
-  // One main button at a time: the money comes first.
+  // One main button at a time: how the last payroll went, then the money, then the next one.
   const money = useFreeMoney({ low: true })
-  const start = <Button label={started ? 'Finish your payroll' : 'Start a payroll'} tone={money ? 'quiet' : 'primary'} large onClick={() => navigate(PAYROLL_PATH)} />
+  const due = useFeedbackDue()
+  const first = due ?? money
+  const start = !due && <Button label={started ? 'Finish your payroll' : 'Start a payroll'} tone={money ? 'quiet' : 'primary'} large onClick={() => navigate(PAYROLL_PATH)} />
   if (wide) {
     return (
       <PageFrame bleed>
         <Stage flows paper={<ScheduleList />}>
           <div className="stage-main">
-            <Question id="start" title={TITLE} help={HELP} notice={<ScheduleNotices />} detail={money?.detail} actions={<>{money?.button}{start}</>} />
+            <Question id="start" title={TITLE} help={HELP} notice={<ScheduleNotices />} detail={first?.detail} actions={<>{first?.button}{start}</>} />
           </div>
         </Stage>
       </PageFrame>
@@ -37,8 +40,8 @@ export function EmployerPage() {
         <section className="employer-start">
           <h1 className="question-title">{TITLE}</h1>
           <p className="question-help">{HELP}</p>
-          {money && <p className="question-detail"><span>{money.detail}</span></p>}
-          {money?.button}
+          {first && <p className="question-detail"><span>{first.detail}</span></p>}
+          {first?.button}
           {start}
         </section>
         <ScheduleList />

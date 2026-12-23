@@ -27,7 +27,8 @@ import { BlankSlip, WalletTile } from '../../ui/WalletTile'
 import { AccountSetupPrompts } from '../account/AccountSetupPrompts'
 import { useFreeMoney } from '../account/useFreeMoney'
 import { ConversionReceiptCard, ConversionSheet } from '../conversion/ConversionSheet'
-import { FeedbackButton, FeedbackFormLink, useAskForFeedback } from '../sharing/FeedbackPrompt'
+import { FeedbackFormLink } from '../sharing/FeedbackPrompt'
+import { useFeedbackDue } from '../sharing/useFeedbackDue'
 import { WalletAddressQr } from '../wallet/WalletAddressQr'
 import { ClaimHistoryList } from './ClaimHistoryList'
 import { PaydayList } from './PaydayList'
@@ -198,11 +199,11 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, onConvert
   onConvert: (payout: Payout) => void; onSeeClaimed: () => void
 }) {
   const payouts = usePayouts()
-  const askForFeedback = useAskForFeedback()
+  const due = useFeedbackDue()
   const { payout, at, status } = payday
   // The money comes before the claim, so the main button gets it first, however far off the payday is.
   const freeMoney = useFreeMoney({ why: MONEY_TO_CLAIM })
-  const money = status === 'claimed' ? null : freeMoney
+  const money = due || status === 'claimed' ? null : freeMoney
   const trouble = payouts.notice?.tone === 'error' ? payouts.notice : null
   const amount = `${formatMoney(payout.amount)} ${payout.assetCode}`
   const claiming = payouts.claimingId !== null
@@ -234,14 +235,9 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, onConvert
     : status === 'ready' ? 'It’s payday!' : `Payday is in ${countdownLabel(at!.getTime() - now.getTime())}.`
 
   const actions = status === 'claimed'
-    ? (
-      <>
-        {askForFeedback && <FeedbackButton />}
-        {next === -1
-          ? <Button label="See what you’ve claimed" large tone={askForFeedback ? 'quiet' : 'secondary'} onClick={onSeeClaimed} />
-          : <Button label={`Next: ${paydays[next].label}`} large tone={askForFeedback ? 'quiet' : 'primary'} onClick={() => onPick(next)} />}
-      </>
-    )
+    ? next === -1
+      ? <Button label="See what you’ve claimed" large tone="secondary" onClick={onSeeClaimed} />
+      : <Button label={`Next: ${paydays[next].label}`} large onClick={() => onPick(next)} />
     : money
       ? money.button
       : status === 'ready'
@@ -271,6 +267,7 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, onConvert
   /** One thing at a time above the button, the one most in the way first. */
   const detail = () => {
     if (trouble) return <Trouble trigger={trouble} text={trouble.text} />
+    if (due && status !== 'claimed') return due.detail
     if (money) return money.detail
     return (
       <span className="pay-detail">
@@ -289,7 +286,7 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, onConvert
       notice={claiming ? undefined : notice}
       steady={claiming || status === 'claimed'}
       detail={claiming ? claim.detail : detail()}
-      actions={claiming ? claim.actions : actions}
+      actions={claiming ? claim.actions : due?.button ?? actions}
     >
       <Dial
         data-tour="pay-dial"

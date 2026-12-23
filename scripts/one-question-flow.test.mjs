@@ -7,12 +7,14 @@ import { arrive, HOLES, indexAtTap, indexTyped, labelReach, pairedOn, presence, 
 import { aboutMoney, formatMoney } from '../src/state/amount.ts'
 import { setupNeeded } from '../src/features/account/setup.ts'
 import { PAYROLL_PATH, PAYROLL_STEPS, stepAfter, stepBefore, stepFromPath, stepPath } from '../src/features/payroll/steps.ts'
+import { isNamed, rollSample } from '../src/lib/schedule.ts'
 
 const server = await createServer({ mode: 'test', logLevel: 'error', server: { middlewareMode: true, hmr: false, watch: null } })
 after(() => server.close())
 const { DialFace } = await server.ssrLoadModule('/src/ui/Dial.tsx')
 const { MenuList } = await server.ssrLoadModule('/src/ui/Menu.tsx')
 const { PayrollSentence } = await server.ssrLoadModule('/src/features/payroll/PayrollSentence.tsx')
+const { NameAnswer } = await server.ssrLoadModule('/src/features/payroll/NameAnswer.tsx')
 
 const frames = (move) => Array.from({ length: 201 }, (_, i) => move(i / 200))
 
@@ -164,6 +166,23 @@ test('payroll asks one question at a time, in the order people would', () => {
   assert.deepEqual(asked, [...PAYROLL_STEPS])
   assert.equal(stepBefore('who'), null)
   assert.equal(stepBefore('review'), 'start')
+})
+
+const naming = (person) => renderToStaticMarkup(createElement(NameAnswer, { person: { id: '1', employee: '', total: '', ...person }, onName() {} }))
+
+test('a sample name waits in gray and says it can be edited, until somebody types one', () => {
+  const [sample] = rollSample(1).names
+  const waiting = naming({ name: sample, sampleName: sample })
+  assert.match(waiting, new RegExp(`placeholder="${sample}"`)); assert.match(waiting, / value=""/); assert.match(waiting, /Sample name, editable\./)
+  const typed = naming({ name: 'Heidi', sampleName: sample })
+  assert.match(typed, / value="Heidi"/); assert.doesNotMatch(typed, /Sample name/); assert.match(typed, /Only you see this name\./)
+  const blank = naming({ name: '' })
+  assert.match(blank, /placeholder="Their name"/); assert.doesNotMatch(blank, /Sample name/)
+})
+
+test('only a name somebody typed counts as theirs', () => {
+  assert.deepEqual([{ name: 'Ana Santos', sampleName: 'Ana Santos' }, { name: '' }, { name: '  ', sampleName: 'Ana Santos' }].map(isNamed), [false, false, false])
+  assert.deepEqual([{ name: 'Heidi', sampleName: 'Ana Santos' }, { name: 'Ana Santos' }].map(isNamed), [true, true])
 })
 
 test('every question has its own address, so a back gesture returns to the one before', () => {

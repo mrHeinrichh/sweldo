@@ -11,10 +11,12 @@ import { useKeyboardSpace, useWide } from '../../ui/hooks'
 import { AnimatedNotice } from '../../ui/Notice'
 import { Question, QuestionBar } from '../../ui/Question'
 import { Stage } from '../../ui/Stage'
-import { FeedbackButton, FeedbackFormLink, useAskForFeedback } from '../sharing/FeedbackPrompt'
+import { FeedbackFormLink } from '../sharing/FeedbackPrompt'
+import { useFeedbackDue } from '../sharing/useFeedbackDue'
 import { useLockRun } from './LockRun'
+import { NameAnswer } from './NameAnswer'
 import { firstName, usePersonProblems } from './person'
-import { NameAnswer, PayAnswer, TeamAnswer, WalletAnswer } from './PersonAnswers'
+import { PayAnswer, TeamAnswer, WalletAnswer } from './PersonAnswers'
 import { ScheduleAnswer } from './PayScheduleBuilder'
 import { PayrollProofCard } from './PayrollProofCard'
 import { PayrollTerms } from './PayrollTerms'
@@ -54,7 +56,7 @@ export function PayrollFlow() {
   const [earlier] = useState(state.lastProof)
   const locked = state.lastProof !== null && state.lastProof !== earlier
   const run = useLockRun(locked)
-  const askForFeedback = useAskForFeedback()
+  const due = useFeedbackDue()
 
   const [personId, setPersonId] = useState('')
   const person = people.find((row) => row.id === personId) ?? people[0]
@@ -164,7 +166,7 @@ export function PayrollFlow() {
   const finishing = locked || state.submitting
   const actions: ReactNode = locked
     ? state.registry?.status === 'offered' ? <><Button label="Add it to the registry" large onClick={form.addToRegistry} /><Button label="Not now" tone="quiet" large onClick={form.skipRegistry} /></>
-    : askForFeedback ? <><FeedbackButton /><Button label="Not now" tone="quiet" large onClick={close} /></> : (
+    : due ? due.button : (
       <>
         <Button label="Done" large onClick={close} />
         <Button label="Start another payroll" tone="quiet" large onClick={() => { form.startDraft(); flushSync(() => navigate(PAYROLL_PATH, { replace: true })) }} />
@@ -203,7 +205,7 @@ export function PayrollFlow() {
           detail={running ? run.detail : isScheduleStep(step) ? schedule.answers[step].detail : step === 'review' && !finishing ? lockStep.detail : undefined}
           actions={actions}
         >
-          {step === 'who' && <NameAnswer key={person.id} person={person} />}
+          {step === 'who' && <NameAnswer key={person.id} person={person} onName={(name) => form.changeRecipient(person.id, { name })} />}
           {step === 'wallet' && <WalletAnswer key={person.id} person={person} attempts={attempts} />}
           {step === 'pay' && <PayAnswer key={person.id} person={person} attempts={attempts} />}
           {step === 'team' && <TeamAnswer onEdit={(row) => { setPersonId(row.id); open('who') }} onAdd={add} />}

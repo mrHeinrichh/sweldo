@@ -153,13 +153,20 @@ same page, so nothing moves from one to the next.
 - Every question has its own address, so the phone's back gesture returns to the one before.
 - The button names what comes next. A second, quieter action is allowed when there is another way to
   answer ("Choose the last payday instead").
-- Closing keeps the draft.
+- Closing keeps the draft. Only the questions about how a test went have no Close.
 - The line above the button (`detail`) is the only place a page talks back: what the answer means, what is
   happening, or what went wrong. It has its room even when it's empty, so the button never moves for it.
 - A screen with nothing to choose shows one object on phones, with the words beside the button.
 
 **Typed answers** are set large on a ruled line. Errors appear when someone tries to go on, say how
 to fix it, and shake once. A wallet address shows all 56 characters, so it can be checked.
+
+- What nobody has typed is gray (`--ink-faint`), whether it's a hint or a sample. Typing replaces it at once.
+- A field that can be left empty says "optional" in the field itself, and in the line of help. Never an
+  asterisk, which people read as "required".
+- Where an answer has to come from somewhere else, the line under the field says how to get one: paste their
+  wallet address, or make them a new wallet. An error there says so too. It isn't a second line of help above the
+  field, because a phone's keyboard takes half the screen and the buttons under the field have to stay in view.
 
 **The review** (`PayrollTerms`, `useLockStep`) says the whole payroll in one sentence, the way you'd say
 it out loud: "Liza Mendoza gets 120 XLM in 6 paydays of 20 XLM, every month from Thu, Jan 21."
@@ -239,6 +246,18 @@ button under it doesn't move while that one catches up.
 
 **My pay** puts the next payday in front. The same button waits, claims, then offers the next one.
 
+**How it went** (`FeedbackPage`, `useFeedbackDue`) is part of the test, so it can't be skipped. The agreement
+says so before anyone connects.
+
+- After someone's first payroll or claim, "Tell us how it went" is the only button. There is no "Not now",
+  and no Close on the questions.
+- Until they have answered, every other page opens the questions instead. The page someone is on is never
+  taken away: a receipt stays until they leave it.
+- The page with their payroll or paydays stays open, so nobody loses sight of money. The same button stands
+  where the next payroll or claim would be, and the line above it says why.
+- What they typed is kept while they look at another page. Their name and any extra link are still theirs to leave out.
+- Disconnecting ends the test, and this with it. It's what the agreement promises.
+
 **The overview** says four things, in this order, and nothing else: what Sweldo is (the hero and its
 wheel), who it is built with (the strip), how to use it (the tutorial), and where the money sits (the
 facts). It ends with the two ways in. Anything that repeats one of these comes off the page.
@@ -256,8 +275,9 @@ facts). It ends with the two ways in. Anything that repeats one of these comes o
   captions of the narration, and the film says on screen that its wallet and ledger are simulated.
   The films are made in `showreel/film-tutorial`; rebuild them when the flow they show changes.
 
-**Sample data.** A fresh payroll opens with a sample name, amount and schedule, and says the name is
-a sample. Wallet addresses are never invented. A draft someone has started is kept until it's locked.
+**Sample data.** A fresh payroll opens with a sample name, amount and schedule. The name waits in gray, like
+a placeholder, and the line under it says that it's a sample and can be edited. Left alone, it's the name that
+is used. Wallet addresses are never invented. A draft with a typed name or an address in it is kept until it's locked.
 
 **Notices** sit next to the action that caused them, say what happened and what to do next,
 and never apologise. Next to a button they are a line of type, not a box: red, with one shake (`Trouble`),

@@ -7,7 +7,8 @@ import { useToast } from '../../state/toast'
 import { useWallet } from '../../state/wallet'
 import { useKeyboardSpace } from '../../ui/hooks'
 import { FeedbackView, type Feedback } from './FeedbackView'
-import { EASE, feedbackPath, feedbackStep, FEEDBACK_STEPS, type FeedbackStep } from './steps'
+import { EASE, feedbackHome, feedbackPath, feedbackStep, FEEDBACK_STEPS, type FeedbackStep } from './steps'
+import { useFeedbackDue } from './useFeedbackDue'
 
 const PROBLEMS: Partial<Record<PasteResult, string>> = {
   'no link': 'That isn’t a Stellar receipt. Open the receipt, copy its address, then paste it again.',
@@ -16,13 +17,20 @@ const PROBLEMS: Partial<Record<PasteResult, string>> = {
   'not ours': 'That receipt isn’t a payroll or a claim on Stellar Testnet.',
 }
 
+const BLANK: Feedback = { ease: 2, confusing: '', name: '' }
+/** What was answered so far, kept while somebody looks at another page. It belongs to one test, so the next person starts blank. */
+let draft = { testId: '', feedback: BLANK }
+
 /** Asks how a test went, then saves it with the Stellar links Sweldo already knows. */
 export function FeedbackPage() {
   const test = useSharedTest()
+  const testId = test?.testId ?? ''
+  const due = useFeedbackDue() !== null
   const wallet = useWallet()
   const toast = useToast()
   const step = feedbackStep(useLocation())
-  const [feedback, setFeedback] = useState<Feedback>({ ease: 2, confusing: '', name: '' })
+  const [feedback, setFeedback] = useState(draft.testId === testId ? draft.feedback : BLANK)
+  useEffect(() => { draft = { testId, feedback } }, [testId, feedback])
   const [problem, setProblem] = useState<string | null>(null)
   const [busy, setBusy] = useState<'checking' | 'sending' | null>(null)
   const [arrived, setArrived] = useState(false)
@@ -33,8 +41,7 @@ export function FeedbackPage() {
 
   const receipts = test?.receipts ?? []
   // Back to where the last thing was done.
-  const home = receipts.at(-1)?.kind === 'claim' ? '/pay' : receipts.length ? '/employer' : '/'
-  const leave = () => navigate(home, { replace: true })
+  const leave = () => navigate(feedbackHome(receipts), { replace: true })
 
   // Nothing to answer without a shared test, and a question opened on its own starts at the first.
   useEffect(() => {
@@ -102,8 +109,8 @@ export function FeedbackPage() {
       canStartOver={test.waiting.length === 0}
       onChange={(change) => setFeedback((previous) => ({ ...previous, ...change }))}
       onNext={() => { void next() }}
-      onBack={() => (step === 'easy' ? goBack(home) : goBack(feedbackPath(FEEDBACK_STEPS[FEEDBACK_STEPS.indexOf(step) - 1])))}
-      onClose={leave}
+      onBack={() => (step === 'easy' ? leave() : goBack(feedbackPath(FEEDBACK_STEPS[FEEDBACK_STEPS.indexOf(step) - 1])))}
+      onClose={due || busy === 'sending' || step === 'sent' ? undefined : leave}
       onPaste={() => { void paste() }}
       onPasted={(text) => { void add(text) }}
       onStartOver={startOver}

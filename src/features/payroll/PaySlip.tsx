@@ -1,3 +1,4 @@
+import { isNamed } from '../../lib/schedule'
 import { formatMoney, tryUnits } from '../../state/amount'
 import { hasValidAddress, usePayrollForm } from '../../state/payroll-form'
 import { formatDay, formatTime, plural, shortKey } from '../../ui/format'
@@ -29,6 +30,8 @@ export function PaySlip({ step, locked, front = null }: {
   const scheduled = at >= stepIndex('often')
   const when = (day: Date) => (state.cadence === 'minute' ? formatTime(day) : formatDay(day))
   const title = one ? one.name.trim() : `${people.length} people`
+  // A sample is only pencilled in while its question is open. Going on with it is what prints it.
+  const sample = step === 'who' && one !== null && !isNamed(one)
 
   return (
     <Slip
@@ -36,7 +39,7 @@ export function PaySlip({ step, locked, front = null }: {
       header={(
         <>
           <div className="slip-who">
-            <span className={title ? 'slip-name' : 'slip-blank is-name'} data-private={one ? '' : undefined}>{title}</span>
+            <span className={title ? `slip-name ${sample ? 'is-sample' : ''}` : 'slip-blank is-name'} data-private={one ? '' : undefined}>{title}</span>
             {one
               ? hasValidAddress(one) ? <span className="t-mono">{shortKey(one.employee, 6)}</span> : <span className="slip-blank" />
               : <span className="t-body-sm slip-team" data-private>{people.map((row) => firstName(row.name)).filter(Boolean).join(', ')}</span>}

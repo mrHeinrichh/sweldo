@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Check, ChevronRight, CircleAlert, ClipboardPaste, Plus, ScanLine, X } from 'lucide-react'
-import { SAMPLE_NAMES } from '../../lib/schedule'
+import { useEffect, useRef, useState } from 'react'
+import { Check, ChevronRight, ClipboardPaste, Plus, ScanLine, X } from 'lucide-react'
 import { useAccount } from '../../state/account'
 import { formatAmount, tryUnits } from '../../state/amount'
 import { payrollAssets } from '../../state/config'
@@ -9,9 +8,11 @@ import { useToast } from '../../state/toast'
 import { useWallet } from '../../state/wallet'
 import { Button } from '../../ui/Button'
 import { shortKey } from '../../ui/format'
+import { useGrowingBox } from '../../ui/hooks'
 import { PayrollPaper } from '../../ui/Paper'
 import { Segmented } from '../../ui/Segmented'
 import { ScanWalletSheet } from '../wallet/ScanWalletSheet'
+import { Note } from './AnswerNote'
 import { usePersonProblems } from './person'
 
 type AnswerProps = {
@@ -20,34 +21,11 @@ type AnswerProps = {
   attempts: number
 }
 
-export function NameAnswer({ person }: { person: PayrollRecipient }) {
-  const form = usePayrollForm()
-  return (
-    <div className="answer">
-      <input
-        data-answer
-        data-private
-        className="answer-line answer-name"
-        aria-labelledby="question-title"
-        aria-describedby="answer-note"
-        style={{ ['--letters' as string]: person.name.length || 1 }}
-        value={person.name}
-        placeholder="Their name"
-        maxLength={80}
-        autoCapitalize="words"
-        autoComplete="off"
-        enterKeyHint="next"
-        onChange={(event) => form.changeRecipient(person.id, { name: event.target.value })}
-      />
-      <Note>{SAMPLE_NAMES.includes(person.name) ? 'A sample name. Tap it to use a real one.' : 'Only you see this name. It isn’t written to Stellar.'}</Note>
-    </div>
-  )
-}
-
 export function WalletAnswer({ person, attempts }: AnswerProps) {
   const form = usePayrollForm()
   const toast = useToast()
   const input = useRef<HTMLTextAreaElement>(null)
+  useGrowingBox(input, person.employee)
   const [scanning, setScanning] = useState(false)
   const [left, setLeft] = useState(false)
   const { wallet: problem, own } = usePersonProblems(person)
@@ -88,7 +66,7 @@ export function WalletAnswer({ person, attempts }: AnswerProps) {
           onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }}
         />
       </div>
-      <Note error={error}>{problem === null ? <><Check size={18} className="good" />That’s a valid Stellar address.</> : 'Their Stellar wallet address. It starts with G.'}</Note>
+      <Note error={error}>{problem === null ? <><Check size={18} className="good" />That’s a valid Stellar address.</> : 'Paste the recipient’s wallet address, or make them a new wallet to receive the test funds.'}</Note>
       <div className="answer-tools">
         <Button label="Paste" icon={<ClipboardPaste />} tone="secondary" onClick={() => { void paste() }} />
         <Button label="Scan a code" icon={<ScanLine />} tone="secondary" onClick={() => setScanning(true)} />
@@ -141,11 +119,6 @@ export function PayAnswer({ person, attempts }: AnswerProps) {
       )}
     </div>
   )
-}
-
-/** One line under the answer: what it is for, then what is wrong with it. It keeps its place, so the button never moves. */
-function Note({ error, children }: { error?: string | null; children: ReactNode }) {
-  return <p id="answer-note" className={`answer-note ${error ? 'is-bad' : ''}`} role={error ? 'alert' : undefined}>{error ? <><CircleAlert size={18} />{error}</> : children}</p>
 }
 
 /** Everyone so far, on payroll paper. Tap someone to change them. */
