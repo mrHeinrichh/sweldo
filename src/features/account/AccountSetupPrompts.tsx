@@ -49,11 +49,11 @@ export function AccountSetupPromptsView({ account, trustlineMessage, showTestUsd
   )
 }
 
-export function AddingFunds() {
+function AddingFunds() {
   return <ActivityProgress title="Adding your Testnet funds" steps={['Ask for practice money', 'See it in your wallet']} current={0} detail="Free Testnet money, with no real value. It takes a few seconds." />
 }
 
-export function Prompt({ icon, title, body, children }: { icon: React.ReactNode; title: string; body: string; children: React.ReactNode }) {
+function Prompt({ icon, title, body, children }: { icon: React.ReactNode; title: string; body: string; children: React.ReactNode }) {
   return (
     <div className="account-prompt">
       <div className="account-prompt-text">

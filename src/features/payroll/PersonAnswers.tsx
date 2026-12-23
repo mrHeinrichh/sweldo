@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronRight, CircleAlert, ClipboardPaste, Plus, ScanLine, X } from 'lucide-react'
+import { SAMPLE_NAMES } from '../../lib/schedule'
 import { useAccount } from '../../state/account'
 import { formatAmount, tryUnits } from '../../state/amount'
 import { payrollAssets } from '../../state/config'
@@ -28,6 +29,8 @@ export function NameAnswer({ person }: { person: PayrollRecipient }) {
         data-private
         className="answer-line answer-name"
         aria-labelledby="question-title"
+        aria-describedby="answer-note"
+        style={{ ['--letters' as string]: person.name.length || 1 }}
         value={person.name}
         placeholder="Their name"
         maxLength={80}
@@ -36,6 +39,7 @@ export function NameAnswer({ person }: { person: PayrollRecipient }) {
         enterKeyHint="next"
         onChange={(event) => form.changeRecipient(person.id, { name: event.target.value })}
       />
+      <Note>{SAMPLE_NAMES.includes(person.name) ? 'A sample name. Tap it to use a real one.' : 'Only you see this name. It isn’t written to Stellar.'}</Note>
     </div>
   )
 }
@@ -70,8 +74,8 @@ export function WalletAnswer({ person, attempts }: AnswerProps) {
           data-answer
           aria-labelledby="question-title"
           aria-invalid={!!error}
-          aria-describedby="wallet-answer-note"
-          rows={3}
+          aria-describedby="answer-note"
+          rows={1}
           value={person.employee}
           placeholder="G…"
           autoComplete="off"
@@ -84,9 +88,7 @@ export function WalletAnswer({ person, attempts }: AnswerProps) {
           onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }}
         />
       </div>
-      <p id="wallet-answer-note" className={`answer-note ${error ? 'is-bad' : ''}`} role={error ? 'alert' : undefined}>
-        {error ? <><CircleAlert size={16} />{error}</> : problem === null ? <><Check size={16} className="good" />That’s a valid Stellar address.</> : null}
-      </p>
+      <Note error={error}>{problem === null ? <><Check size={18} className="good" />That’s a valid Stellar address.</> : 'Their Stellar wallet address. It starts with G.'}</Note>
       <div className="answer-tools">
         <Button label="Paste" icon={<ClipboardPaste />} tone="secondary" onClick={() => { void paste() }} />
         <Button label="Scan a code" icon={<ScanLine />} tone="secondary" onClick={() => setScanning(true)} />
@@ -115,6 +117,7 @@ export function PayAnswer({ person, attempts }: AnswerProps) {
         <input
           data-answer
           aria-labelledby="question-title"
+          aria-describedby="answer-note"
           aria-invalid={!!error}
           value={person.total}
           placeholder="0"
@@ -126,7 +129,7 @@ export function PayAnswer({ person, attempts }: AnswerProps) {
         />
         <span className="answer-unit">{form.assetLabel}</span>
       </label>
-      <p className={`answer-note ${error ? 'is-bad' : ''}`} role={error ? 'alert' : undefined}>{error && <><CircleAlert size={16} />{error}</>}</p>
+      <Note error={error}>The total. Next you’ll split it into paydays.</Note>
       {payrollAssets.length > 1 && (
         <Segmented
           label="Pay everyone in"
@@ -138,6 +141,11 @@ export function PayAnswer({ person, attempts }: AnswerProps) {
       )}
     </div>
   )
+}
+
+/** One line under the answer: what it is for, then what is wrong with it. It keeps its place, so the button never moves. */
+function Note({ error, children }: { error?: string | null; children: ReactNode }) {
+  return <p id="answer-note" className={`answer-note ${error ? 'is-bad' : ''}`} role={error ? 'alert' : undefined}>{error ? <><CircleAlert size={18} />{error}</> : children}</p>
 }
 
 /** Everyone so far, on payroll paper. Tap someone to change them. */

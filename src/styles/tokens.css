@@ -41,6 +41,11 @@
   /* Spacing */
   --s-xs: 4px; --s-sm: 8px; --s-md: 12px; --s-lg: 16px; --s-xl: 24px; --s-xxl: 32px; --s-xxxl: 48px; --s-huge: 64px;
 
+  /* Where every page starts and ends: the top bar, the title, the button, the paper beside them, the footer. */
+  --page-left: 24px; --page-right: 24px;
+  /* Every page's title is this size. Only the overview has a headline. */
+  --page-title: clamp(34px, 10.6vw, 46px);
+
   /* Radius follows hierarchy */
   --r-card: 6px; --r-field: 10px; --r-panel: 14px; --r-sheet: 22px;
 
@@ -55,6 +60,16 @@
 
   color-scheme: light;
 }
+@media (min-width: 640px) { :root { --page-left: 40px; --page-right: 40px; --page-title: 60px; } }
+@media (max-width: 1023px) and (max-height: 700px) { :root { --page-title: clamp(29px, 9vw, 38px); } }
+/* The left one always has room for the wheel. */
+@media (min-width: 1024px) {
+  :root {
+    --page-left: max(88px, calc((100vw - 1120px) / 2 + 32px)); --page-right: max(32px, calc((100vw - 1120px) / 2 + 32px));
+    --page-title: clamp(46px, 4.55vw, 60px);
+  }
+}
+@media (min-width: 1024px) and (max-height: 820px) { :root { --page-title: clamp(46px, 4.55vw, 50px); } }
 
 /* SwType: the same scale and weights as the Flutter app. */
 .t-headline { font: 800 36px/1.08 var(--font); letter-spacing: -1px; color: var(--ink); }

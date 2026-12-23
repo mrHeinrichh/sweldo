@@ -28,16 +28,18 @@ export function PayrollProofCard({ proof, registry, stamped, onAddToRegistry }: 
         </div>
       ))}
       <div className="proof-links">
-        <span className="t-caption">Payroll transaction</span>
-        <KeyText value={proof.hash} edge={10} />
-        <ExternalLink href={explorer.transaction(proof.hash)} label="Verify on Stellar Expert" />
+        <div className="proof-record">
+          <span className="proof-record-head t-caption">Payroll transaction</span>
+          <KeyText value={proof.hash} edge={8} />
+          <ExternalLink href={explorer.transaction(proof.hash)} label="Verify on Stellar Expert" />
+        </div>
         {registry && <RegistryLine registry={registry} onAdd={onAddToRegistry} />}
       </div>
     </PayrollPaper>
   )
 }
 
-/** The payroll's registry record, catching up on its own below a receipt that is already final. */
+/** The payroll's registry record, catching up on its own on a receipt that is already final. */
 function RegistryLine({ registry, onAdd }: { registry: RegistryRecord; onAdd: () => void }) {
   const { session } = useWallet()
   const wallet = session ? walletName(session.kind) : 'your wallet'
@@ -51,20 +53,22 @@ function RegistryLine({ registry, onAdd }: { registry: RegistryRecord; onAdd: ()
     failed: 'That didn’t go through. Your payroll is locked either way.',
   }
   return (
-    <div className="proof-registry">
-      <span className="t-caption">Soroban payroll registry</span>
-      <div className="proof-registry-line" role="status">
-        <PunchSlot state={status === 'recorded' ? 'punched' : status === 'approval' || status === 'recording' ? 'working' : 'locked'} />
-        <span className="t-label">{says[status]}</span>
+    <div className="proof-record">
+      <div className="proof-record-head">
+        <span className="t-caption">Soroban payroll registry</span>
+        <span className="proof-registry-line" role="status">
+          <PunchSlot state={status === 'recorded' ? 'punched' : status === 'approval' || status === 'recording' ? 'working' : 'locked'} />
+          <span className="t-label">
+            {says[status]}
+            {(status === 'declined' || status === 'failed') && <> <button type="button" className="text-button" onClick={onAdd}>{status === 'failed' ? 'Try again' : 'Add it after all'}</button></>}
+          </span>
+        </span>
       </div>
       {registry.status === 'recorded' && (
         <>
-          <KeyText value={registry.contractId} edge={10} />
+          <KeyText value={registry.contractId} edge={8} />
           <ExternalLink href={explorer.transaction(registry.hash)} label="Verify registry proof" />
         </>
-      )}
-      {(status === 'declined' || status === 'failed') && (
-        <button type="button" className="text-button" onClick={onAdd}>{status === 'failed' ? 'Try again' : 'Add it after all'}</button>
       )}
     </div>
   )

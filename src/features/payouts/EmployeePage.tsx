@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ArrowRightLeft, LockKeyhole, PiggyBank, QrCode, RefreshCw, SquareArrowOutUpRight, Wallet } from 'lucide-react'
+import { ArrowRightLeft, LockKeyhole, QrCode, RefreshCw, SquareArrowOutUpRight, Wallet } from 'lucide-react'
 import { supportsConversion } from '../../lib/claim-convert'
 import { payoutTotals } from '../../lib/payroll-assets'
 import { isMobileBrowser, openFreighter, walletName } from '../../lib/wallets'
 import { AccountProvider, useAccount } from '../../state/account'
-import { formatAmount, formatUnits } from '../../state/amount'
+import { formatMoney } from '../../state/amount'
 import { assetLabel, conversionPair, explorer, payrollAssets } from '../../state/config'
 import { unlockTimeFor, usePayouts, type Payout } from '../../state/payouts'
 import { useEvidenceShot } from '../../state/evidence'
@@ -12,19 +12,20 @@ import { useWallet } from '../../state/wallet'
 import { ActivityProgress } from '../../ui/ActivityProgress'
 import { Button, IconButton } from '../../ui/Button'
 import { LedgerCloses } from '../../ui/Countdown'
-import { Dial } from '../../ui/Dial'
+import { Dial, useDialType } from '../../ui/Dial'
 import { ExternalLink } from '../../ui/ExternalLink'
 import { countdownLabel, formatDayTime, paydayLabels, plural } from '../../ui/format'
 import { useNow, useWide } from '../../ui/hooks'
 import { PingDot } from '../../ui/Motion'
-import { AnimatedNotice } from '../../ui/Notice'
 import { ClaimedStamp } from '../../ui/Paper'
 import { awaitingApproval, CLOSING_HELP, CLOSING_LATE, thump, usePaymentRun } from '../../ui/payment-run'
 import { Question } from '../../ui/Question'
 import { Segmented } from '../../ui/Segmented'
+import { BlankPaper, Stage } from '../../ui/Stage'
+import { Trouble } from '../../ui/Trouble'
 import { BlankSlip, WalletTile } from '../../ui/WalletTile'
 import { AccountSetupPrompts } from '../account/AccountSetupPrompts'
-import { FreeMoneyPrompt } from '../account/FreeMoneyPrompt'
+import { useFreeMoney } from '../account/useFreeMoney'
 import { ConversionReceiptCard, ConversionSheet } from '../conversion/ConversionSheet'
 import { FeedbackButton, FeedbackFormLink, useAskForFeedback } from '../sharing/FeedbackPrompt'
 import { WalletAddressQr } from '../wallet/WalletAddressQr'
@@ -42,14 +43,19 @@ export function EmployeePage() {
 
 function ConnectFirst() {
   const wallet = useWallet()
+  const wide = useWide()
   return (
-    <Question
-      id="connect"
-      art={<WalletTile />}
-      title="Connect to see your pay."
-      help="Use the wallet your employer pays. Your paydays are read straight from Stellar."
-      actions={<span data-tour="connect-pay" className="pay-connect"><Button label="Connect wallet" icon={<Wallet />} large expand loading={wallet.isBusy} onClick={wallet.openSheet} /></span>}
-    />
+    <Stage paper={<BlankPaper title="Every payday" />}>
+      <div className="stage-main">
+        <Question
+          id="connect"
+          art={wide ? undefined : <WalletTile />}
+          title="Connect to see your pay."
+          help="Use the wallet your employer pays. Your paydays are read straight from Stellar."
+          actions={<span data-tour="connect-pay" className="pay-connect"><Button label="Connect wallet" icon={<Wallet />} large expand loading={wallet.isBusy} onClick={wallet.openSheet} /></span>}
+        />
+      </div>
+    </Stage>
   )
 }
 
@@ -86,7 +92,11 @@ function PayView({ address }: { address: string }) {
   const pickedAt = paydays.findIndex((payday) => payday.payout.balanceId === picked)
   const index = pickedAt === -1 ? upNext : pickedAt
   const payday = paydays[index]
-  const pick = (next: number) => setPicked(paydays[next]?.payout.balanceId ?? null)
+  const pick = (next: number) => {
+    // What went wrong was about the payday that was in front.
+    if (next !== index && payouts.notice?.tone === 'error') payouts.dismissNotice()
+    setPicked(paydays[next]?.payout.balanceId ?? null)
+  }
 
   const bar = (
     <div className="pay-bar">
@@ -99,22 +109,24 @@ function PayView({ address }: { address: string }) {
 
   const open = payouts.openPayouts
   const receiveAsset = payrollAssets.find((option) => option.id !== 'native' && open.some((payout) => payout.asset === option.id))?.asset ?? payrollAssets[0].asset
-  const notice = (
-    <>
-      <AnimatedNotice data={payouts.notice?.tone === 'error' ? payouts.notice : null} />
-      {/* On payday the main button offers it instead. */}
-      {payday?.status !== 'ready' && <FreeMoneyPrompt />}
-      <AccountProvider assetOverride={receiveAsset}>
-        <AccountSetupPrompts showTestUsdcFunding={false} trustlineMessage="Add a trustline so this wallet can receive the payroll asset before you claim." />
-      </AccountProvider>
-    </>
+  const setup = (
+    <AccountProvider assetOverride={receiveAsset}>
+      <AccountSetupPrompts showTestUsdcFunding={false} trustlineMessage="Add a trustline so this wallet can receive the payroll asset before you claim." />
+    </AccountProvider>
   )
+  const trouble = payouts.notice?.tone === 'error' ? payouts.notice.text : null
+  const money = useFreeMoney({ why: MONEY_TO_CLAIM })
 
   let content: ReactNode
+  // Until there are paydays to print on it, the paper beside the question is waiting for them.
+  let paper: ReactNode = <BlankPaper title="Every payday" />
   if (view === 'claimed') {
+    const { history } = payouts
+    const list = history.length > 0 && <ClaimHistoryList history={history} assetLabel={assetLabel} freshKey={payouts.freshClaimKey} />
+    paper = list || <BlankPaper title="Receipts" />
     content = (
-      <Question id="claimed" plain title={payouts.history.length ? 'What you’ve claimed.' : 'Nothing claimed yet.'} help={payouts.history.length ? undefined : 'Each payday you claim is kept here, with its receipt.'} actions={null}>
-        {payouts.history.length > 0 && <ClaimHistoryList history={payouts.history} assetLabel={assetLabel} freshKey={payouts.freshClaimKey} />}
+      <Question id="claimed" plain title={history.length ? 'What you’ve claimed.' : 'Nothing claimed yet.'} help={history.length ? `${history.length} ${plural(history.length, 'payday')}, each with its receipt on Stellar.` : 'Each payday you claim is kept here, with its receipt.'} actions={null}>
+        {!wide && list}
       </Question>
     )
   } else if (!payouts.loaded) {
@@ -123,23 +135,29 @@ function PayView({ address }: { address: string }) {
         <ActivityProgress title="Reading the Stellar ledger" steps={['Wallet connected', 'Find your paydays']} current={1} detail="Looking for every payday addressed to your wallet." />
       </Question>
     )
+  } else if (!payday && trouble) {
+    // Nothing was read, which isn't the same as nothing being there.
+    content = <Question id="unread" title="We couldn’t find your pay." help={trouble} actions={<Button label="Check again" large loading={payouts.loading} onClick={payouts.refresh} />} />
   } else if (!payday) {
     content = (
       <Question
         id="none"
-        art={<BlankSlip />}
+        art={wide ? undefined : <BlankSlip />}
         title="No paydays yet."
         help="Show your employer your wallet code so they can add you. Your paydays appear here once payroll is locked."
-        notice={notice}
+        notice={setup}
+        detail={money?.detail}
         actions={(
           <>
-            <Button label="Show my wallet code" icon={<QrCode />} large onClick={() => setShowCode(true)} />
-            <Button label="Check again" tone="quiet" large loading={payouts.loading} onClick={payouts.refresh} />
+            {money?.button}
+            <Button label="Show my wallet code" icon={<QrCode />} tone={money ? 'quiet' : 'primary'} large onClick={() => setShowCode(true)} />
+            {!money && <Button label="Check again" tone="quiet" large loading={payouts.loading} onClick={payouts.refresh} />}
           </>
         )}
       />
     )
   } else {
+    paper = <PaydayList paydays={paydays} index={index} onPick={pick} total={totals(open)} />
     content = (
       <PaydayQuestion
         payday={payday}
@@ -147,7 +165,7 @@ function PayView({ address }: { address: string }) {
         index={index}
         onPick={pick}
         now={now}
-        notice={payouts.receipt && payday.hash === payouts.receipt.hash ? <>{notice}<ConversionReceiptCard receipt={payouts.receipt} /></> : notice}
+        notice={payouts.receipt && payday.hash === payouts.receipt.hash ? <>{setup}<ConversionReceiptCard receipt={payouts.receipt} /></> : setup}
         onConvert={setConverting}
         onSeeClaimed={() => setView('claimed')}
       />
@@ -155,9 +173,8 @@ function PayView({ address }: { address: string }) {
   }
 
   return (
-    <div className={`pay-view ${view === 'paydays' && paydays.length > 0 && wide ? 'has-list' : ''}`}>
-      <div className="pay-main">{bar}{content}</div>
-      {wide && view === 'paydays' && paydays.length > 0 && <PaydayList paydays={paydays} index={index} onPick={pick} total={totals(open)} />}
+    <Stage paper={paper}>
+      <div className="stage-main">{bar}{content}</div>
       <WalletAddressQr address={address} open={showCode} onClose={() => setShowCode(false)} />
       {conversionPair && (
         <ConversionSheet
@@ -169,11 +186,12 @@ function PayView({ address }: { address: string }) {
           onReceipt={(receipt) => { setConverting(null); payouts.conversionCompleted(receipt) }}
         />
       )}
-    </div>
+    </Stage>
   )
 }
 
-const totals = (open: Payout[]) => payoutTotals(open).map((total) => `${formatUnits(total.units)} ${total.assetCode}`).join(' and ')
+const MONEY_TO_CLAIM = 'This wallet is new. It needs a little test XLM to claim with, and that’s free.'
+const totals = (open: Payout[]) => payoutTotals(open).map((total) => `${formatMoney(total.units)} ${total.assetCode}`).join(' and ')
 
 function PaydayQuestion({ payday, paydays, index, onPick, now, notice, onConvert, onSeeClaimed }: {
   payday: Payday; paydays: Payday[]; index: number; onPick: (index: number) => void; now: Date; notice: ReactNode
@@ -181,10 +199,12 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, onConvert
 }) {
   const payouts = usePayouts()
   const askForFeedback = useAskForFeedback()
-  const account = useAccount()
   const { payout, at, status } = payday
-  const needsMoney = status === 'ready' && account.needsFunding
-  const amount = `${formatAmount(payout.amount)} ${payout.assetCode}`
+  // The money comes before the claim, so the main button gets it first, however far off the payday is.
+  const freeMoney = useFreeMoney({ why: MONEY_TO_CLAIM })
+  const money = status === 'claimed' ? null : freeMoney
+  const trouble = payouts.notice?.tone === 'error' ? payouts.notice : null
+  const amount = `${formatMoney(payout.amount)} ${payout.assetCode}`
   const claiming = payouts.claimingId !== null
   const inFront = payouts.claimingId === payout.balanceId
   const busy = claiming || payouts.loading
@@ -193,6 +213,7 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, onConvert
   const next = paydays.findIndex((item) => item.status !== 'claimed')
   const ahead = payouts.openPayouts.length
   const claim = useClaimRun(amount)
+  const type = useDialType()
   useEvidenceShot('Pay claimed', status === 'claimed' && !claiming ? payday.hash : null, 1300)
 
   // The wheel can be rolled while a claim is on its way. Once it's in, that payday comes back for its stamp.
@@ -221,8 +242,8 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, onConvert
           : <Button label={`Next: ${paydays[next].label}`} large tone={askForFeedback ? 'quiet' : 'primary'} onClick={() => onPick(next)} />}
       </>
     )
-    : needsMoney
-      ? <Button label="Get free test XLM" icon={<PiggyBank />} large loading={account.funding} onClick={account.fund} />
+    : money
+      ? money.button
       : status === 'ready'
         ? (
           <>
@@ -247,6 +268,19 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, onConvert
           </>
         )
 
+  /** One thing at a time above the button, the one most in the way first. */
+  const detail = () => {
+    if (trouble) return <Trouble trigger={trouble} text={trouble.text} />
+    if (money) return money.detail
+    return (
+      <span className="pay-detail">
+        {status === 'claimed' ? `${amount} claimed.` : at ? `${status === 'ready' ? 'Unlocked' : 'Unlocks'} ${formatDayTime(at)}.` : 'Ready whenever you are.'}
+        <ExternalLink href={payday.hash ? explorer.transaction(payday.hash) : explorer.claimableBalance(payout.balanceId)} label={payday.hash ? 'See the receipt' : 'See it on Stellar'} small />
+        {payday.hash && <FeedbackFormLink hash={payday.hash} kind="claim" />}
+      </span>
+    )
+  }
+
   return (
     <Question
       id={claiming ? claim.stage : 'paydays'}
@@ -254,15 +288,7 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, onConvert
       help={claiming ? claim.help : `${totals(payouts.openPayouts) || 'Nothing'} still to come, over ${ahead} ${plural(ahead, 'payday')}.`}
       notice={claiming ? undefined : notice}
       steady={claiming || status === 'claimed'}
-      detail={claiming ? claim.detail : (
-        <span className="pay-detail">
-          {needsMoney
-            ? account.error ?? (account.funding ? 'Stellar is adding your test XLM. It takes about 5 seconds.' : 'This wallet is new. It needs a little test XLM to claim with, and that’s free.')
-            : status === 'claimed' ? `${amount} claimed.` : at ? `${status === 'ready' ? 'Unlocked' : 'Unlocks'} ${formatDayTime(at)}.` : 'Ready whenever you are.'}
-          <ExternalLink href={payday.hash ? explorer.transaction(payday.hash) : explorer.claimableBalance(payout.balanceId)} label={payday.hash ? 'See the receipt' : 'See it on Stellar'} small />
-          {payday.hash && <FeedbackFormLink hash={payday.hash} kind="claim" />}
-        </span>
-      )}
+      detail={claiming ? claim.detail : detail()}
       actions={claiming ? claim.actions : actions}
     >
       <Dial
@@ -273,8 +299,7 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, onConvert
         onChange={onPick}
         onHold={claim.hold}
         spoken={`${payday.label}, ${amount}, ${status === 'ready' ? 'ready to claim' : status}`}
-        size={64}
-        pitch={1.95}
+        {...type.dates}
         work={inFront ? claim.work : payout.balanceId === arrived ? 'done' : undefined}
         passage={claim.passage}
         braced={inFront && claim.braced}

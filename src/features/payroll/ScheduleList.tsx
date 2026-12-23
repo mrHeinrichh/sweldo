@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import { Check, ChevronDown, RefreshCw, Search, Undo2 } from 'lucide-react'
-import { formatAmount } from '../../state/amount'
+import { formatMoney } from '../../state/amount'
 import { explorer } from '../../state/config'
 import { useSchedules } from '../../state/schedules'
 import type { PayrollPayout, PayrollSchedule } from '../../state/schedules-store'
@@ -10,46 +10,66 @@ import { Button, IconButton } from '../../ui/Button'
 import { AlertDialog } from '../../ui/Dialog'
 import { ExternalLink } from '../../ui/ExternalLink'
 import { formatDateTime, formatDay, plural } from '../../ui/format'
-import { useNow } from '../../ui/hooks'
+import { useNow, useWide } from '../../ui/hooks'
 import { KeyText } from '../../ui/KeyText'
 import { AnimatedNotice, Collapse } from '../../ui/Notice'
 import { PayrollPaper, PunchSlot } from '../../ui/Paper'
 import { ActivityProgress, TransactionActivity } from '../../ui/ActivityProgress'
+import { OpenSlip } from '../../ui/Stage'
 
 /** Shown before "Show all", so a long history doesn't bury the page. */
 const FIRST_FEW = 5
 
+/** What just happened to a past payroll, or is happening to it now. */
+export function ScheduleNotices() {
+  const schedules = useSchedules()
+  const { session } = useWallet()
+  return (
+    <>
+      <AnimatedNotice data={schedules.notice} />
+      {schedules.cancellingId && <TransactionActivity phase={schedules.transactionPhase ?? 'preparing'} title="Returning future payouts" wallet={session ? walletName(session.kind) : undefined} />}
+    </>
+  )
+}
+
 /** Payrolls already locked, read back from public Stellar Testnet history. One opens at a time. */
 export function ScheduleList() {
   const schedules = useSchedules()
-  const { session } = useWallet()
+  const wide = useWide()
   const [open, setOpen] = useState<string | null>(null)
   const [all, setAll] = useState(false)
   const count = schedules.schedules.length
   const shown = all ? schedules.schedules : schedules.schedules.slice(0, FIRST_FEW)
+  const refresh = schedules.address && <IconButton icon={<RefreshCw />} label="Check the ledger again" loading={schedules.loading} onClick={schedules.refresh} size={44} />
+  const empty = schedules.balancesLoaded ? 'No payrolls yet from this wallet.' : 'Connect your wallet and the ones you’ve locked show up here.'
+  const lines = count > 0 && (
+    <>
+      {shown.map((schedule) => (
+        <ScheduleLine key={schedule.id} schedule={schedule} open={open === schedule.id} onToggle={() => setOpen(open === schedule.id ? null : schedule.id)} />
+      ))}
+      {count > shown.length && <button type="button" className="past-more" onClick={() => setAll(true)}>Show all {count} payrolls</button>}
+    </>
+  )
 
   return (
     <section className="past" aria-labelledby="past-title">
-      <div className="past-head">
-        <h2 id="past-title" className="past-title">Past payrolls</h2>
-        {schedules.address && <IconButton icon={<RefreshCw />} label="Check the ledger again" loading={schedules.loading} onClick={schedules.refresh} size={44} />}
-      </div>
-      <AnimatedNotice data={schedules.notice} />
-      {schedules.cancellingId && <TransactionActivity phase={schedules.transactionPhase ?? 'preparing'} title="Returning future payouts" wallet={session ? walletName(session.kind) : undefined} />}
-      {schedules.loading && !count && <ActivityProgress title="Reading payroll history" steps={['Read your payrolls', 'Check every payday']} current={0} detail="Straight from the Stellar ledger, so it’s the same on any device." />}
-
-      {count > 0 && (
-        <PayrollPaper>
-          {shown.map((schedule) => (
-            <ScheduleLine key={schedule.id} schedule={schedule} open={open === schedule.id} onToggle={() => setOpen(open === schedule.id ? null : schedule.id)} />
-          ))}
-          {count > shown.length && <button type="button" className="past-more" onClick={() => setAll(true)}>Show all {count} payrolls</button>}
-        </PayrollPaper>
-      )}
-      {!count && !schedules.loading && (
-        <p role="status" className="past-empty">
-          {schedules.balancesLoaded ? 'No payrolls yet from this wallet.' : 'Connect your wallet and the ones you’ve locked show up here.'}
-        </p>
+      {wide ? (
+        <OpenSlip header={<><h2 id="past-title" className="t-title m0">Past payrolls</h2>{refresh}</>}>
+          {lines || (
+            <>
+              <p role="status" className="past-empty">{schedules.loading ? 'Reading your payrolls from Stellar…' : empty}</p>
+              {Array.from({ length: 4 }, (_, index) => <div key={index} className="slip-line" aria-hidden />)}
+            </>
+          )}
+        </OpenSlip>
+      ) : (
+        <>
+          <div className="past-head"><h2 id="past-title" className="past-title">Past payrolls</h2>{refresh}</div>
+          <ScheduleNotices />
+          {schedules.loading && !count && <ActivityProgress title="Reading payroll history" steps={['Read your payrolls', 'Check every payday']} current={0} detail="Straight from the Stellar ledger, so it’s the same on any device." />}
+          {lines && <PayrollPaper>{lines}</PayrollPaper>}
+          {!count && !schedules.loading && <p role="status" className="past-empty">{empty}</p>}
+        </>
       )}
       <Lookup />
     </section>
@@ -100,7 +120,7 @@ function ScheduleLine({ schedule, open, onToggle }: { schedule: PayrollSchedule;
           <span className="t-subtitle">{schedule.name}</span>
           <span className="t-body-sm">{standing(schedule, now)}</span>
         </span>
-        <span className="t-figures past-line-total">{formatAmount(schedule.total)} {schedule.asset}</span>
+        <span className="t-figures past-line-total">{formatMoney(schedule.total)} {schedule.asset}</span>
         <ChevronDown size={20} className={open ? 'open' : ''} />
       </button>
       <Collapse open={open}>
@@ -134,7 +154,7 @@ function PayoutStatusList({ schedule, now }: { schedule: PayrollSchedule; now: D
           <li key={payout.balanceId}>
             <PunchSlot state={payout.status === 'claimed' ? 'punched' : label === 'Ready to claim' ? 'ready' : 'locked'} />
             <span className="past-payout-text">
-              <span className="t-figures">{formatAmount(payout.amount)} {schedule.asset}</span>
+              <span className="t-figures">{formatMoney(payout.amount)} {schedule.asset}</span>
               <span className="t-caption">{formatDateTime(new Date(payout.unlockAt))}</span>
             </span>
             <span className="past-payout-proof">
@@ -213,10 +233,8 @@ function ScheduleControl({ schedule, now }: { schedule: PayrollSchedule; now: Da
           onClose={() => setConfirming(null)}
           actions={(
             <>
-              <button type="button" className="text-button" onClick={() => setConfirming(null)}>Keep payroll</button>
-              <button type="button" className="filled-button danger" onClick={() => { setConfirming(null); schedules.cancel(schedule, session) }}>
-                Cancel {confirming} {plural(confirming, 'payout')}
-              </button>
+              <Button label={`Cancel ${confirming} ${plural(confirming, 'payout')}`} tone="danger" className="is-filled" large onClick={() => { setConfirming(null); schedules.cancel(schedule, session) }} />
+              <Button label="Keep payroll" tone="quiet" large onClick={() => setConfirming(null)} />
             </>
           )}
         />

@@ -1,5 +1,6 @@
 /* The feed wheel. The padding on its own side is where the wheel's edge meets
-   the reading line, so a layout moves the wheel by changing that padding. */
+   the reading line, so a layout moves the wheel by changing that padding. With
+   `--dial-flush: 1` it's where the answer starts instead. */
 .dial {
   --dial-band: 40;
   position: relative; box-sizing: border-box; width: 100%; height: 100%; min-height: 0; overflow: hidden; outline: none;
@@ -65,6 +66,6 @@
 
 /* Keyboard focus rings the punched hole's answer, not the whole panel. */
 .dial:focus-visible::after {
-  content: ''; position: absolute; inset: 18% 8px; border-radius: var(--r-panel); pointer-events: none;
-  box-shadow: 0 0 0 2px var(--stamp);
+  content: ''; position: absolute; left: 8px; right: 8px; top: calc(var(--line) - var(--label) * .72); height: calc(var(--label) * 1.44);
+  border-radius: var(--r-panel); pointer-events: none; box-shadow: 0 0 0 2px var(--stamp);
 }

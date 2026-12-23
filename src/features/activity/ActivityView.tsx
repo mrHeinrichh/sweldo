@@ -6,10 +6,12 @@ import { explorer } from '../../lib/explorer'
 import { Button } from '../../ui/Button'
 import { ExternalLink } from '../../ui/ExternalLink'
 import { formatDateTime, plural } from '../../ui/format'
+import { useWide } from '../../ui/hooks'
 import { KeyText } from '../../ui/KeyText'
 import { AnimatedNotice, Collapse } from '../../ui/Notice'
 import { PayrollPaper, PunchSlot, type PunchState } from '../../ui/Paper'
 import { Question } from '../../ui/Question'
+import { OpenSlip, Stage } from '../../ui/Stage'
 import './activity.css'
 
 /** What can be recorded, in the words the app's own buttons use, and when. */
@@ -39,6 +41,7 @@ export function ActivityView({ state, connected, connecting, blocked, shared, on
   onLeave: () => void
 }) {
   const { events, pending } = state
+  const wide = useWide()
   const on = state.consentedAt !== null
   const count = `${events.length} ${plural(events.length, 'record')}`
 
@@ -51,8 +54,8 @@ export function ActivityView({ state, connected, connecting, blocked, shared, on
   else help = 'Sweldo records three things, only in this browser. Never your name, email, wallet address or recovery phrase.'
 
   return (
-    <div className="log-view">
-      <Question
+    <Stage paper={<Records state={state} />}>
+      <div className="stage-main log-view"><Question
         id={on ? 'on' : 'off'}
         direction={on ? 1 : -1}
         plain
@@ -76,9 +79,9 @@ export function ActivityView({ state, connected, connecting, blocked, shared, on
             </>
           )}
       >
-        <Slip state={state} />
-      </Question>
-    </div>
+        {!wide && <Records state={state} />}
+      </Question></div>
+    </Stage>
   )
 }
 
@@ -99,30 +102,24 @@ function linesOf({ consentedAt, events, pending }: ActivityState): Line[] {
 }
 
 /** One line opens at a time, to show everything that record holds. */
-function Slip({ state }: { state: ActivityState }) {
+function Records({ state }: { state: ActivityState }) {
+  const wide = useWide()
   const lines = linesOf(state)
   const [open, setOpen] = useState<string | null>(null)
   // Only a record that arrives while someone is looking prints itself.
   const [seen] = useState(() => new Set(lines.map((line) => line.key)))
   const count = state.events.length
-  return (
-    <PayrollPaper
-      className="log-slip"
-      header={(
-        <div className="log-head">
-          <h2 className="t-title m0">{count ? 'Your records' : 'What gets recorded'}</h2>
-          {count > 0 && <span className="t-amount">{count}</span>}
-        </div>
-      )}
-    >
-      <ul className="log-lines">
-        {lines.map((line) => (
-          <LogLine key={line.key} line={line} fresh={!line.sample && !seen.has(line.key)} open={open === line.key} onToggle={() => setOpen(open === line.key ? null : line.key)} />
-        ))}
-        <li className="log-blank" aria-hidden />
-      </ul>
-    </PayrollPaper>
+  const title = count ? 'Your records' : 'What gets recorded'
+  const list = (
+    <ul className="log-lines">
+      {lines.map((line) => (
+        <LogLine key={line.key} line={line} fresh={!line.sample && !seen.has(line.key)} open={open === line.key} onToggle={() => setOpen(open === line.key ? null : line.key)} />
+      ))}
+    </ul>
   )
+  return wide
+    ? <OpenSlip label={title} header={<><h2 className="t-title m0">{title}</h2>{count > 0 && <span className="t-amount">{count}</span>}</>}>{list}</OpenSlip>
+    : <PayrollPaper>{list}</PayrollPaper>
 }
 
 function LogLine({ line, fresh, open, onToggle }: { line: Line; fresh: boolean; open: boolean; onToggle: () => void }) {

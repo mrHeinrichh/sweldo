@@ -1,7 +1,6 @@
 /* The overview: one message to a screen, lined up on the same margin as the
    app's own questions, with the feed wheel coming in from the edge. */
-.is-bleed { --gutter: 24px; }
-@media (min-width: 1024px) { .is-bleed { --gutter: max(88px, calc((100vw - 1120px) / 2 + 32px)); } }
+.is-bleed { --gutter: var(--page-left); }
 
 /* Hero */
 .hero { position: relative; display: flex; flex-direction: column; overflow: hidden; }

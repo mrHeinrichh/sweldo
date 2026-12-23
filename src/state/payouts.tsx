@@ -6,7 +6,7 @@ import type { ConversionReceipt } from '../lib/claim-convert'
 import type { NoticeData } from '../ui/Notice'
 import { activityLog } from './activity'
 import { testSharing } from './sharing'
-import { formatAmount } from './amount'
+import { formatMoney } from './amount'
 import { explorer } from './config'
 import { lowFundsTip } from '../lib/wallet-funds'
 import { useAccount } from './account'
@@ -204,7 +204,7 @@ export function PayoutsProvider({ children }: { children: ReactNode }) {
         claimedHashes: { ...previous.claimedHashes, [payout.balanceId]: response.hash },
         history: mergeClaimHistory([record], previous.history),
         freshClaimKey: proofKey(record),
-        notice: { tone: 'success', text: `${formatAmount(payout.amount)} ${payout.assetCode} claimed. It is in your wallet now.`, link: explorer.transaction(response.hash) },
+        notice: { tone: 'success', text: `${formatMoney(payout.amount)} ${payout.assetCode} claimed. It is in your wallet now.`, link: explorer.transaction(response.hash) },
       }))
     } catch (error) {
       // Someone who stopped waiting has their payday back in front already.

@@ -1,4 +1,4 @@
-import { Dial } from '../../ui/Dial'
+import { Dial, useDialType } from '../../ui/Dial'
 import type { ScheduleStep } from './steps'
 import type { useScheduleAnswer } from './useScheduleAnswer'
 
@@ -7,6 +7,7 @@ export function ScheduleAnswer({ step, title, direction, schedule }: {
   step: ScheduleStep; title: string; direction: 1 | -1; schedule: ReturnType<typeof useScheduleAnswer>
 }) {
   const answer = schedule.answers[step]
+  const type = useDialType()
   return (
     <Dial
       data-tour="dial"
@@ -17,9 +18,7 @@ export function ScheduleAnswer({ step, title, direction, schedule }: {
       index={answer.index}
       onChange={answer.onChange}
       spoken={answer.spoken}
-      // Numbers are short, so they get the whole height of the wheel.
-      size={step === 'many' ? 104 : 72}
-      pitch={step === 'many' ? 1.16 : 1.5}
+      {...(step === 'many' ? type.numbers : type.words)}
       hint={step === 'often'}
     />
   )

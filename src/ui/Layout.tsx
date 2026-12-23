@@ -1,7 +1,7 @@
 import { forwardRef, type ReactNode } from 'react'
 import { useNow } from './hooks'
 
-/** Centers page content and caps its width: `px-4 sm:px-6 lg:px-8`. */
+/** Holds content to the page's margins, the same ones the questions sit on. */
 export const ContentWidth = forwardRef<HTMLDivElement, { children: ReactNode; className?: string; flush?: boolean }>(
   function ContentWidth({ children, className = '', flush }, ref) {
     return <div ref={ref} className={`sw-content ${flush ? 'flush' : ''} ${className}`}>{children}</div>

@@ -4,6 +4,7 @@
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-md) var(--s-lg);
   padding: var(--s-lg); border-radius: var(--r-panel); background: var(--stamp-wash); border: 1px solid rgba(91, 60, 196, .18);
 }
-.account-prompt-text { display: flex; align-items: flex-start; gap: var(--s-md); max-width: 420px; }
+.account-prompt-text { flex: 1 1 280px; display: flex; align-items: flex-start; gap: var(--s-md); max-width: 400px; }
+.account-prompt-text p { text-wrap: balance; }
 .account-prompt-icon { display: inline-flex; color: var(--stamp); flex: none; }
 .account-error { margin-top: var(--s-sm) !important; color: var(--danger); }

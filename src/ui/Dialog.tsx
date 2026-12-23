@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { Button } from './Button'
 
 /** A Material-style modal dialog: scrim, centered surface, Escape to close. */
 export function Dialog({ onClose, children, label, className = '' }: { onClose: () => void; children: ReactNode; label: string; className?: string }) {
@@ -36,7 +37,7 @@ export function Dialog({ onClose, children, label, className = '' }: { onClose: 
   )
 }
 
-/** AlertDialog: a title, a sentence, and actions on the right. */
+/** A question that needs a yes: what it is about, a sentence, and the button that does it first. */
 export function AlertDialog({ title, body, actions, onClose }: { title: string; body: string; actions: ReactNode; onClose: () => void }) {
   return (
     <Dialog onClose={onClose} label={title} className="sw-alert">
@@ -50,11 +51,12 @@ export function AlertDialog({ title, body, actions, onClose }: { title: string; 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' })
 const headlineFormat = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+const shortFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
 
 const dateOnly = (value: Date) => new Date(value.getFullYear(), value.getMonth(), value.getDate())
 const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
 
-/** Material 3's calendar date picker (Flutter's showDatePicker). */
+/** The calendar behind a date answer. The day picked is the biggest thing on it, and the button says it back. */
 export function DatePickerDialog({ helpText, initialDate, firstDate, lastDate, onCancel, onPick }: {
   helpText: string; initialDate: Date; firstDate: Date; lastDate: Date; onCancel: () => void; onPick: (date: Date) => void
 }) {
@@ -75,11 +77,8 @@ export function DatePickerDialog({ helpText, initialDate, firstDate, lastDate, o
 
   return (
     <Dialog onClose={onCancel} label={helpText} className="sw-date">
-      <div className="sw-date-header">
-        <span className="sw-date-help">{helpText}</span>
-        <span className="sw-date-headline">{headlineFormat.format(selected)}</span>
-      </div>
-      <div className="sw-date-divider" />
+      <p className="sw-date-help">{helpText}</p>
+      <p className="sw-date-headline" aria-live="polite">{headlineFormat.format(selected)}</p>
       <div className="sw-date-nav">
         <span className="sw-date-month">{monthFormat.format(month)}</span>
         <span className="sw-date-arrows">
@@ -108,8 +107,8 @@ export function DatePickerDialog({ helpText, initialDate, firstDate, lastDate, o
         })}
       </div>
       <div className="sw-date-actions">
-        <button type="button" className="text-button" onClick={onCancel}>Cancel</button>
-        <button type="button" className="text-button" onClick={() => onPick(selected)}>OK</button>
+        <Button label={`Choose ${shortFormat.format(selected)}`} large onClick={() => onPick(selected)} />
+        <Button label="Cancel" tone="quiet" large onClick={onCancel} />
       </div>
     </Dialog>
   )

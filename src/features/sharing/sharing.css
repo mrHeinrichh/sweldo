@@ -9,7 +9,6 @@
 .feedback-form-link { align-self: flex-start; margin-top: var(--s-md); }
 
 /* How it went: one question on the whole page, like a payroll. */
-.feedback { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0; }
 .feedback-text {
   display: block; width: 100%; padding: 6px 0 10px; border: 0; border-bottom: 2px solid var(--rule); border-radius: 0; outline: none; resize: none; background: none;
   font: 700 24px/1.3 var(--font); letter-spacing: -.02em; color: var(--ink); transition: border-color 160ms ease-out;

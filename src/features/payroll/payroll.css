@@ -1,21 +1,35 @@
 /* Employer home: start one, or look back at the rest. */
 .employer { display: flex; flex-direction: column; gap: var(--s-xxxl); }
 .employer-start { display: flex; flex-direction: column; align-items: flex-start; }
-.employer-start > .sw-button { margin-top: var(--s-xl); }
-.employer-start > .free-money { width: 100%; }
-.employer-start > .free-money .account-prompts { padding: var(--s-xl) 0 0; }
+.employer-start > .sw-button, .employer-start > .question-detail { margin-top: var(--s-xl); }
+.employer-start > .question-detail { margin-bottom: 0; }
+.employer-start > .question-detail + .sw-button { margin-top: 14px; }
+.employer-start > .sw-button + .sw-button { margin-top: 4px; }
 @media (max-width: 639px) { .employer-start > .sw-button { width: 100%; } }
-@media (min-width: 1024px) {
-  .employer { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); align-items: start; gap: var(--s-huge); }
+@media (min-width: 640px) {
+  .employer-start > .sw-button { min-width: 240px; }
+  /* A quiet button has no edge to see, so its words start on the margin. */
+  .employer-start > .sw-button.tone-quiet { min-width: 0; margin-left: -10px; }
 }
 
 /* Proof of a locked payroll */
 .proof-row { display: flex; justify-content: space-between; align-items: center; gap: var(--s-md); padding: 10px var(--s-lg); }
-.proof-links { display: flex; flex-direction: column; align-items: flex-start; padding: var(--s-lg); }
-.proof-registry { display: flex; flex-direction: column; align-items: flex-start; margin-top: var(--s-lg); }
-.proof-registry-line { display: flex; align-items: center; gap: 10px; min-height: 34px; margin-top: 4px; }
-.proof-registry-line .t-label { line-height: 1.4; }
-.proof-registry > .text-button { margin-left: 14px; }
+/* The two records sit side by side where they fit, so the receipt is as long with the second as without it, and the button
+   under it stays where it is while that one catches up. */
+.proof-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s-lg) var(--s-xl); padding: var(--s-lg); }
+.proof-record { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.proof-record-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 20px; }
+.proof-registry-line { display: flex; align-items: flex-start; gap: 8px; }
+.proof-registry-line > .sw-punch { flex: none; width: 10px; height: 16px; margin-top: 2px; }
+.proof-registry-line .t-label { line-height: 20px; }
+/* As easy to tap as any button, without making its line any taller. */
+.proof-registry-line .text-button { height: auto; padding: 12px 6px; margin: -12px -6px; font: inherit; }
+/* Short windows: a tighter receipt, so the button under it is still on screen. */
+@media (min-width: 1024px) and (max-height: 820px) {
+  .proof-row { padding-block: 5px; }
+  .proof-links { padding-block: 8px; }
+}
+@media (max-width: 1023px) and (max-height: 700px) { .proof-row { padding-block: 9px; } }
 /* Feeds out a line at a time. */
 .is-printing { animation: proof-feed 640ms steps(16) both; }
 @keyframes proof-feed { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
@@ -38,6 +52,7 @@
 .past-head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: var(--s-md); }
 .past-title { margin: 0; font: 800 24px/1.1 var(--font); letter-spacing: -.03em; color: var(--ink); }
 .past-empty { margin: 0; max-width: 30em; font: 400 16px/1.5 var(--font); color: var(--ink-muted); }
+.slip .past-empty { padding: 12px var(--s-lg); }
 .past-line.is-new { animation: past-in 480ms var(--ease-enter) both; }
 @keyframes past-in { from { opacity: 0; transform: translateY(-30%); } }
 .past-line-button, .past-more {
@@ -48,9 +63,17 @@
 .past-line-button:focus-visible, .past-more:focus-visible { outline: 2px solid var(--stamp); outline-offset: -2px; }
 .past-line-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .past-line-text .t-subtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.past-line-text .t-body-sm { text-wrap: balance; }
 .past-line-total { flex: none; font-size: 16px; }
 .past-line-button > svg { flex: none; color: var(--ink-faint); transition: transform 240ms var(--ease-move); }
 .past-line-button > svg.open { transform: rotate(180deg); }
+@media (max-width: 639px) { .past-line-button { gap: var(--s-sm); padding-inline: var(--s-md); } }
+/* On the narrowest phones the amount goes under the name, and both can be read whole. */
+@media (max-width: 359px) {
+  .past-line-button { display: grid; grid-template-columns: 1fr auto; }
+  .past-line-total { grid-area: 2 / 1; justify-self: start; }
+  .past-line-button > svg { grid-area: 1 / 2 / 3 / 3; }
+}
 .past-more { min-height: 52px; color: var(--stamp); font: 700 15px/1.3 var(--font); }
 .past-details { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-md); padding: 0 var(--s-lg) var(--s-lg); }
 .past-payouts { align-self: stretch; margin: 0; padding: 0; list-style: none; }

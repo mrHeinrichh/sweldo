@@ -3,11 +3,13 @@ import { CircleAlert, ClipboardPaste, SquareArrowOutUpRight } from 'lucide-react
 import { explorer } from '../../lib/explorer'
 import type { ReceiptKind, SharedReceipt } from '../../lib/sharing/share'
 import { Button } from '../../ui/Button'
-import { Dial } from '../../ui/Dial'
+import { Dial, useDialType } from '../../ui/Dial'
 import { ExternalLink } from '../../ui/ExternalLink'
 import { formatDateTime } from '../../ui/format'
+import { useWide } from '../../ui/hooks'
 import { ClaimedStamp, PayrollPaper, PunchSlot } from '../../ui/Paper'
 import { Question, QuestionBar } from '../../ui/Question'
+import { BlankPaper, OpenSlip, Stage } from '../../ui/Stage'
 import { EASE, FEEDBACK_STEPS, type FeedbackStep } from './steps'
 import '../payroll/flow.css'
 import './sharing.css'
@@ -44,6 +46,8 @@ export function FeedbackView({ step, direction, feedback, receipts, problem, che
   onPasted: (text: string) => void
   onStartOver: () => void
 }) {
+  const wide = useWide()
+  const type = useDialType()
   const at = FEEDBACK_STEPS.indexOf(step)
   const has = receipts.length > 0
   const titles: Record<FeedbackStep, string> = {
@@ -62,7 +66,7 @@ export function FeedbackView({ step, direction, feedback, receipts, problem, che
       : 'Open your receipt on Stellar Expert, copy its address, then paste it here.',
     sent: arrived
       ? 'Your answers and Stellar links are with the Sweldo team.'
-      : `Your answers couldn’t be sent just now. This browser keeps trying${formLink ? ', or you can send the form yourself. Your links are already in it' : ''}.`,
+      : `Your answers couldn’t be sent just now. This browser keeps trying${formLink ? `, or you can send the form yourself${has ? '. Your links are already in it' : ''}` : ''}.`,
   }
   const actions: Record<FeedbackStep, ReactNode> = {
     easy: <Button type="submit" label="Next: what confused you" large />,
@@ -94,7 +98,7 @@ export function FeedbackView({ step, direction, feedback, receipts, problem, che
   }
 
   return (
-    <form className="feedback" noValidate onSubmit={(event: FormEvent) => { event.preventDefault(); onNext() }}>
+    <Stage paper={has ? <TestSlip receipts={receipts} sent={step === 'sent' && arrived} /> : <BlankPaper title="Your test" />}><form className="stage-main feedback" noValidate onSubmit={(event: FormEvent) => { event.preventDefault(); onNext() }}>
       <QuestionBar at={at} of={QUESTIONS} onBack={onBack} onClose={onClose} disabled={sending || step === 'sent'} />
       <Question
         id={step}
@@ -102,10 +106,10 @@ export function FeedbackView({ step, direction, feedback, receipts, problem, che
         title={titles[step]}
         help={help[step]}
         plain={step !== 'easy' && step !== 'sent'}
-        art={step === 'sent' && arrived ? <div className="feedback-stamp"><ClaimedStamp label="Sent" animate /></div> : undefined}
+        art={step === 'sent' && arrived && !(wide && has) ? <div className="feedback-stamp"><ClaimedStamp label="Sent" animate /></div> : undefined}
         actions={actions[step]}
       >
-        {step === 'easy' && <Dial label={titles.easy} options={EASE.map((item) => item.label)} index={feedback.ease} onChange={(ease) => onChange({ ease })} size={72} hint />}
+        {step === 'easy' && <Dial label={titles.easy} options={EASE.map((item) => item.label)} index={feedback.ease} onChange={(ease) => onChange({ ease })} {...type.words} hint />}
         {step === 'confusing' && (
           <div className="answer">
             <textarea data-answer className="feedback-text" aria-labelledby="question-title" rows={3} maxLength={2000} value={feedback.confusing} placeholder="I wasn’t sure about…" onChange={(event) => onChange({ confusing: event.target.value })} />
@@ -113,36 +117,45 @@ export function FeedbackView({ step, direction, feedback, receipts, problem, che
         )}
         {step === 'name' && (
           <div className="answer">
-            <input data-answer className="answer-line" aria-labelledby="question-title" maxLength={80} autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" value={feedback.name} placeholder="Your name" onChange={(event) => onChange({ name: event.target.value })} />
+            <input data-answer className="answer-line" aria-labelledby="question-title" style={{ ['--letters' as string]: feedback.name.length || 1 }} maxLength={80} autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" value={feedback.name} placeholder="Your name" onChange={(event) => onChange({ name: event.target.value })} />
           </div>
         )}
-        {step === 'links' && <Links receipts={receipts} problem={problem} onPasted={onPasted} />}
+        {step === 'links' && <Links receipts={receipts} listed={!wide} problem={problem} onPasted={onPasted} />}
       </Question>
-    </form>
+    </form></Stage>
   )
 }
 
-function Links({ receipts, problem, onPasted }: { receipts: SharedReceipt[]; problem: string | null; onPasted: (text: string) => void }) {
-  // Only a link added while someone is looking prints itself.
+/** Each thing this person did, with its link on Stellar. Only one added while someone is looking prints itself. */
+function ReceiptLines({ receipts }: { receipts: SharedReceipt[] }) {
   const [seen] = useState(() => new Set(receipts.map((item) => item.hash)))
+  return [...receipts].reverse().map((item) => (
+    <div key={item.hash} className={`feedback-link ${seen.has(item.hash) ? '' : 'is-new'}`}>
+      <PunchSlot state="punched" />
+      <span className="feedback-link-text">
+        <span className="t-subtitle">{KINDS[item.kind]}</span>
+        <span className="t-body-sm">{formatDateTime(new Date(item.at))}</span>
+      </span>
+      <ExternalLink href={explorer.transaction(item.hash)} label="See it" small />
+    </div>
+  ))
+}
+
+/** The test these answers are about, beside them on wide screens. */
+function TestSlip({ receipts, sent }: { receipts: SharedReceipt[]; sent: boolean }) {
+  return (
+    <OpenSlip label="Your test" header={<><span className="t-title">Your test</span>{sent && <ClaimedStamp label="Sent" animate />}</>}>
+      <ReceiptLines receipts={receipts} />
+    </OpenSlip>
+  )
+}
+
+function Links({ receipts, listed, problem, onPasted }: { receipts: SharedReceipt[]; listed: boolean; problem: string | null; onPasted: (text: string) => void }) {
   const input = useRef<HTMLInputElement>(null)
   useEffect(() => { if (input.current) input.current.value = '' }, [receipts.length])
   return (
     <div className="answer feedback-links">
-      {receipts.length > 0 && (
-        <PayrollPaper>
-          {[...receipts].reverse().map((item) => (
-            <div key={item.hash} className={`feedback-link ${seen.has(item.hash) ? '' : 'is-new'}`}>
-              <PunchSlot state="punched" />
-              <span className="feedback-link-text">
-                <span className="t-subtitle">{KINDS[item.kind]}</span>
-                <span className="t-body-sm">{formatDateTime(new Date(item.at))}</span>
-              </span>
-              <ExternalLink href={explorer.transaction(item.hash)} label="See it" small />
-            </div>
-          ))}
-        </PayrollPaper>
-      )}
+      {listed && receipts.length > 0 && <PayrollPaper><ReceiptLines receipts={receipts} /></PayrollPaper>}
       <div>
         {/* Pasting here adds the link at once. Typing one out is checked when it is complete. */}
         <input

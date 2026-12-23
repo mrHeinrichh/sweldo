@@ -5,9 +5,11 @@ import { ACTIVITY_PATH, navigate, useLocation } from '../../app/router'
 import { isReplayPath } from '../sharing/steps'
 import { useWallet } from '../../state/wallet'
 import { Button } from '../../ui/Button'
-import { Dial } from '../../ui/Dial'
+import { Dial, useDialType } from '../../ui/Dial'
+import { useWide } from '../../ui/hooks'
 import { SweldoLogo } from '../../ui/Logo'
 import { Question } from '../../ui/Question'
+import { BlankPaper, Stage } from '../../ui/Stage'
 import { WalletTile } from '../../ui/WalletTile'
 import './onboarding.css'
 
@@ -33,6 +35,8 @@ function savedRole(): Role | null {
  */
 export function FirstUse({ children, enabled = true }: { children: ReactNode; enabled?: boolean }) {
   const wallet = useWallet()
+  const wide = useWide()
+  const type = useDialType()
   const here = useLocation()
   const [role, setRole] = useState<Role | null>(savedRole)
   const [picked, setPicked] = useState(0)
@@ -67,7 +71,8 @@ export function FirstUse({ children, enabled = true }: { children: ReactNode; en
       {asking && createPortal(
         <div className="first-use" role="dialog" aria-modal="true" aria-labelledby="question-title">
           <div className="first-use-bar"><SweldoLogo /></div>
-          {asking === 'role' ? (
+          {/* The paper this person will be working with: a payroll to fill in, or the paydays coming to them. */}
+          <div className="first-use-page"><Stage paper={<BlankPaper title={(role ?? ROLES[picked].role) === 'employee' ? 'Every payday' : undefined} />}><div className="stage-main">{asking === 'role' ? (
             <Question
               id="role"
               title="What brings you here?"
@@ -75,12 +80,12 @@ export function FirstUse({ children, enabled = true }: { children: ReactNode; en
               detail={ROLES[picked].detail}
               actions={<Button label="Continue" large onClick={choose} />}
             >
-              <Dial label="What brings you here?" options={ROLES.map((item) => item.label)} index={picked} onChange={setPicked} size={72} hint />
+              <Dial label="What brings you here?" options={ROLES.map((item) => item.label)} index={picked} onChange={setPicked} {...type.pair} hint />
             </Question>
           ) : (
             <Question
               id="wallet"
-              art={<WalletTile />}
+              art={wide ? undefined : <WalletTile />}
               title="Connect your wallet."
               help={role === 'employer'
                 ? 'You’ll sign payroll with it. Sweldo never holds your money or your keys.'
@@ -92,7 +97,7 @@ export function FirstUse({ children, enabled = true }: { children: ReactNode; en
                 </>
               )}
             />
-          )}
+          )}</div></Stage></div>
         </div>,
         document.body,
       )}

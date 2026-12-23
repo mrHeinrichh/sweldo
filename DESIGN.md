@@ -23,7 +23,8 @@ Sweldo asks for one thing at a time and lets people feel what comes next.
    second accent colour, no decoration that doesn't explain something.
 5. **Thumb first.** Screens are designed at 375pt wide and fit without scrolling. The main button
    sits at the bottom, and stays above the keyboard. Desktop is the same screen with the payroll
-   printing beside it, never a denser one.
+   printing beside it, never a denser one. On anything wider than a phone no thumb is waiting at the
+   bottom, so the button follows its answer.
 6. **Motion answers people.** A wheel leans back before it rolls, rolls the way you push it, and
    settles onto its hole. Questions roll up for the next and down for the last. Nothing fades and
    slides up merely because it entered the viewport. The overview page adds one load sequence that
@@ -70,12 +71,15 @@ character by character, Manrope ExtraBold only in the "sweldo." wordmark.
 Scale: 12 caption, 14 body small and labels, 16 body, 21 title, 24 amount, 36 headline,
 48 to 60 display. Headlines run 800 weight with negative tracking.
 
-**Display.** Questions are 800 weight at -0.045em, 34 to 46 on phones, 60 on tablets, 64 on desktop.
-Page headlines are 44 to 56 on phones and 88 or more on desktop. Answers on the wheel are as large
-as the longest one allows, up to 104.
+**Display.** Every page's title is one size, `--page-title`, at 800 weight and -0.045em: 34 to 46 on
+phones, 60 on tablets, 46 to 60 on desktop, a step smaller in short windows. The overview's headline is
+44 to 56 on phones and 88 or more on desktop. Answers on the wheel are larger than the title and as
+large as the longest one allows, up to 120.
 
-**Space.** 4, 8, 12, 16, 24, 32, 48, 64. The page margin is 24 on phones; from `lg` the question,
-the wheel's answers and the button all start on the same line. **Radius** follows hierarchy: 6 paper,
+**Space.** 4, 8, 12, 16, 24, 32, 48, 64. One pair of margins, `--page-left` and `--page-right`: 24 on
+phones, 40 on tablets, 88 and 32 or more from `lg`. The logo, the title, the answer, the button and the
+footer start on the left one. The wallet button and the paper end on the right one. No page sets margins
+or a title size of its own. **Radius** follows hierarchy: 6 paper,
 10 fields, 14 panels, 22 sheets, and buttons are pills. **Motion:** 160ms quick, 280ms standard,
 480ms deliberate, ease-out-cubic to enter, ease-in-out-cubic to move.
 
@@ -100,10 +104,32 @@ Use these sparingly; each one means something.
 
 ## Patterns
 
+**The page** (`Stage`). Every question, My pay, the start page, the activity log and the welcome are the
+same page, so nothing moves from one to the next.
+
+- From `lg` it has two columns: the question on the left, and on the right the paper it is about, 400
+  wide, its top edge level with the title's capitals. The title and the paper are in the same place on
+  every page, and the wheel and the button on every page with a wheel.
+- Everything about a question hangs together: title, answer, a line about the answer, button. The page
+  is no taller than it needs to be. Room left over in the window goes above and below that group, never
+  between its parts.
+- The paper (`Slip`) is exactly as long as what's on it. It feeds out a line when one is added, and its
+  last line sums up the ones that don't fit.
+- Tablets have the same page without the paper, set larger. Phones have the title at the top, the button
+  under the thumb, and the wheel gets what's between them.
+- A paper people open and read down, like past payrolls, makes the page scroll, not the paper. The
+  question stays beside it.
+
 **The wheel** (`Dial`). For choosing one of a known set: how often, how many, which payday.
 
 - The choice on the reading line is full ink; the ones either side are half strength and curve
   away. Exactly one hole is punched violet, and it marks the choice.
+- A choice is a whole word or it isn't there. The type is as large as it can be with the next one still
+  whole (`sizeForWhole`), and it is never sliced or faded out by an edge.
+- From `lg` the wheel is a whole ring running off the edges of the page. The answer starts exactly on the
+  margin; the wheel keeps its distance from the answer, not the other way round.
+- Paydays run on from the first (`lead`): it sits right under the title with the next one below it, and
+  the button follows. A wheel of two opens with the pair in the middle of its space (`pairedOn`).
 - Drag, flick, tap a neighbour, scroll over it, or use the arrow keys. Number wheels can be typed.
 - It spins in when a screen opens, and keeps turning into the next question's answers.
 - What the choice means sits right above the button and changes at every hole.
@@ -128,7 +154,9 @@ Use these sparingly; each one means something.
 - The button names what comes next. A second, quieter action is allowed when there is another way to
   answer ("Choose the last payday instead").
 - Closing keeps the draft.
-- A screen with nothing to choose shows one object, with the words beside the button.
+- The line above the button (`detail`) is the only place a page talks back: what the answer means, what is
+  happening, or what went wrong. It has its room even when it's empty, so the button never moves for it.
+- A screen with nothing to choose shows one object on phones, with the words beside the button.
 
 **Typed answers** are set large on a ruled line. Errors appear when someone tries to go on, say how
 to fix it, and shake once. A wallet address shows all 56 characters, so it can be checked.
@@ -162,7 +190,9 @@ where the money is needed: on the start page, in place of the lock, and in place
 
 - Nobody is asked to approve a payroll their wallet can't pay for. Where free money covers it, that's
   the button; where it doesn't, the button goes back to the amount.
-- One offer on screen at a time. It says how much, and that it has no real value.
+- One offer on screen at a time. It says that the money is free and has no real value.
+- On a page it is the line above the button and the button itself, never a box (`useFreeMoney`). Whatever
+  the page's button was turns quiet beside it.
 - The money counts once Stellar shows it, not when the service that gives it says so.
 
 **While money moves** (`useLockRun`, a claim on My pay, `ActivityProgress` everywhere else) it is the
@@ -192,6 +222,10 @@ only thing on screen, and it is never a spinner.
 - Shorter waits, and waits inside a sheet, use the same strip laid flat: one hole to a step,
   finished steps punched, the one under way in front with the punch over it.
 
+**The receipt** (`PayrollProofCard`) carries two records, the payroll's transaction and the registry's.
+They sit side by side where they fit, so the receipt is as long with the second as without it and the
+button under it doesn't move while that one catches up.
+
 **My pay** puts the next payday in front. The same button waits, claims, then offers the next one.
 
 **The overview** says four things, in this order, and nothing else: what Sweldo is (the hero and its
@@ -215,12 +249,18 @@ facts). It ends with the two ways in. Anything that repeats one of these comes o
 a sample. Wallet addresses are never invented. A draft someone has started is kept until it's locked.
 
 **Notices** sit next to the action that caused them, say what happened and what to do next,
-and never apologise. Next to a button they are a line of type, not a box: red, with one shake, when
-something went wrong; plain when it was the person's own choice, like declining in their wallet. A
-wallet is called by its name, and when no money moved, the line says so.
+and never apologise. Next to a button they are a line of type, not a box: red, with one shake (`Trouble`),
+when something went wrong; plain when it was the person's own choice, like declining in their wallet. A
+wallet is called by its name, and when no money moved, the line says so. What a browser or a server says
+is never shown as it is ("Failed to fetch").
+
+**Toasts** are for something that finished and needs nothing. They never cover a button: from the top on
+phones and tablets, and at the foot of the paper's column from `lg`.
 
 **Sheets and dialogs.** Dialogs on wide screens, bottom sheets on phones. A sheet that is
-signing something can't be dismissed by tapping outside it.
+signing something can't be dismissed by tapping outside it. Their buttons are the app's own, with the one
+that does it first and what it does in its words: "Choose Feb 25", "Cancel 8 payouts", never "OK". On the
+calendar the day picked is the biggest thing.
 
 ## Copy
 
@@ -229,6 +269,8 @@ signing something can't be dismissed by tapping outside it.
 - Write for the person getting paid: "Your pay is in your wallet", not "Claim transaction
   confirmed".
 - Numbers carry units: "4 payouts of 110 XLM".
+- Money is read, not audited: two decimals, or three figures of anything under 1 (`formatMoney`). A total
+  that doesn't divide evenly says so once, "about 222.22 XLM". The exact amount is on the receipt.
 - Errors explain the fix: "Add a wallet address for each employee."
 
 ## Marketing visuals
@@ -249,6 +291,8 @@ stock people, hands, multiple phones, distorted devices, garbled text, all-caps 
 
 - It asks one thing, and the button says what comes next.
 - What can be chosen next is already in view.
+- Its title, answer and button start on the margin, the paper is level with the title, and any empty space
+  is around them, not between them.
 - It reads cleanly without the accent colour.
-- It works at 360 x 600, 390pt and 1440px, with the keyboard open, with keyboard only, and with
+- It works at 320 x 568, 390pt, 768 x 1024, 1344 x 678 and 1440px, with the keyboard open, with keyboard only, and with
   reduced motion.

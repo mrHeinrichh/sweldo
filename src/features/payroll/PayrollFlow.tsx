@@ -4,13 +4,13 @@ import { goBack, navigate, useLocation } from '../../app/router'
 import { useAccount } from '../../state/account'
 import { tryUnits } from '../../state/amount'
 import { hasValidAddress, usePayrollForm, type PayrollRecipient } from '../../state/payroll-form'
-import { SAMPLE_NAMES } from '../../lib/schedule'
 import { useEvidenceShot } from '../../state/evidence'
 import { useWallet } from '../../state/wallet'
 import { Button } from '../../ui/Button'
 import { useKeyboardSpace, useWide } from '../../ui/hooks'
 import { AnimatedNotice } from '../../ui/Notice'
 import { Question, QuestionBar } from '../../ui/Question'
+import { Stage } from '../../ui/Stage'
 import { FeedbackButton, FeedbackFormLink, useAskForFeedback } from '../sharing/FeedbackPrompt'
 import { useLockRun } from './LockRun'
 import { firstName, usePersonProblems } from './person'
@@ -155,14 +155,6 @@ export function PayrollFlow() {
     start: 'When’s the first payday?',
     review: 'Ready to lock it?',
   }
-  const help: Partial<Record<PayrollStep, ReactNode>> = {
-    who: SAMPLE_NAMES.includes(person.name)
-      ? 'A sample name to start with. Tap it to use a real one.'
-      : 'Only you see this name. It isn’t written to Stellar.',
-    wallet: 'Their Stellar wallet address. It starts with G.',
-    pay: 'The total. Next you’ll split it into paydays.',
-    review: 'You can cancel a payday until it arrives.',
-  }
 
   const nextStep = stepAfter(step, { fixing, people: people.length })
   const nextLabel = step === 'start' && schedule.needsDate
@@ -191,8 +183,8 @@ export function PayrollFlow() {
       )
 
   return (
-    <div className="payroll-flow">
-      <form ref={root} className="payroll-questions" noValidate onSubmit={(event: FormEvent) => { event.preventDefault(); if (step !== 'review') forward() }}>
+    <Stage paper={<PaySlip step={step} locked={locked && (run.punched || !running)} front={running ? run.front : null} />}>
+      <form ref={root} className="stage-main" noValidate onSubmit={(event: FormEvent) => { event.preventDefault(); if (step !== 'review') forward() }}>
         <QuestionBar
           at={locked ? PAYROLL_STEPS.length : stepIndex(step)}
           of={PAYROLL_STEPS.length}
@@ -205,7 +197,7 @@ export function PayrollFlow() {
           id={finishing ? run.stage : `${step}:${person.id}`}
           direction={finishing ? 1 : direction}
           title={finishing ? run.title : titles[step]}
-          help={finishing ? run.help : help[step]}
+          help={finishing ? run.help : step === 'review' ? 'You can cancel a payday until it arrives.' : undefined}
           plain={!isScheduleStep(step) && !running}
           steady={running}
           detail={running ? run.detail : isScheduleStep(step) ? schedule.answers[step].detail : step === 'review' && !finishing ? lockStep.detail : undefined}
@@ -223,8 +215,7 @@ export function PayrollFlow() {
         <p className="sr-only" role="status">{finishing ? run.title : ''}</p>
         {schedule.calendar}
       </form>
-      {wide && <PaySlip step={step} locked={locked && (run.punched || !running)} front={running ? run.front : null} />}
-    </div>
+    </Stage>
   )
 }
 

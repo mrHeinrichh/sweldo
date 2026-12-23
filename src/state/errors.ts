@@ -34,6 +34,9 @@ function rejectedMessage(codes: string[]) {
   return null
 }
 
+/** What Chrome, Safari, Firefox and the Stellar SDK say when a request never got an answer. */
+const UNREACHED = /^(Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?|Network Error)$/i
+
 export function friendlyError(error: unknown): string {
   if (isNotFound(error)) return "This wallet isn't on Stellar Testnet yet. Use “Get free test XLM”, then try again."
   const codes = resultCodes(error)
@@ -43,10 +46,7 @@ export function friendlyError(error: unknown): string {
   }
   const status = (error as { response?: { status?: number } })?.response?.status
   if (status === 429) return 'Stellar Testnet is rate-limiting requests. Wait a few seconds and retry.'
-  if (error instanceof TypeError && /fetch|network/i.test(error.message)) {
-    return "Couldn't reach Stellar Testnet. Check your connection and retry."
-  }
-  if ((error as { message?: string })?.message === 'Network Error') {
+  if (UNREACHED.test((error as { message?: string })?.message ?? '') || (error instanceof TypeError && /fetch|network/i.test(error.message))) {
     return "Couldn't reach Stellar Testnet. Check your connection and retry."
   }
   return error instanceof Error ? error.message : String(error)

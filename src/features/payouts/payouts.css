@@ -1,7 +1,5 @@
 /* My pay: one payday in front, the rest on the wheel. */
-.pay-view { flex: 1; min-height: 0; display: flex; }
-.pay-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.pay-bar { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 14px 24px 4px; }
+.pay-bar { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 14px var(--page-right) 4px var(--page-left); }
 .pay-connect { display: block; width: 100%; }
 .pay-detail { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 14px; }
 .pay-detail .sw-link { font-size: 14px; }
@@ -13,15 +11,9 @@
 /* A stamp that follows a claim waits for the punch to go through first. */
 .pay-mark .sw-stamp.animate { animation-delay: 140ms; }
 
-/* Every payday, beside the wheel on wide screens */
-.payday-list { flex: none; align-self: flex-end; width: 420px; margin-right: max(32px, calc((100vw - 1120px) / 2 + 32px)); }
-.payday-list > .sw-paper { border-bottom: 0; border-radius: var(--r-card) var(--r-card) 0 0; box-shadow: 0 -10px 40px -12px rgba(20, 33, 58, .14); }
-.payday-list-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-md); min-height: 72px; padding: 0 var(--s-lg); border-bottom: 1px solid var(--rule); background: #fff; }
-.sw-paper-rows > .payday-lines { max-height: min(58vh, 560px); overflow-y: auto; background: none; }
-.payday-line {
-  display: flex; align-items: center; gap: var(--s-md); width: 100%; min-height: 50px; padding: 0 var(--s-lg);
-  border: 0; background: #fff; color: var(--ink-muted); text-align: left; transition: background-color 160ms ease-out, color 160ms ease-out;
-}
+/* Every payday, on the paper beside the wheel */
+.sw-paper-rows > .payday-lines { background: none; }
+.payday-line { border: 0; background: #fff; color: var(--ink-muted); text-align: left; transition: background-color 160ms ease-out, color 160ms ease-out; }
 .payday-line:nth-child(odd) { background: var(--greenbar); }
 .payday-line .t-figures { color: inherit; font-size: 15px; }
 .payday-line:hover { color: var(--ink); }
@@ -30,19 +22,22 @@
 .payday-line-amount { margin-left: auto; }
 
 /* Claimed */
-.claimed-list { max-width: 620px; }
 .claimed-line { display: flex; align-items: center; gap: var(--s-md); min-height: 60px; padding: 8px var(--s-lg); }
 .claimed-line.is-new { animation: claimed-in 420ms var(--ease-enter) both; }
 @keyframes claimed-in { from { opacity: 0; transform: translateY(-30%); } }
 .claimed-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .claimed-text .t-figures { font-size: 16px; }
 
-@media (min-width: 640px) and (max-width: 1023px) { .pay-bar { padding: 20px 40px 4px; } }
-@media (min-width: 1024px) {
-  .pay-bar { justify-content: flex-start; gap: 12px; padding: 24px 0 0 max(88px, calc((100vw - 1120px) / 2 + 32px)); }
+@media (min-width: 640px) {
+  .pay-bar { padding-top: 20px; }
   .pay-connect { width: auto; }
   .pay-connect > .sw-button { min-width: 240px; }
   .pay-detail { justify-content: flex-start; }
+}
+@media (min-width: 1024px) {
+  .pay-bar { justify-content: flex-start; gap: 12px; height: var(--page-bar); padding: 0 0 0 var(--page-left); }
+  .pay-bar > .segmented { align-self: center; }
+  .pay-connect > .sw-button { min-width: clamp(200px, 18vw, 240px); }
 }
 
 /* Conversion */

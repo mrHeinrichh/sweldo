@@ -38,6 +38,8 @@
 .sw-button.tone-secondary { --bg: #fff; --bg-hover: #fff; --fg: var(--ink); --border: var(--rule); --glow: rgba(20, 33, 58, .16); }
 .sw-button.tone-quiet { --bg: transparent; --bg-hover: var(--stamp-wash); --fg: var(--stamp); --border: transparent; padding: 0 10px; }
 .sw-button.tone-danger { --bg: #fff; --bg-hover: var(--danger-wash); --fg: var(--danger); --border: rgba(179, 38, 30, .35); --glow: rgba(179, 38, 30, .16); }
+/* Where pressing it is the yes. */
+.sw-button.tone-danger.is-filled { --bg: var(--danger); --bg-hover: #8E1D17; --fg: #fff; --border: var(--danger); }
 
 .sw-icon-button {
   display: inline-grid; place-items: center; flex: none;
@@ -114,10 +116,8 @@
 @keyframes sw-pop { from { transform: scale(0); } }
 
 /* Layout */
-.sw-content { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+.sw-content { width: 100%; padding: 0 var(--page-right) 0 var(--page-left); }
 .sw-content.flush { padding: 0; }
-@media (min-width: 640px) { .sw-content { padding: 0 24px; } }
-@media (min-width: 1024px) { .sw-content { padding: 0 32px; } }
 
 /* Payroll paper */
 .sw-paper {
@@ -224,24 +224,28 @@
 @keyframes sw-dialog-in { from { opacity: 0; transform: scale(.94); } }
 @keyframes sw-sheet-up { from { transform: translateY(100%); } }
 
-/* Toast: Flutter's floating snackbar. */
-.sw-toast-host { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; display: flex; justify-content: center; pointer-events: none; padding: 0 16px calc(16px + env(safe-area-inset-bottom)); }
+/* Toast. It never covers a button: below `lg` those are at the bottom, so it comes down from the top; on wide screens it
+   sits at the foot of the paper's column. */
+.sw-toast-host { position: fixed; top: 0; left: 0; right: 0; z-index: 45; display: flex; justify-content: center; pointer-events: none; padding: calc(10px + env(safe-area-inset-top)) 16px 0; }
 .sw-toast {
   pointer-events: auto; display: flex; align-items: center; gap: var(--s-lg); width: 100%; max-width: 640px;
   min-height: 48px; padding: 14px 16px; border-radius: var(--r-field);
   background: var(--ink); color: #fff; font: 600 14px/1.3 var(--font);
   box-shadow: 0 6px 10px rgba(0, 0, 0, .14), 0 1px 18px rgba(0, 0, 0, .12);
-  animation: sw-toast-in 250ms var(--ease-enter);
+  animation: sw-toast-in 250ms var(--ease-enter); --from: -12px;
 }
 .sw-toast span { flex: 1; }
 .sw-toast.leaving { opacity: 0; transition: opacity 200ms ease-in; }
 .sw-toast-action { color: #C9BBFF; font-weight: 600; text-decoration: none; text-transform: none; white-space: nowrap; }
 .sw-toast-action:hover { text-decoration: underline; }
-@keyframes sw-toast-in { from { opacity: 0; transform: translateY(12px); } }
-@media (max-width: 1023px) { .sw-toast-host { bottom: 66px; } }
+@keyframes sw-toast-in { from { opacity: 0; transform: translateY(var(--from)); } }
+@media (min-width: 1024px) {
+  .sw-toast-host { top: auto; bottom: 0; justify-content: flex-end; padding: 0 var(--page-right) calc(16px + env(safe-area-inset-bottom)) 0; }
+  .sw-toast { max-width: 400px; --from: 12px; }
+}
 
 
-/* Dialogs (Material 3 shapes, Sweldo colors) */
+/* Dialogs */
 .sw-dialog-layer { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; padding: 24px; }
 .sw-dialog {
   position: relative; max-width: 560px; min-width: 280px; max-height: calc(100dvh - 48px); overflow: auto; outline: none;
@@ -251,40 +255,36 @@
 }
 .sw-alert { padding: 24px; width: 100%; max-width: 468px; }
 .sw-alert-body { margin-top: 16px !important; }
-.sw-alert-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
-.filled-button {
-  height: 40px; padding: 0 24px; border: 0; border-radius: 20px; cursor: pointer;
-  background: var(--stamp); color: #fff; font: 600 14px/1.3 var(--font);
-  transition: box-shadow 160ms ease-out, filter 160ms ease-out;
-}
-.filled-button:hover { box-shadow: 0 1px 3px rgba(0, 0, 0, .2); filter: brightness(1.08); }
-.filled-button.danger { background: var(--danger); }
+.sw-alert-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 24px; }
+@media (max-width: 479px) { .sw-alert-actions { flex-direction: column; align-items: stretch; gap: 4px; } }
 .text-button {
   height: 40px; padding: 0 12px; border: 0; border-radius: 20px; background: none; cursor: pointer;
   color: var(--stamp); font: 600 14px/1.3 var(--font);
 }
 .text-button:hover { background: rgba(91, 60, 196, .08); }
-.text-button:focus-visible, .filled-button:focus-visible { outline: 2px solid var(--stamp); outline-offset: 2px; }
+.text-button:focus-visible { outline: 2px solid var(--stamp); outline-offset: 2px; }
 
-.sw-date { width: 360px; padding: 0 0 8px; }
-.sw-date-header { display: flex; flex-direction: column; gap: 36px; padding: 16px 12px 12px 24px; }
-.sw-date-help { font: 600 14px/1.3 var(--font); color: var(--ink-muted); }
-.sw-date-headline { font: 400 32px/1.25 var(--font); color: var(--ink); }
-.sw-date-divider { height: 1px; background: var(--rule); }
-.sw-date-nav { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px 0 24px; height: 52px; }
-.sw-date-month { font: 600 14px/1.3 var(--font); color: var(--ink-muted); }
-.sw-date-arrows { display: flex; }
-.sw-date-arrows button { display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: none; color: var(--ink-muted); cursor: pointer; }
+/* Everything on the calendar starts on the same margin, the first column's days too. */
+.sw-date { width: min(368px, 100%); padding: 24px; }
+.sw-date-help { margin: 0; font: 600 16px/1.3 var(--font); color: var(--ink-muted); }
+.sw-date-headline { margin: 4px 0 0; font: 800 40px/1.05 var(--font); letter-spacing: -.045em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.sw-date-nav { display: flex; align-items: center; justify-content: space-between; height: 44px; margin-top: 16px; }
+.sw-date-month { font: 700 16px/1.3 var(--font); color: var(--ink); }
+.sw-date-arrows { display: flex; margin-right: -12px; }
+.sw-date-arrows button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; transition: background-color 160ms ease-out; }
 .sw-date-arrows button:hover:not(:disabled) { background: rgba(20, 33, 58, .06); }
-.sw-date-arrows button:disabled { opacity: .38; cursor: default; }
-.sw-date-grid { display: grid; grid-template-columns: repeat(7, 48px); justify-content: center; padding: 0 12px; }
-.sw-date-weekday { display: grid; place-items: center; height: 48px; font: 400 16px/1.5 var(--font); color: var(--ink); }
+.sw-date-arrows button:disabled { opacity: .3; cursor: default; }
+.sw-date-arrows button:focus-visible, .sw-date-day:focus-visible { outline: 2px solid var(--stamp); outline-offset: 2px; }
+.sw-date-grid { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; margin: 0 -1px; }
+.sw-date-weekday { display: grid; place-items: center; height: 32px; font: 600 13px/1 var(--font); color: var(--ink-muted); }
 .sw-date-day {
-  width: 40px; height: 40px; margin: 4px; border: 1px solid transparent; border-radius: 50%; background: none; cursor: pointer;
-  font: 400 16px/1 var(--font); color: var(--ink);
+  width: min(44px, 100%); aspect-ratio: 1; padding: 0; border: 1.5px solid transparent; border-radius: 50%; background: none; cursor: pointer;
+  font: 600 16px/1 var(--font); color: var(--ink); font-variant-numeric: tabular-nums; transition: background-color 120ms ease-out;
 }
-.sw-date-day:hover:not(:disabled) { background: rgba(20, 33, 58, .06); }
-.sw-date-day.today { border-color: var(--stamp); color: var(--stamp); }
-.sw-date-day.selected { background: var(--stamp); border-color: var(--stamp); color: #fff; }
-.sw-date-day:disabled { color: rgba(20, 33, 58, .38); cursor: default; }
-.sw-date-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 8px 12px 4px; }
+.sw-date-day:hover:not(:disabled) { background: rgba(91, 60, 196, .08); }
+.sw-date-day.today { border-color: var(--rule); }
+.sw-date-day.selected, .sw-date-day.selected:hover { background: var(--stamp); border-color: var(--stamp); color: #fff; font-weight: 700; }
+.sw-date-day:disabled { color: #A9B3A8; font-weight: 500; cursor: default; }
+.sw-date-actions { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+.sw-date-actions > .sw-button:first-child { flex: 1; }
+@media (max-width: 359px) { .sw-date { padding: 16px; } .sw-date-headline { font-size: 34px; } .sw-date-actions > .sw-button { padding: 0 14px; } }

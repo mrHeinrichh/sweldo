@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
-import { arrive, HOLES, indexAtOffset, indexTyped, presence, resist, restingIndex, roll, STEP } from '../src/ui/dial-math.ts'
+import { arrive, HOLES, indexAtTap, indexTyped, labelReach, pairedOn, presence, resist, restingIndex, roll, runningOn, sizeForWhole, STEP, stepOf } from '../src/ui/dial-math.ts'
+import { aboutMoney, formatMoney } from '../src/state/amount.ts'
 import { setupNeeded } from '../src/features/account/setup.ts'
 import { PAYROLL_PATH, PAYROLL_STEPS, stepAfter, stepBefore, stepFromPath, stepPath } from '../src/features/payroll/steps.ts'
 
@@ -64,13 +65,14 @@ test('the next choice is always in view, and the chosen one always leads', () =>
 })
 
 test('tapping a neighbour picks it, and tapping bare wheel picks nothing', () => {
-  const radius = 240
-  const at = (holes) => radius * Math.sin(holes * STEP)
-  assert.equal(indexAtOffset(0, radius, 1, 4), 1)
-  assert.equal(indexAtOffset(at(1), radius, 1, 4), 2)
-  assert.equal(indexAtOffset(at(-1), radius, 1, 4), 0)
-  assert.equal(indexAtOffset(at(-2), radius, 1, 4), null)
-  assert.equal(indexAtOffset(radius + 1, radius, 1, 4), null)
+  // Both ends of a label, one hole after another: a long one reaches far enough out to be level with the next.
+  for (const out of [240, 640]) {
+    const tap = (holes, step = STEP) => indexAtTap(out * Math.cos(holes * step), out * Math.sin(holes * step), 1, 4, step)
+    assert.deepEqual([-1, 0, 1, 2].map((holes) => tap(holes)), [0, 1, 2, 3])
+    assert.deepEqual([-2, 3].map((holes) => tap(holes)), [null, null])
+    assert.equal(tap(1, stepOf(30)), 2)
+  }
+  assert.equal(indexAtTap(-10, 0, 1, 4), null)
 })
 
 test('a wheel of numbers can be typed', () => {
@@ -88,6 +90,58 @@ test('the wheel draws the choice with its neighbours either side, one of them in
   const shown = [...html.matchAll(/opacity:([\d.]+)[^>]*>([^<]+)<\/span>/g)].map(([, opacity, label]) => [label, Number(opacity)])
   assert.deepEqual(shown.filter(([, opacity]) => opacity === 1).map(([label]) => label), ['Every day'])
   assert.deepEqual(shown.filter(([, opacity]) => opacity === 0.5).map(([label]) => label), ['Every minute', 'Every week'])
+})
+
+/** Every label a wheel draws, with how strongly it shows and how far down it sits. */
+const drawn = (props) => [...renderToStaticMarkup(createElement(DialFace, { width: 900, rim: 46, ...props })).matchAll(/opacity:([\d.]+)[^>]*translate\([-\d.]+px, ([-\d.]+)px\)[^>]*>([^<]+)<\/span>/g)]
+  .map(([, opacity, y, label]) => ({ label, opacity: Number(opacity), y: Number(y) }))
+
+test('the next choice is a whole word or nothing, never a slice of one', () => {
+  for (const [room, pitch, width] of [[150, 1.5, 5.4], [230, 1.5, 0.6], [300, 1.2, 7]]) {
+    const size = sizeForWhole(room, pitch, width)
+    assert.ok(labelReach(size, pitch, width, STEP) <= room + 1, `${size} fits in ${room}`)
+    assert.ok(labelReach(size * 1.1, pitch, width, STEP) > room, `${size} is as large as it can be`)
+  }
+  // Turned further round, a long label's far end swings out past a short one's.
+  assert.ok(labelReach(60, 1.5, 6, STEP) > labelReach(60, 1.5, 1, STEP))
+  const labels = ['Every minute', 'Every day', 'Every week', 'Every month', 'Every year'], widest = 5.4
+  const roomy = { height: 2 * labelReach(60, 1.5, widest, STEP), size: 60, labels, position: 2, widest }
+  assert.deepEqual(drawn(roomy).filter(({ opacity }) => opacity >= 0.5).map(({ label }) => label), ['Every day', 'Every week', 'Every month'])
+  // The two beyond them would be cut by the edge, so they aren't there at all.
+  assert.deepEqual(drawn(roomy).length, 3)
+  assert.equal(drawn({ ...roomy, widest: undefined }).length, 5)
+})
+
+test('paydays in order start near the title, with the next one under the first', () => {
+  for (const [height, lead] of [[302, 24], [440, 20], [190, 8]]) {
+    const { size, line } = runningOn(height, lead, 80, 1.5, 3.2)
+    assert.ok(line - size * 0.45 >= lead - 0.01, 'the first is never cut by the title')
+    assert.ok(line + labelReach(size, 1.5, 3.2, STEP) <= height + 1, 'and the next is whole')
+    const [first, next] = drawn({ height, size, line, labels: ['Dec 31', 'Jan 7', 'Jan 14'], position: 0, widest: 3.2 })
+    assert.deepEqual([first.label, first.opacity, first.y], ['Dec 31', 1, line])
+    assert.equal(next.label, 'Jan 7')
+    assert.ok(next.y > line)
+  }
+})
+
+test('a wheel of two opens with the pair in the middle, and shows both whichever is in front', () => {
+  const step = stepOf(40), labels = ['Paying my team', 'Getting paid'], widest = 7.3
+  for (const [height, largest] of [[420, 84], [311, 84], [335, 42]]) {
+    const { size, line } = pairedOn(height, largest, 1.25, widest, step)
+    assert.ok(size <= largest)
+    for (const position of [0, 1]) {
+      const both = drawn({ height, size, line, pitch: 1.25, holes: 40, labels, position, widest })
+      assert.deepEqual(both.map(({ opacity }) => opacity).sort(), [0.5, 1], `both are whole at ${height} with ${labels[position]} in front`)
+      if (position === 0) assert.ok(Math.abs((both[0].y + both[1].y) / 2 - height / 2) < size * 0.1, 'the pair is in the middle')
+    }
+  }
+})
+
+test('money is read at a glance: two decimals, and it says when that is rounded', () => {
+  assert.deepEqual(['222.2222222', '2000', '1234567.891', 250, '1,800.5', 0].map(formatMoney), ['222.22', '2,000', '1,234,567.89', '250', '1,800.5', '0'])
+  assert.deepEqual(['0.0333333', '0.0000001', '0.5'].map(formatMoney), ['0.0333', '0.0000001', '0.5'], 'a small amount never reads as nothing')
+  assert.equal(formatMoney(2222222222n), '222.22', 'stroops too')
+  assert.deepEqual(['222.2222222', '250', '0.0333333', 2222222222n, 2500000000n].map(aboutMoney), ['about 222.22', '250', 'about 0.0333', 'about 222.22', '250'])
 })
 
 test('a menu opens with one choice in front and every other one in view', () => {
