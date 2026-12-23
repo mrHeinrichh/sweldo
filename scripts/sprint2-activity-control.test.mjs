@@ -108,6 +108,18 @@ test('a payment Stellar doesn’t have is shown, and not counted', () => {
   assert.deepEqual(slots(html), [1, 0, 0])
 })
 
+test('the summary counts each kind separately, and only once there is a record', () => {
+  const totals = (html) => Object.fromEntries([...html.matchAll(/<dt>([^<]+)<\/dt><dd>(\d+)<\/dd>/g)].map(([, what, count]) => [what, Number(count)]))
+  const connection = { ...SAMPLE_EVENT, eventId: SAMPLE_EVENT.eventId.replace(/.$/, '0'), type: 'wallet_connected', transactionHash: undefined }
+  const both = { ...ON, events: [connection, SAMPLE_EVENT], pending }
+  assert.deepEqual(totals(render(both)), { 'Payrolls locked': 1, Claims: 0, 'Wallet connections': 1, Sessions: 1 })
+  assert.match(render(both), /Stellar confirmed the payrolls and claims\. Connections and sessions don’t count people\./)
+  for (const state of [OFF, ON, { ...ON, pending }]) assert.deepEqual(totals(render(state)), {})
+  // A payment Stellar turned out not to have leaves the totals too.
+  assert.deepEqual(totals(render(both, { file: { step: 'saved', records: 1, payments: 0, unconfirmed: [SAMPLE_EVENT.eventId] } })),
+    { 'Payrolls locked': 0, Claims: 0, 'Wallet connections': 1, Sessions: 1 })
+})
+
 test('a browser that refuses to save says what to do about it', () => {
   assert.doesNotMatch(render(OFF), /role="alert"/)
   assert.match(render(OFF, { blocked: true }), /role="alert".*blocking site storage.*Allow it for this site, then try again\./)

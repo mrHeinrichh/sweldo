@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { isActivityEvent } from '../src/lib/activity/events.ts'
+import { isActivityEvent, SAMPLE_EVENT } from '../src/lib/activity/events.ts'
 import { checkOnLedger } from '../src/lib/activity/ledger.ts'
 import { CONSENT_KEY, createActivityLog, LOG_KEY, SESSION_KEY } from '../src/lib/activity/log.ts'
 import { activityReader, LEDGER_CASES, REPLAYED_HASHES, REPLAYED_REPORTS, UNLISTED_HASH } from './fixtures/sprint2-horizon.mjs'
@@ -178,6 +178,13 @@ test('blocked or full storage never interrupts a payment', async () => {
   full.walletConnected('xbull')
   await full.transactionSubmitted(FUNDING, FUNDING_HASH, 'xbull')
   assert.deepEqual(full.state().events, [])
+})
+
+test('a record copied into storage, under its own ID or a new one, is still one record', () => {
+  const local = memoryStore()
+  const copy = { ...SAMPLE_EVENT, eventId: SAMPLE_EVENT.sessionId }
+  local.setItem(LOG_KEY, JSON.stringify({ events: [SAMPLE_EVENT, copy, null, SAMPLE_EVENT], pending: [] }))
+  assert.deepEqual(browser({ local }).log.state().events, [SAMPLE_EVENT])
 })
 
 test('damaged or edited storage is ignored', () => {

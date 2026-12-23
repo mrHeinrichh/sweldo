@@ -89,7 +89,20 @@ Pending transactions are never counted as events.
 
 ## Duplicates
 
-An event is added once per `eventId` and once per `transactionHash`. A reload, a second tab, a retry or the same hash reported as a different type adds nothing.
+An event is added once per `eventId` and once per `transactionHash`. A reload, a second tab, a retry or the same hash reported as a different type adds nothing. Neither does a copy written straight into the browser's storage.
+
+## Summary
+
+The log adds its records up in four counts, which are never added together:
+
+| Count | What it counts |
+| --- | --- |
+| Payrolls locked | `schedule_funding_confirmed` records |
+| Claims | `worker_claim_confirmed` records |
+| Wallet connections | `wallet_connected` records |
+| Sessions | Different values of `sessionId` in those records |
+
+A failed, rejected, cancelled or pending action has no record, so it is in none of them. A payment that the export can't confirm on Stellar stops being counted. The exported file gives the same four numbers.
 
 ## Export
 
@@ -142,4 +155,4 @@ time_utc,event_type,confirmed_by,transaction_hash,wallet,network,session_id,even
 - xBull cannot report its network. Sweldo asks it for Testnet and checks the signature against Testnet.
 - If Horizon times out while a funding transaction is being submitted, Sweldo has no hash and records nothing, even if it lands later. The log can undercount but not overcount.
 
-The activity summary and the control that clears saved records follow later in Week 2.
+The control that clears saved records follows later in Week 2.

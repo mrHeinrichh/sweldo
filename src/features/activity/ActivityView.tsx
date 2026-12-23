@@ -14,6 +14,7 @@ import { PayrollPaper, PunchSlot, type PunchState } from '../../ui/Paper'
 import { Question } from '../../ui/Question'
 import { OpenSlip, Stage } from '../../ui/Stage'
 import { FileLine } from './FileLine'
+import { Tally } from './Tally'
 import './activity.css'
 
 /** What can be recorded, in the words the app's own buttons use, and when. */
@@ -131,17 +132,20 @@ function Records({ state, left }: { state: ActivityState; left: Set<string> }) {
   const [open, setOpen] = useState<string | null>(null)
   // Only a record that arrives while someone is looking prints itself.
   const [seen] = useState(() => new Set(lines.map((line) => line.key)))
-  const counted = state.events.length - left.size
+  const counted = state.events.filter((event) => !left.has(event.eventId))
   const title = state.events.length ? 'Your records' : 'What gets recorded'
   const list = (
-    <ul className="log-lines">
-      {lines.map((line) => (
-        <LogLine key={line.key} line={line} fresh={!line.sample && !seen.has(line.key)} open={open === line.key} onToggle={() => setOpen(open === line.key ? null : line.key)} />
-      ))}
-    </ul>
+    <>
+      {state.events.length > 0 && <Tally events={counted} />}
+      <ul className="log-lines">
+        {lines.map((line) => (
+          <LogLine key={line.key} line={line} fresh={!line.sample && !seen.has(line.key)} open={open === line.key} onToggle={() => setOpen(open === line.key ? null : line.key)} />
+        ))}
+      </ul>
+    </>
   )
   return wide
-    ? <OpenSlip label={title} header={<><h2 className="t-title m0">{title}</h2>{counted > 0 && <span className="t-amount">{counted}</span>}</>}>{list}</OpenSlip>
+    ? <OpenSlip label={title} header={<><h2 className="t-title m0">{title}</h2>{counted.length > 0 && <span className="t-amount">{counted.length}</span>}</>}>{list}</OpenSlip>
     : <PayrollPaper>{list}</PayrollPaper>
 }
 

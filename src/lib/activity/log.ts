@@ -73,7 +73,8 @@ export function createActivityLog({
     const { events, pending } = parse(local.getItem(LOG_KEY))
     return {
       consentedAt: isUtcTime(grantedAt) ? grantedAt : null,
-      events: Array.isArray(events) ? events.filter(isActivityEvent) : [],
+      // Each one once, whatever storage was made to hold.
+      events: Array.isArray(events) ? events.filter(isActivityEvent).reduce<ActivityEvent[]>(addEvent, []) : [],
       pending: Array.isArray(pending) ? pending.filter(isPending) : [],
     }
   }
