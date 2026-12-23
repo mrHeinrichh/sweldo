@@ -53,6 +53,29 @@ export function useNow(intervalMs = 1000) {
   return now
 }
 
+/**
+ * True once `stage` has lasted `milliseconds` in front of somebody. Time away from the page doesn't count: whoever
+ * comes back from their wallet app has only just started to wait.
+ */
+export function useOverdue(stage: string | number, milliseconds: number) {
+  const [late, setLate] = useState<string | number>()
+  useEffect(() => {
+    const wait = () => window.setTimeout(() => setLate(stage), milliseconds)
+    let timer = wait()
+    const moved = () => {
+      window.clearTimeout(timer)
+      setLate(undefined)
+      if (document.visibilityState === 'visible') timer = wait()
+    }
+    document.addEventListener('visibilitychange', moved)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', moved)
+    }
+  }, [stage, milliseconds])
+  return late === stage
+}
+
 export function isPhonePlatform() {
   return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
 }

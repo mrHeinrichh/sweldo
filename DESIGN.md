@@ -201,6 +201,8 @@ link, pastes one, or scans a code off the phone in their hand.
   Messenger for a real browser. Why a connection failed stays in the sheet, and is still there on the way back.
 - Time spent in Varial isn't waiting. The page connects again the moment somebody is back, and reads
   again whatever their phone cut off meanwhile (`readInSight`), so nobody comes back to an old error.
+- Only a person's answer counts. Varial closed with Android's Back and opened again answers twice, first
+  with a refusal nobody gave (`answers.ts`). It carries no reason, so the page goes on waiting for theirs.
 
 **Money comes before approval.** A new wallet is empty, and on Testnet filling it is free, so Sweldo
 offers that the moment one connects, in the same sheet. Whoever says "Not now" finds the offer again

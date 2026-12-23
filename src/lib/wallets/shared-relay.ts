@@ -4,8 +4,8 @@
 // page never hears of it. So a tab connects again before it asks the phone for
 // something, and every tab passes on what it hears, in case another one waits.
 
-type RelayMessage = { topic: string; message: string }
-type Relayer = {
+export type RelayMessage = { topic: string; message: string }
+export type Relayer = {
   restartTransport: () => Promise<void>
   /** Every message from the relay goes through here. WalletConnect keeps this step to itself, so it may change. */
   onMessageEvent?: (message: RelayMessage) => Promise<void>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TransactionPhase } from '../lib/transaction-progress'
 import { LOW_FUNDS_TIP, mayBeBehind, type WalletBalances } from '../lib/wallet-funds'
 import type { WalletKind } from '../lib/wallets'
+import { useOverdue } from './hooks'
 import { usePassage, type Passage } from './ledger-clock'
 
 // What locking a payroll and claiming a payday have in common between the
@@ -22,16 +23,6 @@ const SLOW_MS = 12_000
 const BRACE_MS = 650
 /** How long a hand stays in charge of the wheel after letting go. */
 const HANDS_OFF_MS = 2500
-
-/** True once `stage` has lasted `milliseconds`. */
-function useOverdue(stage: string, milliseconds: number) {
-  const [late, setLate] = useState('')
-  useEffect(() => {
-    const timer = window.setTimeout(() => setLate(stage), milliseconds)
-    return () => window.clearTimeout(timer)
-  }, [stage, milliseconds])
-  return late === stage
-}
 
 export type PaymentRun = {
   stage: RunStage
@@ -85,7 +76,9 @@ export const CLOSING_LATE = 'Taking longer than usual. We’ll keep asking until
  */
 export function awaitingApproval(next: string, { late, lost }: Pick<PaymentRun, 'late' | 'lost'>, kind: WalletKind | undefined, balances: WalletBalances | null) {
   const extension = kind === 'freighter-extension'
-  if (lost) return `${extension ? `${LOW_FUNDS_TIP} ` : ''}Already approved it? Cancel and try again. Nothing has moved.`
+  if (lost) return kind === 'freighter-mobile'
+    ? 'Already approved it? Close the Varial app, then cancel and try again. Nothing has moved.'
+    : `${extension ? `${LOW_FUNDS_TIP} ` : ''}Already approved it? Cancel and try again. Nothing has moved.`
   if (late) return kind === 'xbull'
     ? 'Can’t see it? The xBull window may be behind this one.'
     : extension ? `Can’t see it? Open Varial from your browser’s toolbar. ${LOW_FUNDS_TIP}` : 'Can’t see it? Open Varial and look for the request.'

@@ -2,6 +2,7 @@ import { currentAccount, signXdr } from './wallets'
 import { Horizon, Networks, TransactionBuilder } from '@stellar/stellar-sdk'
 import { prepareClaimConversion, type ConversionQuote, type ConversionReceipt } from './claim-convert.ts'
 import { SubmissionUncertain } from './submission'
+import { pendingWallet } from './wallets/pending'
 import { requireTestnetAccount } from './wallets/signing'
 import type { TransactionProgress } from './transaction-progress'
 
@@ -13,7 +14,10 @@ export async function claimAndConvert(server: Horizon.Server, quote: ConversionQ
   requireTestnetAccount(account, quote.address)
   const transaction = await prepareClaimConversion(server, quote)
   onProgress?.('approval')
-  const signed = await signXdr(transaction.toXDR(), quote.address, Networks.TESTNET)
+  // Stellar turns down an approval that comes after the quote has run out, so nobody waits for one.
+  const over = new AbortController()
+  const timer = setTimeout(() => over.abort(new Error('Your quote expired while signing. Nothing was claimed. Refresh the quote.')), quote.expiresAt - Date.now())
+  const signed = await pendingWallet(signXdr(transaction.toXDR(), quote.address, Networks.TESTNET), over.signal).finally(() => clearTimeout(timer))
   const signedTransaction = TransactionBuilder.fromXDR(signed, Networks.TESTNET)
   if (signedTransaction.hash().toString('hex') !== transaction.hash().toString('hex')) {
     throw new Error('The signed transaction did not match the reviewed payout. Nothing was submitted.')
