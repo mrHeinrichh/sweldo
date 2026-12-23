@@ -40,9 +40,12 @@ export function joinTabs(relayer: Relayer, tabs: Tabs | null, {
     // WalletConnect ignores what this tab has no part in, or has seen before.
     if (tabs) tabs.onmessage = ({ data }: MessageEvent<RelayMessage>) => { receive(data).catch(() => {}) }
   }
+  let coming: Promise<unknown> | null = null
   return async function comeForward() {
     if (now() - heardAt < JUST_HEARD_MS) return
-    await Promise.race([relayer.restartTransport().catch(() => {}), wait(PATIENCE_MS)])
+    // Two questions at the same moment, like asking a phone beside a new code, share one connection.
+    coming ??= Promise.race([relayer.restartTransport().catch(() => {}), wait(PATIENCE_MS)]).finally(() => { coming = null })
+    await coming
   }
 }
 

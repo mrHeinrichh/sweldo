@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
-import { ChevronRight, Globe, LoaderCircle, PiggyBank, Puzzle, Smartphone, SquareArrowOutUpRight, X } from 'lucide-react'
-import { freighterStoreName, freighterStoreUrl, insideVarial, isMobileBrowser, openFreighter, prepareConnection, properBrowser, unavailableReason, WALLET_KINDS, walletName, type WalletKind } from '../../lib/wallets'
+import { ChevronRight, Globe, LoaderCircle, PiggyBank, Puzzle, RotateCw, Smartphone, SquareArrowOutUpRight, X } from 'lucide-react'
+import { freighterStoreName, freighterStoreUrl, insideVarial, isMobileBrowser, isPhone, openFreighter, prepareConnection, properBrowser, unavailableReason, WALLET_KINDS, walletName, type WalletKind, type Ways } from '../../lib/wallets'
 import { FREE_XLM } from '../../lib/wallet-funds'
 import { useAccount } from '../../state/account'
 import { formatAmount } from '../../state/amount'
@@ -101,10 +101,19 @@ function NewWalletView() {
 /** Often enough that the request waiting for a tap is never an old one. */
 const PREPARE_MS = 20_000
 
+/** A wallet named inside a sentence. It stays on one line. */
+const inWords = (address: string) => shortKey(address, 4).replace('…', '…\u2060')
+
+/** What a tap on the Varial app does, on this device and with the phone it knows. */
+function appHint(phone: { address: string } | null) {
+  if (phone) return `Asks your phone, ${inWords(phone.address)}.`
+  if (!isMobileBrowser()) return WALLET_KINDS['freighter-mobile'].description
+  return isPhone() ? 'Opens by itself and asks to connect.' : 'Open it here, or scan a code with your phone.'
+}
+
 function WalletChoices() {
   const wallet = useWallet()
-  const onPhone = isMobileBrowser()
-  const kinds: WalletKind[] = onPhone
+  const kinds: WalletKind[] = isMobileBrowser()
     ? ['freighter-mobile', 'xbull']
     : ['freighter-extension', 'freighter-mobile', 'xbull']
   useEffect(() => {
@@ -133,7 +142,7 @@ function WalletChoices() {
               <span className="connect-option-icon">{kind === 'freighter-extension' ? <Puzzle size={20} /> : kind === 'xbull' ? <Globe size={20} /> : <Smartphone size={20} />}</span>
               <span className="connect-option-text">
                 <span className="t-subtitle">{WALLET_KINDS[kind].title}{kind === kinds[0] && <span className="wallet-recommended">Recommended</span>}</span>
-                <span className="t-body-sm">{reason ?? (onPhone && kind === 'freighter-mobile' ? 'Opens by itself and asks to connect.' : WALLET_KINDS[kind].description)}</span>
+                <span className="t-body-sm">{reason ?? (kind === 'freighter-mobile' ? appHint(wallet.phone) : WALLET_KINDS[kind].description)}</span>
               </span>
               {busy
                 ? <LoaderCircle size={18} className="spin connect-option-spinner" />
@@ -209,55 +218,127 @@ function whyNotOpened() {
     : `Varial hasn’t opened. If it isn’t on this phone yet, get it from ${freighterStoreName()} first.`
 }
 
-/** Waiting for the Varial app: it opens by itself on a phone, and scans a code on a computer. */
+/** The code to scan. Its place is kept until it's there, and an old one is never shown. */
+function Code({ uri }: { uri: string | null }) {
+  const [drawn, setDrawn] = useState<{ uri: string; svg: string } | null>(null)
+  useEffect(() => {
+    if (!uri) return
+    QRCode.toString(uri, { type: 'svg', margin: 0, errorCorrectionLevel: 'L', color: { dark: '#14213A', light: '#FFFFFF' } })
+      .then((svg) => setDrawn({ uri, svg }))
+      .catch(() => {})
+  }, [uri])
+  const svg = uri !== null && drawn?.uri === uri ? drawn.svg : ''
+  return <div className="connect-qr" role="img" aria-label="Code for Varial to scan" aria-busy={!svg} dangerouslySetInnerHTML={{ __html: svg }} />
+}
+
+/** What became of asking the phone. Whoever reads this sits at another screen than the one with the answer on it. */
+function phoneSays({ address, sent, trouble }: NonNullable<Ways['phone']>) {
+  switch (trouble) {
+    case 'declined': return 'You declined it in Varial. If that was a mistake, ask again.'
+    case 'logged out': return 'Varial has no wallet open. Log in there, then ask again.'
+    case 'elsewhere': return `Varial has another account or network open. Switch it to ${inWords(address)} on Testnet, then ask again.`
+    case 'unreached': return 'That didn’t reach your phone. Ask again, or scan the code.'
+    case null: return sent ? 'Keep this page open. It carries on by itself.' : 'Sending the request to your phone.'
+  }
+}
+
+/** What was pressed goes away with what it did, so the sheet takes the focus. */
+const keepFocus = (pressed: HTMLElement) => pressed.closest<HTMLElement>('.connect-content')?.focus({ preventScroll: true })
+
+/**
+ * Waiting for the Varial app. A phone that connected before is asked over that connection, and one that this page is
+ * open on opens it from the tap. A code is there for every other phone: beside those on a computer or a tablet, and
+ * on a phone once somebody says theirs is another one.
+ */
 function PairingView() {
-  const { pairingLink: link, session, dismissPairing } = useWallet()
-  const onPhone = isMobileBrowser()
-  const [svg, setSvg] = useState('')
+  const { ways, session, dismissPairing, forgetPhone } = useWallet()
+  const phone = ways?.phone ?? null
+  const link = ways?.link ?? null
+  const code = ways?.code ?? null
+  const onDevice = isMobileBrowser()
+  const onPhone = isPhone()
+  const [coded, setCoded] = useState(!onPhone)
+  const card = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (onPhone && coded) card.current?.scrollIntoView({ block: 'nearest' }) }, [onPhone, coded])
   // The links opened with the button. Opening the same one again is fine: Varial asks again.
   const [pressed, setPressed] = useState<string[]>([])
   const uri = link?.uri ?? null
-  const opened = onPhone && link !== null && (link.opened || pressed.includes(link.uri))
+  const opened = link !== null && (link.opened || pressed.includes(link.uri))
   const visit = useVisit(opened ? uri : null, pressed.length)
 
-  useEffect(() => {
-    if (onPhone || !uri) return
-    QRCode.toString(uri, { type: 'svg', margin: 0, errorCorrectionLevel: 'L', color: { dark: '#14213A', light: '#FFFFFF' } })
-      .then(setSvg)
-      .catch(() => setSvg(''))
-  }, [onPhone, uri])
-
-  const notConnected = `Not connected yet? If Varial said Wrong Network, switch it to Testnet in its Settings, then ${onPhone ? 'open it again' : 'scan again'}.`
-  const detail = session ? LOOKING
-    : !uri ? 'Getting the request ready. It takes a few seconds.'
-      : visit === 'stayed' ? whyNotOpened()
-        : visit === 'back' ? notConnected
-          : !onPhone ? 'Keep this page open. It carries on by itself.'
-            : opened ? 'Then come back here. This page carries on by itself.' : 'The request is ready. Open Varial to see it.'
-  const help = session || !uri ? undefined : visit === 'stayed' || (onPhone && !opened) ? detail : notConnected
+  const notConnected = `Not connected yet? If Varial said Wrong Network, switch it to Testnet in its Settings, then ${onDevice ? 'open it again' : 'scan again'}.`
+  const words = (): { title: string; lede: string; steps: string[]; ready: boolean; detail: string; help: string } => {
+    if (phone) {
+      return {
+        title: 'Approve it in Varial',
+        lede: 'Open Varial on your phone and tap Confirm. Nothing to scan.',
+        steps: ['Phone asked', 'You tap Confirm in Varial'],
+        ready: phone.sent || phone.trouble !== null,
+        detail: phoneSays(phone),
+        help: phone.trouble ? phoneSays(phone) : `Nothing there? Open ${inWords(phone.address)} in Varial, on Testnet. The request shows up by itself.`,
+      }
+    }
+    const steps = ['Request ready', 'You tap Connect in Varial']
+    if (!onDevice) {
+      return {
+        title: 'Scan it with Varial',
+        lede: 'Open Varial on your phone, tap the scanner, and point it at this code. Then tap Connect.',
+        steps,
+        ready: code !== null,
+        detail: 'Keep this page open. It carries on by itself, and next time there’s nothing to scan.',
+        help: notConnected,
+      }
+    }
+    const detail = visit === 'stayed' ? whyNotOpened()
+      : visit === 'back' ? notConnected
+        : opened ? 'Then come back here. This page carries on by itself.'
+          : onPhone ? 'The request is ready. Open Varial to see it.' : 'Keep this page open. It carries on by itself.'
+    return {
+      title: 'Approve it in Varial',
+      lede: onPhone ? 'Varial asks to connect Sweldo. Tap Connect.' : 'Open Varial here, or scan the code with your phone. Then tap Connect.',
+      steps,
+      ready: link !== null,
+      detail,
+      help: visit === 'stayed' || (onPhone && !opened) ? detail : notConnected,
+    }
+  }
+  const { title, lede, steps, ready, detail, help } = words()
+  const codeLeads = !phone && !onDevice
 
   return (
     <div className="connect-view">
-      <h2 className="t-title m0">{onPhone ? 'Approve it in Varial' : 'Scan it with Varial'}</h2>
-      <p className="t-body-sm m0 connect-lede">
-        {onPhone
-          ? 'Varial asks to connect Sweldo. Tap Connect.'
-          : 'Open Varial on your phone, tap the scanner, and point it at this code. Then tap Connect.'}
-      </p>
-      {!onPhone && <div className="connect-qr" role="img" aria-label="Code for Varial to scan" aria-busy={!svg} dangerouslySetInnerHTML={{ __html: svg }} />}
+      <h2 className="t-title m0">{title}</h2>
+      <p className="t-body-sm m0 connect-lede">{lede}</p>
+      {codeLeads && <Code uri={code} />}
       <ActivityProgress
         title="Connecting to Varial"
-        steps={['Request ready', 'You tap Connect in Varial', 'Connected']}
-        current={session ? 2 : uri ? 1 : 0}
-        detail={detail}
-        help={help}
-        approval={uri !== null && !session}
+        steps={[...steps, 'Connected']}
+        current={session ? 2 : ready ? 1 : 0}
+        detail={session ? LOOKING : ready || phone ? detail : 'Getting the request ready. It takes a few seconds.'}
+        help={session || !ready ? undefined : help}
+        approval={ready && !session}
       />
+      {coded && !codeLeads && (
+        <div className="connect-code" ref={card}>
+          <Code uri={code} />
+          <div className="connect-code-text">
+            <span className="t-subtitle">{phone ? 'Another phone or account?' : onPhone ? 'Varial on another phone?' : 'Varial on your phone?'}</span>
+            <span className="t-body-sm">Scan this with it{phone ? ' instead' : ''}.</span>
+            {phone && (
+              <button type="button" className="sw-link" disabled={session !== null} onClick={(event) => { keepFocus(event.currentTarget); forgetPhone() }}><span>Forget this phone</span></button>
+            )}
+          </div>
+        </div>
+      )}
       <div className="connect-pairing-actions">
-        {onPhone && (
+        {phone?.trouble && (
+          <Button label="Ask again" icon={<RotateCw />} large expand onClick={(event) => { keepFocus(event.currentTarget); ways?.askAgain() }} />
+        )}
+        {onDevice && (
           <Button
             label="Open Varial"
             icon={<SquareArrowOutUpRight />}
+            tone={phone ? 'secondary' : 'primary'}
             large
             expand
             loading={!uri && !session}
@@ -267,7 +348,14 @@ function PairingView() {
         )}
         <Button label="Back" tone="quiet" large expand disabled={session !== null} onClick={dismissPairing} />
       </div>
-      {onPhone && <p className="t-body-sm m0 connect-get"><ExternalLink href={freighterStoreUrl()} label={`Get Varial on ${freighterStoreName()}`} className="connect-get-link" /></p>}
+      {onDevice && (
+        <p className="t-body-sm m0 connect-get">
+          <ExternalLink href={freighterStoreUrl()} label={`Get Varial on ${freighterStoreName()}`} className="connect-get-link" />
+          {!coded && (
+            <button type="button" className="sw-link connect-get-link" onClick={(event) => { keepFocus(event.currentTarget); setCoded(true); ways?.showCode() }}><span>Scan with another phone</span></button>
+          )}
+        </p>
+      )}
     </div>
   )
 }

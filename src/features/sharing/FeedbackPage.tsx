@@ -84,7 +84,7 @@ export function FeedbackPage() {
     testSharing.startOver()
     // The next person answers for themselves, about this and about the activity log.
     activityLog.optOut()
-    wallet.disconnect()
+    wallet.disconnect({ forget: true })
     navigate('/', { replace: true })
   }
 

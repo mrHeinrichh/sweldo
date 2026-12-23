@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ArrowRightLeft, LockKeyhole, QrCode, RefreshCw, SquareArrowOutUpRight, Wallet } from 'lucide-react'
 import { supportsConversion } from '../../lib/claim-convert'
 import { payoutTotals } from '../../lib/payroll-assets'
-import { isMobileBrowser, openFreighter, walletName } from '../../lib/wallets'
+import { openFreighter, varialIsHere, walletName } from '../../lib/wallets'
 import { AccountProvider, useAccount } from '../../state/account'
 import { formatMoney } from '../../state/amount'
 import { assetLabel, conversionPair, explorer, payrollAssets } from '../../state/config'
@@ -347,7 +347,7 @@ function useClaimRun(amount: string) {
   const waiting = run.stage === 'approve' || run.stage === 'preparing'
   const actions = waiting && (
     <>
-      {session?.kind === 'freighter-mobile' && isMobileBrowser() && (
+      {session?.kind === 'freighter-mobile' && varialIsHere() && (
         <Button label={`Open ${wallet}`} icon={<SquareArrowOutUpRight />} large onClick={() => openFreighter()} />
       )}
       <Button label="Cancel" tone="quiet" large onClick={payouts.stopClaiming} />

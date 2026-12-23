@@ -174,15 +174,26 @@ it out loud: "Liza Mendoza gets 120 XLM in 6 paydays of 20 XLM, every month from
   lock. Never a disabled button with the reason somewhere else.
 - It fits a laptop or a small phone without scrolling, with the button in view.
 
-**Connecting is one tap.** On a phone Varial opens by itself and asks. Nobody copies a link, pastes one,
-or scans a code off the phone in their hand. The code is for computers.
+**Connecting is one tap.** On a phone Varial opens by itself and asks. On a computer Sweldo asks the
+phone that connected last time, and whoever holds it opens Varial and taps Confirm. Nobody copies a
+link, pastes one, or scans a code off the phone in their hand.
 
+- The code is for a phone Sweldo doesn't know yet. It stands beside the request, never instead of it,
+  and the first yes connects. On a phone it stays away until somebody asks for it.
+- A device isn't taken at its word. A phone with "Desktop site" on says it's a computer, and so does an
+  iPad. Whatever is used by hand gets the button; a tablet gets the code as well, since its owner's
+  Varial may be on their phone.
+- A computer can't open an app on a phone, and Varial sends no notifications. So the words say to open
+  Varial, and after a while which account the request is waiting in.
+- A no from the phone isn't the end. The reason, "Ask again" and the code are all right there.
+- "Disconnect" lets go of the wallet and keeps the phone. "Forget this phone" ends both.
 - The request is ready before anyone taps, while the wallets are on screen. A phone opens another app
   in answer to a tap, not for a page that needed a few seconds to think.
 - One main button, "Open Varial", for whoever closed it or came back too early. It asks the same question again.
 - The line above it says what to do next: come back, get Varial, switch it to Testnet, or leave
   Messenger for a real browser. Why a connection failed stays in the sheet, and is still there on the way back.
-- Time spent in Varial isn't waiting. The page connects again the moment somebody is back.
+- Time spent in Varial isn't waiting. The page connects again the moment somebody is back, and reads
+  again whatever their phone cut off meanwhile (`readInSight`), so nobody comes back to an old error.
 
 **Money comes before approval.** A new wallet is empty, and on Testnet filling it is free, so Sweldo
 offers that the moment one connects, in the same sheet. Whoever says "Not now" finds the offer again

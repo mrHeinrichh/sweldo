@@ -3,7 +3,7 @@ import { StrKey } from '@stellar/stellar-sdk'
 import { createBatchSchedule, prepareScheduleProof, readAhead, recordScheduleProof, type ScheduleProof } from '../lib/stellar'
 import { SubmissionUncertain } from '../lib/submission'
 import { lowFundsTip, payrollCover, type PayrollCover } from '../lib/wallet-funds'
-import { isMobileBrowser, preloadWallet, walletName } from '../lib/wallets'
+import { preloadWallet, varialIsHere, walletName } from '../lib/wallets'
 import { CADENCES, capacity, firstPayday, paydays, rollSample, type Cadence } from '../lib/schedule'
 import type { RosterImport } from '../lib/roster-import'
 import type { NoticeData } from '../ui/Notice'
@@ -255,7 +255,7 @@ export function PayrollFormProvider({ children }: { children: ReactNode }) {
     submitting.current = true
     update((previous) => ({ ...previous, submitting: true, transactionPhase: 'preparing', signedFirst: firstUnlock, notice: null, registry: null }))
     // Varial on this same phone takes over the screen when it's asked for something. Not while money is moving.
-    const coversPage = session.kind === 'freighter-mobile' && isMobileBrowser()
+    const coversPage = session.kind === 'freighter-mobile' && varialIsHere()
     let landed = ''
     try {
       const locking = createBatchSchedule({

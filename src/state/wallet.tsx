@@ -1,6 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import * as wallets from '../lib/wallets'
-import type { PairingLink, WalletKind } from '../lib/wallets'
+import type { WalletKind, Ways } from '../lib/wallets'
 import { getXlmBalance } from '../lib/stellar'
 import { activityLog } from './activity'
 import { formatAmount } from './amount'
@@ -20,8 +20,10 @@ type WalletContextValue = {
   status: WalletStatus
   session: WalletSession | null
   connectingKind: WalletKind | null
-  /** What the Varial app is waited for with, once it's there. */
-  pairingLink: PairingLink | null
+  /** How the Varial app can answer, while it's waited for. */
+  ways: Ways | null
+  /** The phone that can be asked to connect without scanning anything. */
+  phone: { address: string } | null
   /** Why the last try didn't connect. It stays in the sheet, for whoever is still on the way back from their wallet. */
   problem: NoticeData | null
   /** Testnet has never heard of this wallet, so it's empty and can't sign for anything yet. */
@@ -36,7 +38,9 @@ type WalletContextValue = {
   closeSheet: () => void
   connect: (kind: WalletKind) => void
   dismissPairing: () => void
-  disconnect: () => void
+  /** `forget` when somebody else is next: their phone is another one. */
+  disconnect: (options?: { forget?: boolean }) => void
+  forgetPhone: () => void
 }
 
 const WalletContext = createContext<WalletContextValue | null>(null)
@@ -55,7 +59,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<WalletStatus>('initial')
   const [session, setSession] = useState<WalletSession | null>(null)
   const [connectingKind, setConnectingKind] = useState<WalletKind | null>(null)
-  const [pairingLink, setPairingLink] = useState<PairingLink | null>(null)
+  const [ways, setWays] = useState<Ways | null>(null)
+  const phone = useSyncExternalStore(wallets.onKnownPhone, wallets.knownPhone)
   const [problem, setProblem] = useState<NoticeData | null>(null)
   const [isNew, setIsNew] = useState(false)
   const newRef = useRef(false)
@@ -113,7 +118,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     if (testSharing.needsAgreement()) { openSheet(); return }
     pairing.current?.abort()
     const controller = new AbortController()
-    // Varial's app is waited for as long as the person is there. Only getting its link has a limit.
+    // Varial's app is waited for as long as the person is there. Only getting the request out has a limit.
     const [limit, late] = kind === 'freighter-mobile'
       ? [30_000, 'Sweldo couldn’t set up the connection to Varial. Check your internet, then try again.'] as const
       : [120_000, 'Your wallet has not replied after 2 minutes. Reopen Varial and approve the connection, or try connecting again.'] as const
@@ -122,14 +127,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     statusRef.current = 'connecting'
     setStatus('connecting')
     setConnectingKind(kind)
-    setPairingLink(null)
+    setWays(null)
     setProblem(null)
     try {
-      const onPairingLink = (link: PairingLink | null) => {
-        window.clearTimeout(timeout)
-        setPairingLink(link)
+      const onWays = (now: Ways) => {
+        if (now.link || now.code || now.phone?.sent) window.clearTimeout(timeout)
+        setWays(now)
       }
-      const connected = toSession(await pendingWallet(wallets.connect(kind, { onPairingLink, signal: controller.signal }), controller.signal))
+      const connected = toSession(await pendingWallet(wallets.connect(kind, { onWays, signal: controller.signal }), controller.signal))
       window.clearTimeout(timeout)
       if (controller.signal.aborted) return
       enter(connected)
@@ -148,7 +153,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       }
       if (controller.signal.aborted) return
       setConnectingKind(null)
-      setPairingLink(null)
+      setWays(null)
       // Offered right there, before anything needs it.
       if (newRef.current) { setOffersMoney(true); return }
       setSheetOpen(false)
@@ -157,7 +162,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       if (controller.signal.aborted && controller.signal.reason?.name === 'AbortError') return
       setStatus(sessionRef.current ? 'connected' : 'disconnected')
       setConnectingKind(null)
-      setPairingLink(null)
+      setWays(null)
       setProblem({
         tone: wasDeclined(error) ? 'info' : 'error',
         text: friendlyError(error),
@@ -173,15 +178,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     pairing.current?.abort()
     setStatus(sessionRef.current ? 'connected' : 'disconnected')
     setConnectingKind(null)
-    setPairingLink(null)
+    setWays(null)
   }, [])
 
-  const disconnect = useCallback(async () => {
+  const disconnect = useCallback(async (options?: { forget?: boolean }) => {
     pairing.current?.abort()
-    await wallets.disconnect()
+    const byPhone = sessionRef.current?.kind === 'freighter-mobile'
+    await wallets.disconnect(options)
     enter(null)
     setStatus('disconnected')
-    toast('Wallet disconnected.')
+    toast(byPhone && wallets.knownPhone() ? 'Wallet disconnected. Next time, your phone gets the request.' : 'Wallet disconnected.')
   }, [toast, enter])
 
   const closeSheet = useCallback(() => {
@@ -190,7 +196,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [dismissPairing])
 
   const value = useMemo<WalletContextValue>(() => ({
-    status, session, connectingKind, pairingLink, problem, isNew, setNew,
+    status, session, connectingKind, ways, phone, problem, isNew, setNew,
     isBusy: status === 'connecting' || status === 'restoring',
     sheetOpen,
     offersMoney,
@@ -198,8 +204,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     closeSheet,
     connect: (kind) => { void connect(kind) },
     dismissPairing,
-    disconnect: () => { void disconnect() },
-  }), [status, session, connectingKind, pairingLink, problem, isNew, setNew, sheetOpen, offersMoney, openSheet, closeSheet, connect, dismissPairing, disconnect])
+    disconnect: (options) => { void disconnect(options) },
+    forgetPhone: () => { wallets.forgetMobile().catch(() => {}) },
+  }), [status, session, connectingKind, ways, phone, problem, isNew, setNew, sheetOpen, offersMoney, openSheet, closeSheet, connect, dismissPairing, disconnect])
 
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>
 }

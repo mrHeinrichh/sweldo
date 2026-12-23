@@ -33,6 +33,10 @@ test('a tab connects again before it asks, unless the relay has just spoken to i
   await comeForward(); await comeForward(); assert.equal(times, 2, 'every question, and every retry after cancelling')
   await relayer.onMessageEvent({ topic: 't', message: 'approved' }); clock = 9_999; await comeForward(); assert.equal(times, 2, 'a second approval right after the first'); clock = 10_000; await comeForward(); assert.equal(times, 3)
 })
+test('two questions at the same moment share one reconnection', async () => {
+  let times = 0, done; const comeForward = joinTabs({ restartTransport: () => { times += 1; return new Promise((resolve) => { done = resolve }) } }, null, { wait: never })
+  const both = [comeForward(), comeForward()]; await settle(); assert.equal(times, 1, 'the second would cut the first one off'); done(); await Promise.all(both); void comeForward(); assert.equal(times, 2)
+})
 test('hearing something through another tab doesn’t count as being spoken to', async () => {
   const [asker, other] = browser(['session'], ['session']); await other.onMessageEvent({ topic: 'session', message: 'hello' }); await settle(); await asker.comeForward(); await other.comeForward(); assert.deepEqual([asker.restarts, other.restarts], [1, 0])
 })

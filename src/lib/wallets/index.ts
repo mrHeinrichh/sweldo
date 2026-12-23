@@ -1,26 +1,28 @@
 import { Networks } from '@stellar/stellar-sdk'
+import { isMobileBrowser } from './device'
 import { restoreExtension } from './freighter-extension'
 import { connectKit, currentKitAccount, preloadKit, signKit } from './kit'
 import { requireTestnetAccount, reviewedTransaction, verifiedSignature } from './signing'
 import {
   connectMobile,
   disconnectMobile,
-  isMobileBrowser,
+  forgetMobile,
   mobileAccount,
   onMobileDisconnect,
   prepareMobile,
   restoreMobile,
   signWithMobile,
   walletConnectProjectId,
-  type PairingLink,
 } from './walletconnect'
 import type { WalletAccount, WalletKind, WalletState } from './types'
+import type { Ways } from './ways'
 
 export type { WalletAccount, WalletKind, WalletState } from './types'
-export type { PairingLink } from './walletconnect'
+export type { Ways } from './ways'
+export { isMobileBrowser, isPhone } from './device'
 export { walletName } from './names'
 export { FREIGHTER_MISSING, FreighterMissingError } from './freighter-extension'
-export { freighterDeepLink, freighterStoreName, freighterStoreUrl, insideVarial, isMobileBrowser, openFreighter, properBrowser, walletConnectProjectId } from './walletconnect'
+export { forgetMobile, freighterDeepLink, freighterStoreName, freighterStoreUrl, insideVarial, knownPhone, onKnownPhone, openFreighter, properBrowser, varialIsHere, walletConnectProjectId } from './walletconnect'
 
 // All payroll signatures use the same account, Testnet and envelope checks.
 
@@ -32,12 +34,12 @@ export function mobileAvailable() {
   return walletConnectProjectId().length > 0
 }
 
-export async function connect(kind: WalletKind, options: { onPairingLink: (link: PairingLink | null) => void; signal: AbortSignal }): Promise<WalletState> {
+export async function connect(kind: WalletKind, options: { onWays: (ways: Ways) => void; signal: AbortSignal }): Promise<WalletState> {
   const version = ++connectionVersion
   const reason = unavailableReason(kind)
   if (reason) throw new Error(reason)
   const account = kind === 'freighter-mobile'
-    ? await connectMobile(options.onPairingLink, options.signal)
+    ? await connectMobile(options.onWays, options.signal)
     : await connectKit(kind, options.signal)
   if (options.signal.aborted || version !== connectionVersion) throw new DOMException('Connection cancelled.', 'AbortError')
   if (active === 'freighter-mobile' && kind !== 'freighter-mobile') await disconnectMobile()
@@ -66,10 +68,8 @@ export function preloadWallet(kind: WalletKind) {
   if (kind !== 'freighter-mobile') preloadKit()
 }
 
-/** On a phone, has Varial's request to connect ready before it's tapped. A computer shows a code to scan, which can wait. */
-export function prepareConnection() {
-  if (isMobileBrowser()) prepareMobile()
-}
+/** Gets the Varial app's side ready while the wallets are on screen, so that a tap on it doesn't have to wait. */
+export const prepareConnection = prepareMobile
 
 export const WALLET_KINDS: Record<WalletKind, { title: string; description: string }> = {
   'freighter-extension': { title: 'Varial extension', description: 'Sign in this browser with the Varial extension.' },
@@ -90,9 +90,11 @@ export function walletAvailable(kind: WalletKind) {
   return unavailableReason(kind) === null
 }
 
-export async function disconnect() {
+/** `forget` also ends the connection that a phone could be asked to come back over. */
+export async function disconnect({ forget = false } = {}) {
   connectionVersion += 1
-  if (active === 'freighter-mobile') await disconnectMobile()
+  if (forget) forgetMobile().catch(() => {})
+  else if (active === 'freighter-mobile') await disconnectMobile()
   active = null
   try { localStorage.removeItem(LAST_WALLET_KEY) } catch { /* ignore */ }
 }

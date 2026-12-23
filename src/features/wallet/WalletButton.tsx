@@ -58,6 +58,7 @@ export function WalletButton() {
           { label: 'See it on Stellar', href: explorer.account(session.address) },
           { label: recording ? 'Activity log is on' : 'Activity log', onSelect: () => navigate(ACTIVITY_PATH) },
           { label: 'Disconnect', onSelect: wallet.disconnect },
+          ...(session.kind === 'freighter-mobile' && wallet.phone ? [{ label: 'Forget this phone', onSelect: () => wallet.disconnect({ forget: true }) }] : []),
         ]}
       >
         <span className="wallet-dot" />

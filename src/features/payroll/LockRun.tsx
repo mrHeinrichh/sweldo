@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { LockKeyhole, LockKeyholeOpen, SquareArrowOutUpRight } from 'lucide-react'
-import { isMobileBrowser, openFreighter, walletName } from '../../lib/wallets'
+import { openFreighter, varialIsHere, walletName } from '../../lib/wallets'
 import { lowFundsTip } from '../../lib/wallet-funds'
 import { useAccount } from '../../state/account'
 import { formatMoney, tryUnits } from '../../state/amount'
@@ -136,7 +136,7 @@ export function useLockRun(locked: boolean) {
 
   const actions = (stage === 'approve' || stage === 'preparing') && (
     <>
-      {session?.kind === 'freighter-mobile' && isMobileBrowser() && (
+      {session?.kind === 'freighter-mobile' && varialIsHere() && (
         <Button label={`Open ${wallet}`} icon={<SquareArrowOutUpRight />} large onClick={() => openFreighter()} />
       )}
       <Button label="Cancel" tone="quiet" large onClick={form.stopWaiting} />

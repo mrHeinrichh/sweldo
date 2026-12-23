@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Asset } from '@stellar/stellar-sdk'
 import { addTrustline, fundWithFriendbot, getBalances, type WalletBalances } from '../lib/stellar'
+import { readInSight } from '../lib/in-sight'
 import { payrollAssets } from './config'
 import { friendlyError } from './errors'
 import { useWallet } from './wallet'
@@ -65,12 +66,13 @@ export function AccountProvider({ children, assetOverride }: { children: ReactNo
 
   const lookedAt = useRef(0)
   const check = useCallback(async (target: Scope) => {
-    if (!target.address) return
+    const { address, asset } = target
+    if (!address) return
     lookedAt.current = Date.now()
     try {
-      const balances = await getBalances(target.address, target.asset)
+      const balances = await readInSight(() => getBalances(address, asset))
       if (current.current !== target) return
-      setNew(target.address, balances === null)
+      setNew(address, balances === null)
       patch(target, { balances, needsTrustline: balances?.trusted === false })
     } catch { /* a failed lookup must not block the page */ }
   }, [patch, setNew])

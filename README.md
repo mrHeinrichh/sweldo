@@ -120,11 +120,19 @@ npm run flutter:wallet-kit
 ## Connect with Varial Mobile
 
 **Connect wallet** offers Varial and xBull. The browser extension works as before. The Varial app pairs
-over WalletConnect: on a computer Sweldo shows a QR code to scan from the app; on a phone it offers
-only the Varial app and opens it directly through Varial's registered link
-(`freighterwallet://wc-redirect`). If Varial isn't installed, the phone goes to the App Store or
-Google Play instead. Signatures then happen in the app; the action button reads
-"Confirm in Varial…" while one is waiting. A paired session survives reloads.
+over WalletConnect:
+
+- **On a phone**, the tap opens Varial through its registered link (`freighterwallet://wc-redirect`),
+  also when the browser poses as a computer ("Desktop site"). If Varial isn't installed, the sheet says
+  where to get it. A tablet offers the same button with a QR code beside it.
+- **On a computer**, the first connection takes one scan of a QR code from the app. After that Sweldo
+  asks that phone over the same connection: open Varial, tap **Confirm**, and the page carries on. The
+  code stays beside the request for any other phone or account.
+
+Varial has no notifications, so on a computer it has to be opened by hand. A phone stays known for 7
+days after it was last used, until somebody picks **Forget this phone** or removes Sweldo in Varial.
+Signatures happen in the app too, and the page says so while one is waiting. A paired session survives
+reloads.
 
 Pairing needs `VITE_WALLETCONNECT_PROJECT_ID`; without it the option shows as not set up.
 
@@ -168,7 +176,7 @@ draft someone has started is kept until it's locked.
 signature elements, patterns and copy.
 
 Until then the two rendered the same screens, so their code still lines up. They also reach Varial
-differently: the web uses the browser extension or a WalletConnect QR code for the Varial app, while
+differently: the web uses the browser extension or WalletConnect for the Varial app, while
 iOS and Android open the Varial app directly.
 
 Where each part lives:
@@ -191,7 +199,7 @@ Where each part lives:
 | `VITE_PHPT_ISSUER` | Controlled PHPT Testnet issuer; enables conversion for the configured USDC issuer |
 | `VITE_TEST_SAVE_URL` | Address that saves shared tests; people must agree before connecting when it is set |
 | `VITE_TEST_FORM_URL` | Google Form that opens with someone's Stellar links filled in |
-| `VITE_WALLETCONNECT_PROJECT_ID` | Turns on **Varial Mobile**: a QR code to scan on desktop, a deep link on phones. Free at [dashboard.reown.com](https://dashboard.reown.com); add your site's domain there. |
+| `VITE_WALLETCONNECT_PROJECT_ID` | Turns on **Varial Mobile**: a QR code the first time on a computer, a deep link on phones. Free at [dashboard.reown.com](https://dashboard.reown.com); add your site's domain there. |
 
 `VITE_ASSET_CODE` and `VITE_ASSET_ISSUER` are both required for issued-asset mode. If omitted, Sweldo uses native XLM. Employees must enable the issued asset before claiming.
 
