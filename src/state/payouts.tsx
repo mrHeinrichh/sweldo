@@ -1,12 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { claimBalance, getClaimableBalances, getClaimHistory, parseUnlockTime, readAhead, type BalanceRecord } from '../lib/stellar'
+import { readInSight } from '../lib/in-sight'
 import { SubmissionUncertain } from '../lib/submission'
 import { preloadWallet } from '../lib/wallets'
 import type { ConversionReceipt } from '../lib/claim-convert'
 import type { NoticeData } from '../ui/Notice'
 import { activityLog } from './activity'
 import { testSharing } from './sharing'
-import { formatAmount } from './amount'
+import { formatMoney } from './amount'
 import { explorer } from './config'
 import { lowFundsTip } from '../lib/wallet-funds'
 import { useAccount } from './account'
@@ -134,7 +135,7 @@ export function PayoutsProvider({ children }: { children: ReactNode }) {
   const load = useCallback(async (address: string, clearNotice: boolean) => {
     setState((previous) => ({ ...previous, loading: true }))
     try {
-      const [records, onChain] = await Promise.all([getClaimableBalances(address), getClaimHistory(address)])
+      const [records, onChain] = await readInSight(() => Promise.all([getClaimableBalances(address), getClaimHistory(address)]))
       if (addressRef.current !== address) return
       const payouts = records.map(toPayout)
       const live = new Set(payouts.map((payout) => payout.balanceId))
@@ -204,7 +205,7 @@ export function PayoutsProvider({ children }: { children: ReactNode }) {
         claimedHashes: { ...previous.claimedHashes, [payout.balanceId]: response.hash },
         history: mergeClaimHistory([record], previous.history),
         freshClaimKey: proofKey(record),
-        notice: { tone: 'success', text: `${formatAmount(payout.amount)} ${payout.assetCode} claimed. It is in your wallet now.`, link: explorer.transaction(response.hash) },
+        notice: { tone: 'success', text: `${formatMoney(payout.amount)} ${payout.assetCode} claimed. It is in your wallet now.`, link: explorer.transaction(response.hash) },
       }))
     } catch (error) {
       // Someone who stopped waiting has their payday back in front already.

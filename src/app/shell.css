@@ -41,6 +41,8 @@
 .guide-button:hover { border-color: var(--stamp); color: var(--stamp); }
 .guide-button:hover svg { color: var(--stamp); transform: rotate(45deg); }
 
+@media (max-width: 359px) { .top-bar-row { gap: 4px; } }
+
 .wrong-network { background: var(--caution-wash); padding: 10px 0; }
 .wrong-network-row { display: flex; align-items: center; gap: var(--s-sm); }
 .wrong-network-row svg { color: var(--caution); flex: none; }
@@ -75,12 +77,11 @@
 .page-frame { flex: 1; display: flex; flex-direction: column; }
 .page-frame-body { flex: 1 0 auto; padding-top: var(--s-xl); padding-bottom: var(--s-xxxl); display: flex; flex-direction: column; }
 .page-frame-header { margin-bottom: var(--s-xl); }
-.page-title { font: 800 30px/1.08 var(--font); letter-spacing: -1px; color: var(--ink); }
+.page-title { max-width: 14em; font: 800 var(--page-title)/.98 var(--font); letter-spacing: -.045em; color: var(--ink); text-wrap: balance; }
 .page-description { margin-top: var(--s-sm) !important; }
 @media (min-width: 1024px) {
   .page-frame-body { padding-top: var(--s-xxxl); }
   .page-frame-header { margin-bottom: var(--s-xxl); }
-  .page-title { font-size: 36px; }
 }
 
 .footer { border-top: 1px solid var(--rule); padding: var(--s-xl) 0; }

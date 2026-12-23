@@ -145,11 +145,9 @@ export function PageFrame({ title, description, bleed, children }: { title?: str
 }
 
 function Footer() {
-  const row = useRef<HTMLDivElement>(null)
-  useCenteredRuns(row)
   return (
     <footer className="footer">
-      <ContentWidth className="footer-row" ref={row}>
+      <ContentWidth className="footer-row">
         <SweldoLogo compact />
         <span className="t-body-sm">Payroll that keeps its promise. Built on Stellar Testnet.</span>
         <ExternalLink href={explorer.home} label="Stellar Expert" className="footer-link" />
@@ -165,39 +163,4 @@ function Footer() {
       </ContentWidth>
     </footer>
   )
-}
-
-/**
- * Flutter's Wrap sizes itself to its widest run and Align centers it; CSS
- * flex-wrap fills the line instead. Measure the runs and offset to match.
- */
-function useCenteredRuns(ref: React.RefObject<HTMLDivElement | null>) {
-  useEffect(() => {
-    const node = ref.current
-    if (!node) return
-    const measure = () => {
-      node.style.paddingLeft = ''
-      node.style.paddingRight = ''
-      const style = getComputedStyle(node)
-      const inner = node.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
-      // Items in one run share a vertical centre (align-items: center).
-      const runs: { center: number; left: number; right: number }[] = []
-      for (const child of Array.from(node.children)) {
-        const rect = child.getBoundingClientRect()
-        const center = rect.top + rect.height / 2
-        const run = runs.find((item) => Math.abs(item.center - center) < 4)
-        if (run) { run.left = Math.min(run.left, rect.left); run.right = Math.max(run.right, rect.right) }
-        else runs.push({ center, left: rect.left, right: rect.right })
-      }
-      const widest = Math.max(...runs.map((run) => run.right - run.left))
-      const offset = Math.max(0, (inner - widest) / 2)
-      node.style.paddingLeft = `calc(${style.paddingLeft} + ${offset}px)`
-      node.style.paddingRight = `max(0px, calc(${style.paddingRight} - ${offset}px))`
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(node.parentElement ?? node)
-    document.fonts?.ready.then(measure)
-    return () => observer.disconnect()
-  }, [ref])
 }

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import {
-  arrive, clampIndex, dialRadius, HOLES, indexAtOffset, indexTyped, presence, resist, restingIndex, roll, rollDuration, STEP,
+  arrive, clampIndex, dialRadius, HOLES, indexAtTap, indexTyped, labelGap, labelReach, pairedOn, presence, resist, restingIndex, roll, rollDuration, runningOn, sizeForWhole, stepOf,
 } from './dial-math'
-import { useReducedMotion } from './hooks'
+import { useReducedMotion, useWide } from './hooks'
 import './dial.css'
 
 export type DialSide = 'left' | 'right'
@@ -35,11 +35,19 @@ export type DialFaceProps = {
   height: number
   /** Where the wheel's edge meets the reading line, from the side it sits on. */
   rim: number
+  /** The reading line, from the top. Halfway down unless it's given. */
+  line?: number
   size: number
   /** Distance between labels, as a multiple of their size. */
   pitch?: number
   /** Thickness of the paper strip round the wheel. */
   band?: number
+  /** Sprocket holes round the wheel. */
+  holes?: number
+  /** How far the strip carries on above and below the box, so the wheel comes in from the edge as one whole arc. */
+  overrun?: number
+  /** The longest label's width, in label sizes. With it, a label that can't be read whole isn't shown at all. */
+  widest?: number
   side?: DialSide
   labels: string[]
   position: number
@@ -57,23 +65,25 @@ export type DialFaceProps = {
  * round a drum. The hole on the reading line is punched; every other choice
  * curves away from it, fading, so the next one is always in view.
  */
-export function DialFace({ width, height, rim, size, pitch = 1.5, band = 40, side = 'left', labels, position, turned = 0, work, passage = null, children }: DialFaceProps) {
-  const radius = dialRadius(size, pitch)
+export function DialFace({ width, height, rim, line = height / 2, size, pitch = 1.5, band = 40, holes = HOLES, overrun = 0, widest, side = 'left', labels, position, turned = 0, work, passage = null, children }: DialFaceProps) {
+  const step = stepOf(holes)
+  const radius = dialRadius(size, pitch, step)
   const inner = radius - band
   const way = side === 'left' ? 1 : -1
   const centerX = side === 'left' ? rim - radius : width - rim + radius
-  const centerY = height / 2
-  const gap = Math.max(14, size * 0.36)
-  const angle = -(position + turned) * STEP * way
+  const centerY = line
+  const gap = labelGap(size)
+  const angle = -(position + turned) * step * way
 
   const nearest = Math.round(position)
   const shown = []
   for (let i = nearest - 4; i <= nearest + 4; i += 1) {
     if (i < 0 || i >= labels.length) continue
     const distance = i - position
-    const opacity = presence(distance)
+    const theta = distance * step
+    const over = widest === undefined ? 0 : labelReach(size, pitch, widest, theta, step) - (theta < 0 ? centerY : height - centerY) - 0.5
+    const opacity = presence(distance) * Math.max(0, Math.min(1, 1 - over / (size * 0.5)))
     if (opacity <= 0.01) continue
-    const theta = distance * STEP
     const reach = radius + gap
     shown.push({
       index: i,
@@ -90,13 +100,13 @@ export function DialFace({ width, height, rim, size, pitch = 1.5, band = 40, sid
 
   return (
     <>
-      <svg className={`dial-wheel ${work === 'done' && resting ? 'is-hit' : ''}`} width={width} height={height} aria-hidden>
-        <g transform={`translate(${centerX} ${centerY})`}>
+      <svg className={`dial-wheel ${work === 'done' && resting ? 'is-hit' : ''}`} style={overrun ? { top: -overrun } : undefined} width={width} height={height + overrun * 2} aria-hidden>
+        <g transform={`translate(${centerX} ${centerY + overrun})`}>
           <g transform={`rotate(${angle * DEGREES})`}>
             <circle r={(radius + inner) / 2} fill="none" strokeWidth={band} className="dial-strip" />
-            {BANDS.map((from) => <path key={from} d={wedge(radius, inner, from)} className="dial-band" />)}
-            {HOLE_ANGLES.map((theta) => (
-              <circle key={theta} className="dial-hole" r={band * 0.17} cx={Math.cos(theta) * (radius - band / 2)} cy={Math.sin(theta) * (radius - band / 2)} />
+            {Array.from({ length: holes / 2 }, (_, i) => <path key={i} d={wedge(radius, inner, (i * 2 - 0.5) * step, step)} className="dial-band" />)}
+            {Array.from({ length: holes }, (_, i) => (
+              <circle key={i} className="dial-hole" r={band * 0.17} cx={Math.cos(i * step) * (radius - band / 2)} cy={Math.sin(i * step) * (radius - band / 2)} />
             ))}
             <circle r={inner} className="dial-edge" />
             <circle r={radius} className="dial-perforation" />
@@ -177,12 +187,9 @@ function RunningRing({ r, from, to }: { r: number; from: number; to: number }) {
   )
 }
 
-const BANDS = Array.from({ length: HOLES / 2 }, (_, i) => (i * 2 - 0.5) * STEP)
-const HOLE_ANGLES = Array.from({ length: HOLES }, (_, i) => i * STEP)
-
 /** One greenbar band: a slice of the strip, a single hole wide. */
-function wedge(outer: number, inner: number, from: number) {
-  const to = from + STEP
+function wedge(outer: number, inner: number, from: number, step: number) {
+  const to = from + step
   const point = (r: number, a: number) => `${(Math.cos(a) * r).toFixed(2)} ${(Math.sin(a) * r).toFixed(2)}`
   return `M${point(outer, from)}A${outer} ${outer} 0 0 1 ${point(outer, to)}L${point(inner, to)}A${inner} ${inner} 0 0 0 ${point(inner, from)}Z`
 }
@@ -192,7 +199,7 @@ function wedge(outer: number, inner: number, from: number) {
  * use the arrow keys; on a wheel of numbers, type one. `onChange` fires at each
  * hole, so whatever depends on the choice moves with the wheel.
  */
-export function Dial({ label, options, index, onChange, spoken, wheelKey = '', direction = 1, side = 'left', size: maxSize = 44, pitch = 1.5, touch = 'drag', hint = false, work, passage, braced = false, onPunch, onHold, className = '', children, ...rest }: {
+export function Dial({ label, options, index, onChange, spoken, wheelKey = '', direction = 1, side = 'left', size: maxSize = 44, pitch = 1.5, lead, holes, touch = 'drag', hint = false, work, passage, braced = false, onPunch, onHold, className = '', children, ...rest }: {
   /** What is being chosen, for screen readers. */
   label: string
   options: string[]
@@ -207,6 +214,10 @@ export function Dial({ label, options, index, onChange, spoken, wheelKey = '', d
   /** Largest label size; long labels shrink to fit the screen. */
   size?: number
   pitch?: number
+  /** For choices that run on from the first: how far below the top the first one sits, with the rest under it. */
+  lead?: number
+  /** Holes round this wheel, when it isn't the page's usual one. */
+  holes?: number
   /** `tap` leaves vertical swipes to the page, for wheels inside a page that scrolls. */
   touch?: 'drag' | 'tap'
   /** Rocks once if nobody has touched it, to show that it turns. */
@@ -225,7 +236,7 @@ export function Dial({ label, options, index, onChange, spoken, wheelKey = '', d
 }) {
   const reduced = useReducedMotion()
   const box = useRef<HTMLDivElement>(null)
-  const [frame, setFrame] = useState({ width: 0, height: 0, rim: 46, band: 40 })
+  const [frame, setFrame] = useState({ width: 0, height: 0, edge: 46, flush: false, band: 40, holes: HOLES, overrun: 0, whole: false })
   const [widest, setWidest] = useState(0)
   const [position, setPosition] = useState(index)
   const [turned, setTurned] = useState(0)
@@ -247,8 +258,12 @@ export function Dial({ label, options, index, onChange, spoken, wheelKey = '', d
       setFrame({
         width: node.clientWidth,
         height: node.clientHeight,
-        rim: parseFloat(side === 'left' ? style.paddingLeft : style.paddingRight) || 46,
+        edge: parseFloat(side === 'left' ? style.paddingLeft : style.paddingRight) || 46,
+        flush: style.getPropertyValue('--dial-flush').trim() === '1',
         band: parseFloat(style.getPropertyValue('--dial-band')) || 40,
+        holes: parseInt(style.getPropertyValue('--dial-holes'), 10) || HOLES,
+        overrun: parseFloat(style.getPropertyValue('--dial-overrun')) || 0,
+        whole: style.getPropertyValue('--dial-whole').trim() === '1',
       })
     }
     measure()
@@ -366,16 +381,24 @@ export function Dial({ label, options, index, onChange, spoken, wheelKey = '', d
     }
   }, [braced, reduced, animate])
 
-  const size = useMemo(() => {
-    if (!frame.width || !widest) return maxSize
-    return Math.min(
-      maxSize,
+  const turn = holes ?? frame.holes
+  const step = stepOf(turn)
+  const { size, line, rim } = useMemo(() => {
+    const { width, height, edge, flush, whole } = frame
+    const middle = { size: maxSize, line: height / 2 }
+    const fitted = () => {
+      if (!width || !widest) return middle
       // The longest label still clears the far edge, gap included.
-      (frame.width - frame.rim - 16) / (widest + 0.36),
+      const largest = Math.min(maxSize, (width - edge - (whole ? 24 : 16)) / (widest + (flush ? 0 : 0.36)))
+      if (lead !== undefined) return runningOn(height, lead, largest, pitch, widest, step)
+      if (whole && count === 2) return pairedOn(height, largest, pitch, widest, step)
       // However short the screen, the next choice stays in view.
-      (frame.height * 0.4) / pitch,
-    )
-  }, [frame, widest, maxSize, pitch])
+      return { ...middle, size: Math.min(largest, whole ? sizeForWhole(height / 2, pitch, widest, step) : (height * 0.4) / pitch) }
+    }
+    const fit = fitted()
+    // Set flush, the answer starts exactly on the page's margin and the wheel keeps its distance from it.
+    return { ...fit, rim: flush ? edge - labelGap(fit.size) : edge }
+  }, [frame, widest, maxSize, pitch, step, lead, count])
   const spacing = size * pitch
 
   // --- pointer ---------------------------------------------------------------
@@ -411,8 +434,9 @@ export function Dial({ label, options, index, onChange, spoken, wheelKey = '', d
     setGrabbed(false)
     if (!grip.moved) {
       const rect = event.currentTarget.getBoundingClientRect()
-      const radius = dialRadius(size, pitch) + Math.max(14, size * 0.36)
-      const tapped = indexAtOffset(event.clientY - rect.top - rect.height / 2, radius, live.current.position, live.current.count)
+      // How far the tap is from the wheel's edge on the reading line, then from its hub.
+      const past = side === 'left' ? event.clientX - rect.left - rim : rect.right - rim - event.clientX
+      const tapped = indexAtTap(dialRadius(size, pitch, step) + past, event.clientY - rect.top - line, live.current.position, live.current.count, step)
       choose(tapped ?? live.current.reported)
       return
     }
@@ -486,7 +510,8 @@ export function Dial({ label, options, index, onChange, spoken, wheelKey = '', d
     <div
       ref={box}
       {...rest}
-      className={`dial is-${side} touch-${touch} ${grabbed ? 'grabbed' : ''} ${className}`}
+      className={`dial is-${side} touch-${touch} ${lead !== undefined ? 'runs-on' : ''} ${grabbed ? 'grabbed' : ''} ${className}`}
+      style={{ ['--line' as string]: `${line}px`, ['--label' as string]: `${size}px` }}
       role="slider"
       tabIndex={0}
       aria-label={label}
@@ -502,12 +527,22 @@ export function Dial({ label, options, index, onChange, spoken, wheelKey = '', d
       onKeyDown={onKeyDown}
     >
       {frame.width > 0 && frame.height > 0 && (
-        <DialFace width={frame.width} height={frame.height} rim={frame.rim} band={frame.band} size={size} pitch={pitch} side={side} labels={options} position={position} turned={turned} work={work} passage={passage}>
+        <DialFace width={frame.width} height={frame.height} rim={rim} line={line} band={frame.band} holes={turn} overrun={frame.overrun} widest={frame.whole ? widest : undefined} size={size} pitch={pitch} side={side} labels={options} position={position} turned={turned} work={work} passage={passage}>
           {children}
         </DialFace>
       )}
     </div>
   )
+}
+
+/**
+ * The largest type for what a wheel can carry: words, only two of them, numbers, or dates in order with room under them
+ * for what they pay. On wide screens they come out at much the same wheel, so it doesn't change size between questions.
+ */
+export function useDialType() {
+  return useWide()
+    ? { words: { size: 84, pitch: 1.4 }, pair: { size: 84, pitch: 1.25, holes: 40 }, numbers: { size: 120, pitch: 1 }, dates: { size: 76, pitch: 1.8, lead: 44 } }
+    : { words: { size: 72, pitch: 1.5 }, pair: { size: 72, pitch: 1.3, holes: 36 }, numbers: { size: 104, pitch: 1.16 }, dates: { size: 64, pitch: 1.95, lead: 18 } }
 }
 
 /** A small tick in the hand at each hole, on phones that have one. */

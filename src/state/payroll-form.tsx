@@ -3,8 +3,8 @@ import { StrKey } from '@stellar/stellar-sdk'
 import { createBatchSchedule, prepareScheduleProof, readAhead, recordScheduleProof, type ScheduleProof } from '../lib/stellar'
 import { SubmissionUncertain } from '../lib/submission'
 import { lowFundsTip, payrollCover, type PayrollCover } from '../lib/wallet-funds'
-import { isMobileBrowser, preloadWallet, walletName } from '../lib/wallets'
-import { CADENCES, capacity, firstPayday, paydays, rollSample, type Cadence } from '../lib/schedule'
+import { preloadWallet, varialIsHere, walletName } from '../lib/wallets'
+import { CADENCES, capacity, firstPayday, isNamed, paydays, rollSample, type Cadence } from '../lib/schedule'
 import type { RosterImport } from '../lib/roster-import'
 import type { NoticeData } from '../ui/Notice'
 import { plural } from '../ui/format'
@@ -22,7 +22,14 @@ import type { TransactionPhase } from '../lib/transaction-progress'
 // The "New payroll" form and its one-signature submission. Lives above the
 // router so it survives tab switches.
 
-export type PayrollRecipient = { id: string; name: string; employee: string; total: string }
+export type PayrollRecipient = {
+  id: string
+  name: string
+  /** The made-up name they opened with. It is their `name` until somebody types another. */
+  sampleName?: string
+  employee: string
+  total: string
+}
 
 export type PayrollProof = {
   hash: string
@@ -104,8 +111,8 @@ type PayrollFormApi = {
 }
 
 const newId = () => crypto.randomUUID()
-/** A draft counts as started once it holds an address; everything before that is sample data. */
-const hasStarted = (state: PayrollFormState) => state.lastProof === null && state.recipients.some((row) => row.employee.length > 0)
+/** A draft counts as started once it holds a typed name or an address; everything before that is sample data. */
+const hasStarted = (state: PayrollFormState) => state.lastProof === null && state.recipients.some((row) => row.employee.length > 0 || isNamed(row))
 export const hasValidAddress = (recipient: PayrollRecipient) =>
   recipient.employee.length === 56 && StrKey.isValidEd25519PublicKey(recipient.employee)
 
@@ -117,7 +124,7 @@ function rolled(from: PayrollFormState): PayrollFormState {
   const sample = rollSample(from.recipients.length)
   return {
     ...from,
-    recipients: from.recipients.map((row, index) => ({ ...row, name: sample.names[index], total: sample.totals[index] })),
+    recipients: from.recipients.map((row, index) => ({ ...row, name: sample.names[index], sampleName: sample.names[index], total: sample.totals[index] })),
     payouts: sample.payouts,
     cadence: sample.cadence,
     firstPaydayIn: sample.firstDelay,
@@ -255,7 +262,7 @@ export function PayrollFormProvider({ children }: { children: ReactNode }) {
     submitting.current = true
     update((previous) => ({ ...previous, submitting: true, transactionPhase: 'preparing', signedFirst: firstUnlock, notice: null, registry: null }))
     // Varial on this same phone takes over the screen when it's asked for something. Not while money is moving.
-    const coversPage = session.kind === 'freighter-mobile' && isMobileBrowser()
+    const coversPage = session.kind === 'freighter-mobile' && varialIsHere()
     let landed = ''
     try {
       const locking = createBatchSchedule({

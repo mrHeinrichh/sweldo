@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import playerStyles from 'rrweb-player/dist/style.css?url'
 import { ActivityProgress } from '../../ui/ActivityProgress'
+import '../../ui/question.css'
 import './sharing.css'
 
 const saveUrl = import.meta.env.VITE_TEST_SAVE_URL?.trim() ?? ''
@@ -64,8 +65,8 @@ export function ReplayPage({ id }: { id: string }) {
 
   return (
     <div className="replay sw-content">
-      <h1 className="headline replay-title">{state === 'missing' ? 'This recording isn’t here.' : 'A tester’s session.'}</h1>
-      <p className="lede">
+      <h1 className="question-title replay-title">{state === 'missing' ? 'This recording isn’t here.' : 'A tester’s session.'}</h1>
+      <p className="question-help">
         {state === 'missing'
           ? 'The link may be incomplete, or the recording was removed from the tester’s folder.'
           : 'What they saw and did in Sweldo on Stellar Testnet, replayed. Names they typed into a payroll show as dots.'}

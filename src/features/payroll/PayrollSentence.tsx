@@ -52,7 +52,7 @@ export function PayrollSentence({ terms, onFix }: { terms: Terms; onFix: (step: 
   ]
   return (
     <div className="answer terms-answer">
-      <p className={`terms ${person && name.length > 24 ? 'is-long' : ''}`}>
+      <p className={`terms ${(person && name.length > 24) || total.length > 18 ? 'is-long' : ''}`}>
         {person ? answer('who', 'For', name, 'is-name') : answer('team', 'For', `${people} people`)}
         {phrases.map((phrase, index) => phrase && <Fragment key={index}> <span className="terms-phrase">{phrase}</span></Fragment>)}
       </p>

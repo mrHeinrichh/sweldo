@@ -11,14 +11,15 @@ import { ExternalLink } from '../../ui/ExternalLink'
 import { plural } from '../../ui/format'
 import { Trouble } from '../../ui/Trouble'
 import { setupNeeded } from '../account/setup'
+import { useFeedbackDue } from '../sharing/useFeedbackDue'
 import { Coverage } from './LockLine'
 import { firstName, possessive } from './person'
 import type { Fix } from './PayrollTerms'
 
 /**
  * What stands right above the last button, and on it. One thing at a time, the
- * one most in the way first: an error, no wallet, an answer that can't be used,
- * a wallet that isn't set up, too little money. The button does whatever comes next, so
+ * one most in the way first: an error, no wallet, how the last one went, an answer
+ * that can't be used, a wallet that isn't set up, too little money. The button does whatever comes next, so
  * there is never a second one to choose from. With nothing in the way, the line says the
  * wallet covers the payroll and the button locks it.
  */
@@ -40,8 +41,11 @@ export function useLockStep(onFix: Fix): { detail: ReactNode; button: ReactNode 
   })
 
   const problem = useProblem(onFix)
+  const due = useFeedbackDue()
   // On another network the banner at the top says so; the way on is to connect again.
   if (!session?.onTestnet) return step(<Button data-tour="lock" label={session ? 'Reconnect wallet' : 'Connect wallet to lock'} icon={<Wallet />} large onClick={wallet.openSheet} />)
+
+  if (due) return step(due.button, due.detail)
 
   if (problem) return step(<Button data-tour="lock" label={problem.fix} large onClick={problem.go} />, <Trouble trigger={problem.text} text={problem.text} />)
 

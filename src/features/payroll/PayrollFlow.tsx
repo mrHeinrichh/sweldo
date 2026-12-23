@@ -4,17 +4,19 @@ import { goBack, navigate, useLocation } from '../../app/router'
 import { useAccount } from '../../state/account'
 import { tryUnits } from '../../state/amount'
 import { hasValidAddress, usePayrollForm, type PayrollRecipient } from '../../state/payroll-form'
-import { SAMPLE_NAMES } from '../../lib/schedule'
 import { useEvidenceShot } from '../../state/evidence'
 import { useWallet } from '../../state/wallet'
 import { Button } from '../../ui/Button'
 import { useKeyboardSpace, useWide } from '../../ui/hooks'
 import { AnimatedNotice } from '../../ui/Notice'
 import { Question, QuestionBar } from '../../ui/Question'
-import { FeedbackButton, FeedbackFormLink, useAskForFeedback } from '../sharing/FeedbackPrompt'
+import { Stage } from '../../ui/Stage'
+import { FeedbackFormLink } from '../sharing/FeedbackPrompt'
+import { useFeedbackDue } from '../sharing/useFeedbackDue'
 import { useLockRun } from './LockRun'
+import { NameAnswer } from './NameAnswer'
 import { firstName, usePersonProblems } from './person'
-import { NameAnswer, PayAnswer, TeamAnswer, WalletAnswer } from './PersonAnswers'
+import { PayAnswer, TeamAnswer, WalletAnswer } from './PersonAnswers'
 import { ScheduleAnswer } from './PayScheduleBuilder'
 import { PayrollProofCard } from './PayrollProofCard'
 import { PayrollTerms } from './PayrollTerms'
@@ -54,7 +56,7 @@ export function PayrollFlow() {
   const [earlier] = useState(state.lastProof)
   const locked = state.lastProof !== null && state.lastProof !== earlier
   const run = useLockRun(locked)
-  const askForFeedback = useAskForFeedback()
+  const due = useFeedbackDue()
 
   const [personId, setPersonId] = useState('')
   const person = people.find((row) => row.id === personId) ?? people[0]
@@ -155,14 +157,6 @@ export function PayrollFlow() {
     start: 'When’s the first payday?',
     review: 'Ready to lock it?',
   }
-  const help: Partial<Record<PayrollStep, ReactNode>> = {
-    who: SAMPLE_NAMES.includes(person.name)
-      ? 'A sample name to start with. Tap it to use a real one.'
-      : 'Only you see this name. It isn’t written to Stellar.',
-    wallet: 'Their Stellar wallet address. It starts with G.',
-    pay: 'The total. Next you’ll split it into paydays.',
-    review: 'You can cancel a payday until it arrives.',
-  }
 
   const nextStep = stepAfter(step, { fixing, people: people.length })
   const nextLabel = step === 'start' && schedule.needsDate
@@ -172,7 +166,7 @@ export function PayrollFlow() {
   const finishing = locked || state.submitting
   const actions: ReactNode = locked
     ? state.registry?.status === 'offered' ? <><Button label="Add it to the registry" large onClick={form.addToRegistry} /><Button label="Not now" tone="quiet" large onClick={form.skipRegistry} /></>
-    : askForFeedback ? <><FeedbackButton /><Button label="Not now" tone="quiet" large onClick={close} /></> : (
+    : due ? due.button : (
       <>
         <Button label="Done" large onClick={close} />
         <Button label="Start another payroll" tone="quiet" large onClick={() => { form.startDraft(); flushSync(() => navigate(PAYROLL_PATH, { replace: true })) }} />
@@ -191,8 +185,8 @@ export function PayrollFlow() {
       )
 
   return (
-    <div className="payroll-flow">
-      <form ref={root} className="payroll-questions" noValidate onSubmit={(event: FormEvent) => { event.preventDefault(); if (step !== 'review') forward() }}>
+    <Stage paper={<PaySlip step={step} locked={locked && (run.punched || !running)} front={running ? run.front : null} />}>
+      <form ref={root} className="stage-main" noValidate onSubmit={(event: FormEvent) => { event.preventDefault(); if (step !== 'review') forward() }}>
         <QuestionBar
           at={locked ? PAYROLL_STEPS.length : stepIndex(step)}
           of={PAYROLL_STEPS.length}
@@ -205,13 +199,13 @@ export function PayrollFlow() {
           id={finishing ? run.stage : `${step}:${person.id}`}
           direction={finishing ? 1 : direction}
           title={finishing ? run.title : titles[step]}
-          help={finishing ? run.help : help[step]}
+          help={finishing ? run.help : step === 'review' ? 'You can cancel a payday until it arrives.' : undefined}
           plain={!isScheduleStep(step) && !running}
           steady={running}
           detail={running ? run.detail : isScheduleStep(step) ? schedule.answers[step].detail : step === 'review' && !finishing ? lockStep.detail : undefined}
           actions={actions}
         >
-          {step === 'who' && <NameAnswer key={person.id} person={person} />}
+          {step === 'who' && <NameAnswer key={person.id} person={person} onName={(name) => form.changeRecipient(person.id, { name })} />}
           {step === 'wallet' && <WalletAnswer key={person.id} person={person} attempts={attempts} />}
           {step === 'pay' && <PayAnswer key={person.id} person={person} attempts={attempts} />}
           {step === 'team' && <TeamAnswer onEdit={(row) => { setPersonId(row.id); open('who') }} onAdd={add} />}
@@ -223,8 +217,7 @@ export function PayrollFlow() {
         <p className="sr-only" role="status">{finishing ? run.title : ''}</p>
         {schedule.calendar}
       </form>
-      {wide && <PaySlip step={step} locked={locked && (run.punched || !running)} front={running ? run.front : null} />}
-    </div>
+    </Stage>
   )
 }
 

@@ -11,9 +11,9 @@ type Cut = 'desktop' | 'phone'
  */
 const STEPS = [
   { at: 3, title: 'Connect your wallet' },
-  { at: 9.4, title: 'Say who you’re paying' },
-  { at: 18.6, title: 'Turn the wheel' },
-  { at: 24.3, title: 'Lock it with one signature' },
+  { at: 11.9, title: 'Say who you’re paying' },
+  { at: 20.95, title: 'Turn the wheel' },
+  { at: 26.55, title: 'Lock it with one signature' },
   { at: 40, title: 'Claim it on payday' },
 ]
 const VIDEO: Record<Cut, { src: string; poster: string; label: string }> = {

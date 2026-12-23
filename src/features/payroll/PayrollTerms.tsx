@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useAccount } from '../../state/account'
-import { formatAmount, formatUnits } from '../../state/amount'
+import { aboutMoney, formatUnits } from '../../state/amount'
 import { hasValidAddress, usePayrollForm, type PayrollRecipient } from '../../state/payroll-form'
 import { formatDay, formatTime, shortKey } from '../../ui/format'
 import { useNow } from '../../ui/hooks'
@@ -28,17 +28,11 @@ export function PayrollTerms({ onFix }: { onFix: Fix }) {
         person: one && { name: one.name, wallet: hasValidAddress(one) ? shortKey(one.employee, 6) : null },
         people: people.length,
         total: `${formatUnits(form.totalLockedUnits)} ${assetLabel}`,
-        each: one ? `${roughly(Number(form.amountPerPayout(one.total)))} ${assetLabel}` : '',
+        each: one ? `${aboutMoney(form.amountPerPayout(one.total))} ${assetLabel}` : '',
         payouts: state.payouts,
         cadence: state.cadence,
         day: rightAway ? null : state.cadence === 'minute' ? formatTime(first) : formatDay(first),
       }}
     />
   )
-}
-
-/** The paper carries every decimal; the sentence needs no more than two. */
-function roughly(amount: number) {
-  const rounded = Math.round(amount * 100) / 100
-  return `${Math.abs(rounded - amount) > 1e-9 ? 'about ' : ''}${formatAmount(rounded)}`
 }

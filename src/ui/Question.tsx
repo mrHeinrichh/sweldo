@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Children, type ReactNode } from 'react'
 import { ChevronLeft, X } from 'lucide-react'
 import './question.css'
 
@@ -26,18 +26,21 @@ export function Question({ id, title, help, art, notice, children, detail, actio
   /** Keeps the middle where it is while the words around it change. */
   steady?: boolean
 }) {
+  // An answer that fills the page is a wheel. Without an answer, the button follows the words.
+  const answered = Children.toArray(children).length > 0
+  const kind = art ? 'has-art' : !answered ? 'is-bare' : plain ? 'is-plain' : 'has-wheel'
   return (
-    <div className={`question ${plain ? 'is-plain' : ''} ${art ? 'has-art' : ''} ${steady ? 'is-steady' : ''}`}>
+    <div className={`question ${kind} ${steady ? 'is-steady' : ''}`}>
       {art && <div className="question-art" key={`${id}-art`}>{art}</div>}
       <div className="question-head" key={id} style={{ ['--roll' as string]: direction }}>
         <h1 className="question-title" id="question-title" tabIndex={-1}>{title}</h1>
         {help && <p className="question-help">{help}</p>}
       </div>
       {notice && <div className="question-notice">{notice}</div>}
-      {!art && <div className="question-body">{children}</div>}
+      {!art && answered && <div className="question-body">{children}</div>}
       {(detail !== undefined || actions) && (
         <div className="question-foot">
-          {detail !== undefined && <div className="question-detail">{detail}</div>}
+          {detail !== undefined && <div className="question-detail"><span>{detail}</span></div>}
           <div className="question-actions">{actions}</div>
         </div>
       )}
@@ -47,7 +50,10 @@ export function Question({ id, title, help, art, notice, children, detail, actio
 
 /** Back, how far along you are, and a way out. Nothing else competes with the question. */
 export function QuestionBar({ at, of, onBack, onClose, backLabel = 'Back', closeLabel = 'Close', disabled }: {
-  at: number; of: number; onBack: () => void; onClose: () => void; backLabel?: string; closeLabel?: string; disabled?: boolean
+  at: number; of: number; onBack: () => void
+  /** Left out where the questions can't be skipped. */
+  onClose?: () => void
+  backLabel?: string; closeLabel?: string; disabled?: boolean
 }) {
   return (
     <div className="question-bar" data-tour="question-bar">
@@ -57,7 +63,9 @@ export function QuestionBar({ at, of, onBack, onClose, backLabel = 'Back', close
           <span key={i} className={`question-slot ${i < at ? 'is-punched' : i === at ? 'is-ready' : ''}`} />
         ))}
       </div>
-      <button type="button" className="question-bar-button" onClick={onClose} disabled={disabled} aria-label={closeLabel} title={closeLabel}><X size={22} /></button>
+      {onClose
+        ? <button type="button" className="question-bar-button" onClick={onClose} disabled={disabled} aria-label={closeLabel} title={closeLabel}><X size={22} /></button>
+        : <span className="question-bar-gap" />}
     </div>
   )
 }

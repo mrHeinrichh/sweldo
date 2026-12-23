@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { CADENCE_ORDER, CADENCES, payoutsUntil, type Cadence } from '../../lib/schedule'
-import { formatAmount, tryUnits } from '../../state/amount'
+import { aboutMoney, tryUnits } from '../../state/amount'
 import { MAX_PAYOUTS_PER_EMPLOYEE } from '../../state/config'
 import { usePayrollForm } from '../../state/payroll-form'
 import { Button } from '../../ui/Button'
@@ -45,7 +45,7 @@ export function useScheduleAnswer() {
 
   const each = () => {
     const perPayday = state.recipients.reduce((sum, row) => sum + (tryUnits(form.amountPerPayout(row.total)) ?? 0n), 0n)
-    const amount = `${roughly(Number(perPayday) / 1e7)} ${form.assetLabel}`
+    const amount = `${capitalized(aboutMoney(perPayday))} ${form.assetLabel}`
     return people === 1 ? `${amount} each` : `${amount} each payday, for ${people} people`
   }
 
@@ -130,10 +130,4 @@ export function useScheduleAnswer() {
       return null
     },
   }
-}
-
-/** Two decimals while the wheel turns; the review prints the exact amount. */
-function roughly(amount: number) {
-  const rounded = Math.round(amount * 100) / 100
-  return `${Math.abs(rounded - amount) > 1e-9 ? 'About ' : ''}${formatAmount(rounded)}`
 }

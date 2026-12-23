@@ -3,6 +3,7 @@ import { Shell } from './app/Shell'
 import './state/evidence'
 import { ACTIVITY_PATH, isPayrollFlow, STORY_PATH, useLocation } from './app/router'
 import { isFeedbackFlow, replayId } from './features/sharing/steps'
+import { useFeedbackFirst } from './features/sharing/useFeedbackDue'
 import { HomePage } from './features/home/HomePage'
 import { FirstUse } from './features/onboarding/FirstUse'
 import { TourProvider } from './features/tour/tour'
@@ -26,6 +27,7 @@ const presenting = import.meta.env.VITE_STORY_DEMO === 'true'
 
 function Page() {
   const path = useLocation()
+  if (useFeedbackFirst(path)) return null
   if (isPayrollFlow(path)) return <PayrollFlow />
   if (path === '/employer') return <EmployerPage />
   if (path === '/pay') return <EmployeePage />

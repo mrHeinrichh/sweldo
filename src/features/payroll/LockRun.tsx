@@ -1,14 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { LockKeyhole, LockKeyholeOpen, SquareArrowOutUpRight } from 'lucide-react'
-import { isMobileBrowser, openFreighter, walletName } from '../../lib/wallets'
+import { openFreighter, varialIsHere, walletName } from '../../lib/wallets'
 import { lowFundsTip } from '../../lib/wallet-funds'
 import { useAccount } from '../../state/account'
-import { formatAmount, formatUnits, tryUnits } from '../../state/amount'
+import { formatMoney, tryUnits } from '../../state/amount'
 import { usePayrollForm } from '../../state/payroll-form'
 import { useWallet } from '../../state/wallet'
 import { Button } from '../../ui/Button'
 import { LedgerCloses } from '../../ui/Countdown'
-import { Dial } from '../../ui/Dial'
+import { Dial, useDialType } from '../../ui/Dial'
 import { paydayLabels } from '../../ui/format'
 import { useReducedMotion, useWide } from '../../ui/hooks'
 import { ClaimedStamp } from '../../ui/Paper'
@@ -31,6 +31,7 @@ export function useLockRun(locked: boolean) {
   const { session } = useWallet()
   const reduced = useReducedMotion()
   const wide = useWide()
+  const type = useDialType()
   const { state, assetLabel } = form
   const { submitting, registry } = state
   const run = usePaymentRun(submitting ? state.transactionPhase ?? 'preparing' : null)
@@ -71,9 +72,9 @@ export function useLockRun(locked: boolean) {
   const { balances } = useAccount()
   const people = state.recipients
   const who = people.length === 1 ? firstName(people[0].name) || 'one person' : `${people.length} people`
-  const total = `${formatUnits(form.totalLockedUnits)} ${assetLabel}`
+  const total = `${formatMoney(form.totalLockedUnits)} ${assetLabel}`
   const perPayday = people.reduce((sum, row) => sum + (tryUnits(form.amountPerPayout(row.total)) ?? 0n), 0n)
-  const amount = `${formatAmount(Number(perPayday) / 1e7)} ${assetLabel}`
+  const amount = `${formatMoney(perPayday)} ${assetLabel}`
 
   const words = (): { title: string; help: ReactNode; detail?: ReactNode } => {
     switch (stage) {
@@ -117,8 +118,7 @@ export function useLockRun(locked: boolean) {
       onChange={setFront}
       onHold={run.hold}
       spoken={`${labels[at]}, ${amount}`}
-      size={64}
-      pitch={1.95}
+      {...type.dates}
       hint={stage === 'approve'}
       work={locked ? 'done' : stage === 'approve' ? 'waiting' : 'running'}
       passage={run.passage}
@@ -136,7 +136,7 @@ export function useLockRun(locked: boolean) {
 
   const actions = (stage === 'approve' || stage === 'preparing') && (
     <>
-      {session?.kind === 'freighter-mobile' && isMobileBrowser() && (
+      {session?.kind === 'freighter-mobile' && varialIsHere() && (
         <Button label={`Open ${wallet}`} icon={<SquareArrowOutUpRight />} large onClick={() => openFreighter()} />
       )}
       <Button label="Cancel" tone="quiet" large onClick={form.stopWaiting} />

@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { Account, Asset, Keypair, Networks, TransactionBuilder } from '@stellar/stellar-sdk'
 import { createServer } from 'vite'
 import { isRunningLow, mayBeBehind, NotEnoughFunds, payrollCover, spendableXlm, walletBalances } from '../src/lib/wallet-funds.ts'
-import { wasDeclined } from '../src/state/errors.ts'
+import { friendlyError, wasDeclined } from '../src/state/errors.ts'
 
 // A new wallet gets its test money before anything needs it, nobody is asked to
 // approve a payroll their wallet can't pay for, and "nothing was locked" is only
@@ -68,6 +68,15 @@ test('a refusal in the wallet is told apart from one by Stellar', () => {
   assert.equal(wasDeclined(new Error('Varial did not respond. Unlock the extension and try again.')), false)
 })
 
+test('a request that got no answer is explained, whichever browser it was in', () => {
+  const said = "Couldn't reach Stellar Testnet. Check your connection and retry."
+  for (const message of ['Failed to fetch', 'Load failed', 'NetworkError when attempting to fetch resource.', 'Network Error']) {
+    assert.equal(friendlyError(new TypeError(message)), said, message)
+    assert.equal(friendlyError(new Error(message)), said, message)
+  }
+  assert.equal(friendlyError(new Error('Load failed payroll 12')), 'Load failed payroll 12', 'nothing else is taken for one')
+})
+
 const seen = { account: {}, wallet: {} }
 globalThis.__sweldoNewWallet = { sign: null, account: () => seen.account, wallet: () => seen.wallet }
 const vite = await createServer({
@@ -78,9 +87,9 @@ const vite = await createServer({
     name: 'new-wallet-test-doubles', enforce: 'pre',
     resolveId(source, importer) {
       if (importer?.endsWith('/src/lib/stellar.ts') && source === './wallets') return '\0new-wallet-signer'
-      if (importer?.endsWith('/src/features/account/FreeMoneyPrompt.tsx') && source === '../../state/account') return '\0new-wallet-account'
+      if (importer?.endsWith('/src/features/account/useFreeMoney.tsx') && source === '../../state/account') return '\0new-wallet-account'
       if (importer?.endsWith('/src/features/account/AccountSetupPrompts.tsx') && source === '../../state/account') return '\0new-wallet-account'
-      if (importer?.endsWith('/src/features/account/FreeMoneyPrompt.tsx') && source === '../../state/wallet') return '\0new-wallet-wallet'
+      if (importer?.endsWith('/src/features/account/useFreeMoney.tsx') && source === '../../state/wallet') return '\0new-wallet-wallet'
     },
     load(id) {
       if (id === '\0new-wallet-signer') return 'export const signXdr = (...args) => globalThis.__sweldoNewWallet.sign(...args)'
@@ -93,7 +102,7 @@ const realFetch = globalThis.fetch
 after(async () => { delete globalThis.__sweldoNewWallet; globalThis.fetch = realFetch; await vite.close() })
 const { createBatchSchedule, fundWithFriendbot, getBalances, server } = await vite.ssrLoadModule('/src/lib/stellar.ts')
 const { awaitingApproval } = await vite.ssrLoadModule('/src/ui/payment-run.ts')
-const { FreeMoneyPrompt } = await vite.ssrLoadModule('/src/features/account/FreeMoneyPrompt.tsx')
+const { useFreeMoney } = await vite.ssrLoadModule('/src/features/account/useFreeMoney.tsx')
 
 const missing = () => Object.assign(new Error('Not found'), { response: { status: 404 } })
 const payroll = (employer, amountPerPayout) => ({
@@ -198,14 +207,17 @@ test('Varial’s message about funds is explained to those who may see it', () =
   for (const kind of ['freighter-extension', 'freighter-mobile', 'xbull']) assert.match(awaitingApproval(next, { late: true, lost: true }, kind, old), /Nothing has moved\.$/)
 })
 
-test('the start page offers free money to a new or nearly empty wallet, and to nobody else', () => {
+test('free money is offered to a new or nearly empty wallet, and to nobody else', () => {
+  const Offer = (props) => { const money = useFreeMoney(props); return money && createElement('div', null, money.detail, money.button) }
   const show = (account, props = { low: true }, wallet = {}) => {
     seen.account = { needsFunding: false, balances: null, funding: false, error: null, fund: () => assert.fail('Rendering must not ask for money'), ...account }
     seen.wallet = { sheetOpen: false, offersMoney: false, ...wallet }
-    return renderToStaticMarkup(createElement(FreeMoneyPrompt, props))
+    return renderToStaticMarkup(createElement(Offer, props))
   }
   const holding = (held) => ({ balances: walletBalances(ledgerAccount({ held }), XLM) })
-  assert.match(show({ needsFunding: true }), /This wallet is new.*Get 10,000 test XLM for free.*Get free test XLM/)
+  assert.match(show({ needsFunding: true }), /This wallet is new and still empty\..*Get free test XLM/)
+  assert.match(show({ needsFunding: true }, { why: 'It needs a little to claim with.' }), /needs a little to claim with.*Get free test XLM/)
+  assert.match(show({ needsFunding: true, funding: true }), /role="status">Stellar is adding your test XLM.*<button[^>]*disabled/, 'and once is enough')
   assert.match(show(holding('40.0000000')), /running low.*It has 39 XLM left to spend/)
   assert.doesNotMatch(show(holding('40.0000000'), {}), /Get free test XLM/, 'a worker with 40 XLM can claim')
   assert.doesNotMatch(show(holding('5000.0000000')), /Get free test XLM/)

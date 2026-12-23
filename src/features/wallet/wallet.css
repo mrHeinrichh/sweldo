@@ -8,7 +8,7 @@
 /* Light enough to read on the open button's ink. */
 .wallet-chip[aria-expanded="true"] .wallet-dot { background: var(--payday-wash); }
 .wallet-chip.is-wrong[aria-expanded="true"] .wallet-dot { background: var(--caution-wash); }
-.wallet-chip-address { font: 500 13px/1 var(--mono); }
+.wallet-chip-address { font: 500 13px/1 var(--mono); white-space: nowrap; }
 /* The dot sits over the menu's holes, at the head of the strip. */
 .wallet-heading { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: center; row-gap: 3px; padding: 18px 18px 18px 0; }
 .wallet-heading .wallet-dot { grid-row: span 2; justify-self: center; width: 12px; height: 12px; box-shadow: 0 0 0 4px var(--payday-wash); }
@@ -64,5 +64,14 @@
   background: #fff; border: 1px solid var(--rule); border-radius: var(--r-panel);
 }
 .connect-qr svg { display: block; width: 100%; height: 100%; }
+/* The code beside what comes first: this phone, or the one that was asked. Still large enough to scan from a hand's width away. */
+.connect-code {
+  display: flex; align-items: center; gap: var(--s-lg); margin: 0 0 var(--s-lg); padding: var(--s-md);
+  background: #fff; border: 1px solid var(--rule); border-radius: var(--r-panel); animation: sw-fade-in 200ms ease-out;
+}
+.connect-code .connect-qr { flex: none; width: 150px; height: 150px; margin: 0; padding: 0; border: 0; border-radius: 0; }
+.connect-code-text { display: grid; justify-items: start; gap: 2px; min-width: 0; }
+.connect-view button.sw-link { min-height: 32px; border: 0; background: none; cursor: pointer; text-align: left; }
+.connect-code-text .sw-link { margin-top: var(--s-sm); }
 .connect-waiting { display: flex; align-items: center; justify-content: center; gap: var(--s-sm); margin-top: var(--s-lg) !important; }
 .connect-waiting svg { color: var(--stamp); }

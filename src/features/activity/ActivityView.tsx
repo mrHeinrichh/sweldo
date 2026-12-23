@@ -7,10 +7,12 @@ import type { ExportState } from '../../state/activity'
 import { Button } from '../../ui/Button'
 import { ExternalLink } from '../../ui/ExternalLink'
 import { formatDateTime, plural } from '../../ui/format'
+import { useWide } from '../../ui/hooks'
 import { KeyText } from '../../ui/KeyText'
 import { AnimatedNotice, Collapse } from '../../ui/Notice'
 import { PayrollPaper, PunchSlot, type PunchState } from '../../ui/Paper'
 import { Question } from '../../ui/Question'
+import { OpenSlip, Stage } from '../../ui/Stage'
 import { FileLine } from './FileLine'
 import './activity.css'
 
@@ -44,6 +46,7 @@ export function ActivityView({ state, connected, connecting, blocked, shared, fi
   onLeave: () => void
 }) {
   const { events, pending } = state
+  const wide = useWide()
   const on = state.consentedAt !== null
   /** Payments Stellar turned out not to have. They stay in view, but they don't count. */
   const left = new Set(file.unconfirmed)
@@ -62,8 +65,8 @@ export function ActivityView({ state, connected, connecting, blocked, shared, fi
   else help = 'Sweldo records three things, only in this browser. Never your name, email, wallet address or recovery phrase.'
 
   return (
-    <div className="log-view">
-      <Question
+    <Stage paper={<Records state={state} left={left} />}>
+      <div className="stage-main log-view"><Question
         id={on ? 'on' : 'off'}
         direction={on ? 1 : -1}
         plain
@@ -94,9 +97,9 @@ export function ActivityView({ state, connected, connecting, blocked, shared, fi
               </>
             )}
       >
-        <Slip state={state} left={left} />
-      </Question>
-    </div>
+        {!wide && <Records state={state} left={left} />}
+      </Question></div>
+    </Stage>
   )
 }
 
@@ -122,30 +125,24 @@ function linesOf({ consentedAt, events, pending }: ActivityState, left: Set<stri
 }
 
 /** One line opens at a time, to show everything that record holds. */
-function Slip({ state, left }: { state: ActivityState; left: Set<string> }) {
+function Records({ state, left }: { state: ActivityState; left: Set<string> }) {
+  const wide = useWide()
   const lines = linesOf(state, left)
   const [open, setOpen] = useState<string | null>(null)
   // Only a record that arrives while someone is looking prints itself.
   const [seen] = useState(() => new Set(lines.map((line) => line.key)))
   const counted = state.events.length - left.size
-  return (
-    <PayrollPaper
-      className="log-slip"
-      header={(
-        <div className="log-head">
-          <h2 className="t-title m0">{state.events.length ? 'Your records' : 'What gets recorded'}</h2>
-          {counted > 0 && <span className="t-amount">{counted}</span>}
-        </div>
-      )}
-    >
-      <ul className="log-lines">
-        {lines.map((line) => (
-          <LogLine key={line.key} line={line} fresh={!line.sample && !seen.has(line.key)} open={open === line.key} onToggle={() => setOpen(open === line.key ? null : line.key)} />
-        ))}
-        <li className="log-blank" aria-hidden />
-      </ul>
-    </PayrollPaper>
+  const title = state.events.length ? 'Your records' : 'What gets recorded'
+  const list = (
+    <ul className="log-lines">
+      {lines.map((line) => (
+        <LogLine key={line.key} line={line} fresh={!line.sample && !seen.has(line.key)} open={open === line.key} onToggle={() => setOpen(open === line.key ? null : line.key)} />
+      ))}
+    </ul>
   )
+  return wide
+    ? <OpenSlip label={title} header={<><h2 className="t-title m0">{title}</h2>{counted > 0 && <span className="t-amount">{counted}</span>}</>}>{list}</OpenSlip>
+    : <PayrollPaper>{list}</PayrollPaper>
 }
 
 function LogLine({ line, fresh, open, onToggle }: { line: Line; fresh: boolean; open: boolean; onToggle: () => void }) {

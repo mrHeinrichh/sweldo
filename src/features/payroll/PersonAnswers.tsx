@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronRight, CircleAlert, ClipboardPaste, Plus, ScanLine, X } from 'lucide-react'
+import { Check, ChevronRight, ClipboardPaste, Plus, ScanLine, X } from 'lucide-react'
 import { useAccount } from '../../state/account'
 import { formatAmount, tryUnits } from '../../state/amount'
 import { payrollAssets } from '../../state/config'
@@ -8,9 +8,11 @@ import { useToast } from '../../state/toast'
 import { useWallet } from '../../state/wallet'
 import { Button } from '../../ui/Button'
 import { shortKey } from '../../ui/format'
+import { useGrowingBox } from '../../ui/hooks'
 import { PayrollPaper } from '../../ui/Paper'
 import { Segmented } from '../../ui/Segmented'
 import { ScanWalletSheet } from '../wallet/ScanWalletSheet'
+import { Note } from './AnswerNote'
 import { usePersonProblems } from './person'
 
 type AnswerProps = {
@@ -19,31 +21,11 @@ type AnswerProps = {
   attempts: number
 }
 
-export function NameAnswer({ person }: { person: PayrollRecipient }) {
-  const form = usePayrollForm()
-  return (
-    <div className="answer">
-      <input
-        data-answer
-        data-private
-        className="answer-line answer-name"
-        aria-labelledby="question-title"
-        value={person.name}
-        placeholder="Their name"
-        maxLength={80}
-        autoCapitalize="words"
-        autoComplete="off"
-        enterKeyHint="next"
-        onChange={(event) => form.changeRecipient(person.id, { name: event.target.value })}
-      />
-    </div>
-  )
-}
-
 export function WalletAnswer({ person, attempts }: AnswerProps) {
   const form = usePayrollForm()
   const toast = useToast()
   const input = useRef<HTMLTextAreaElement>(null)
+  useGrowingBox(input, person.employee)
   const [scanning, setScanning] = useState(false)
   const [left, setLeft] = useState(false)
   const { wallet: problem, own } = usePersonProblems(person)
@@ -70,8 +52,8 @@ export function WalletAnswer({ person, attempts }: AnswerProps) {
           data-answer
           aria-labelledby="question-title"
           aria-invalid={!!error}
-          aria-describedby="wallet-answer-note"
-          rows={3}
+          aria-describedby="answer-note"
+          rows={1}
           value={person.employee}
           placeholder="G…"
           autoComplete="off"
@@ -84,9 +66,7 @@ export function WalletAnswer({ person, attempts }: AnswerProps) {
           onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.form?.requestSubmit() } }}
         />
       </div>
-      <p id="wallet-answer-note" className={`answer-note ${error ? 'is-bad' : ''}`} role={error ? 'alert' : undefined}>
-        {error ? <><CircleAlert size={16} />{error}</> : problem === null ? <><Check size={16} className="good" />That’s a valid Stellar address.</> : null}
-      </p>
+      <Note error={error}>{problem === null ? <><Check size={18} className="good" />That’s a valid Stellar address.</> : 'Paste the recipient’s wallet address, or make them a new wallet to receive the test funds.'}</Note>
       <div className="answer-tools">
         <Button label="Paste" icon={<ClipboardPaste />} tone="secondary" onClick={() => { void paste() }} />
         <Button label="Scan a code" icon={<ScanLine />} tone="secondary" onClick={() => setScanning(true)} />
@@ -115,6 +95,7 @@ export function PayAnswer({ person, attempts }: AnswerProps) {
         <input
           data-answer
           aria-labelledby="question-title"
+          aria-describedby="answer-note"
           aria-invalid={!!error}
           value={person.total}
           placeholder="0"
@@ -126,7 +107,7 @@ export function PayAnswer({ person, attempts }: AnswerProps) {
         />
         <span className="answer-unit">{form.assetLabel}</span>
       </label>
-      <p className={`answer-note ${error ? 'is-bad' : ''}`} role={error ? 'alert' : undefined}>{error && <><CircleAlert size={16} />{error}</>}</p>
+      <Note error={error}>The total. Next you’ll split it into paydays.</Note>
       {payrollAssets.length > 1 && (
         <Segmented
           label="Pay everyone in"

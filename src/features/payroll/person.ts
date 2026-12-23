@@ -16,7 +16,7 @@ export function usePersonProblems(person: PayrollRecipient) {
   const own = valid && !!session && person.employee === session.address
   const wallet = own
     ? OWN_WALLET_MESSAGE
-    : valid ? null : person.employee.length === 0 ? `Add ${whose} wallet address to go on.` : addressHint(person.employee)
+    : valid ? null : person.employee.length === 0 ? `Paste ${whose} wallet address to go on, or make them a new wallet.` : addressHint(person.employee)
   const units = tryUnits(person.total) ?? 0n
   const pay = units <= 0n
     ? 'Enter an amount to go on.'

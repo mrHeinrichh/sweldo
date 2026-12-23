@@ -41,10 +41,13 @@ export function payoutsUntil(first: Date, until: Date, cadence: Cadence) {
   return Math.floor((end.getTime() - first.getTime()) / (CADENCES[cadence].seconds * 1000)) + 1
 }
 
-export const SAMPLE_NAMES = [
+const SAMPLE_NAMES = [
   'Ana Santos', 'Marco Reyes', 'Bea Dela Cruz', 'Paolo Garcia', 'Liza Mendoza', 'Jun Bautista',
   'Carla Villanueva', 'Rico Ramos', 'Joy Aquino', 'Miguel Torres', 'Grace Flores', 'Nico Castillo',
 ]
+
+/** True once somebody has typed this person's name. Until then it's the sample they opened with, or nothing. */
+export const isNamed = ({ name, sampleName }: { name: string; sampleName?: string }) => name.trim() !== '' && name !== sampleName
 
 export type ScheduleSample = {
   names: string[]

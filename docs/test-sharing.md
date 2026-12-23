@@ -12,11 +12,16 @@ leaves the browser.
 1. **Connect wallet** asks "Can we keep your test?" first. It says what is kept, that the Stellar grant
    team sees it, and how to stop. **Agree and choose a wallet** goes on; **Not now** connects nothing.
 2. They use Sweldo as usual. Each payroll or claim adds its own Stellar link.
-3. **Tell us how it went** asks four short questions. Their Stellar links are already filled in.
-   **Paste another link** adds one that is missing, after checking on Stellar that it is a payroll or a
-   claim.
+3. **Tell us how it went** asks four short questions after their first payroll or claim. It can't be skipped:
+   there is no "Not now" and no Close, nothing else can be locked or claimed first, and every other page opens
+   the questions. Only the page with that payroll or claim stays open. Their Stellar links are already filled
+   in. **Paste another link** is optional, and checks on Stellar that it is a payroll or a claim. Their name is
+   optional too.
 4. **Someone else is testing next** forgets this test and disconnects the wallet, so the next person
    agrees for themselves.
+
+Disconnecting the wallet ends the test, as the agreement says. The questions stop too, and are back once that
+person connects again.
 
 If the answers can't be sent, the browser keeps trying for three days, and **Open the form** opens the
 Google Form with the links already in it.

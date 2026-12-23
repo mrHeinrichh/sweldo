@@ -1,29 +1,30 @@
 import SignClient from '@walletconnect/sign-client'
 import { getSdkError } from '@walletconnect/utils'
 import type { SessionTypes } from '@walletconnect/types'
+import { inSight } from '../in-sight'
+import { phoneQuestions } from './ask-phone'
+import { connectionMemory } from './connection-memory'
+import { isAndroid, isIOS, isMobileBrowser, isPhone } from './device'
 import { pairings } from './pairing'
 import { joinTabs, restWhileAway } from './shared-relay'
 import type { WalletAccount } from './types'
+import { connectAnyWay, type Ways } from './ways'
 
 // Varial Mobile over WalletConnect v2. Varial Mobile implements the
 // `stellar` namespace: `stellar_signXDR` takes `{ xdr }` and returns
-// `{ signedXDR }`, on the `stellar:testnet` chain. Its deep-link scheme is
-// `freighterwallet://`.
+// `{ signedXDR }`, on the `stellar:testnet` chain. `stellar_signMessage` takes
+// `{ message }`. Its deep-link scheme is `freighterwallet://`.
 
 const NAMESPACE = 'stellar'
 export const TESTNET_CHAIN = 'stellar:testnet'
 const SIGN_METHOD = 'stellar_signXDR'
+const ASK_METHOD = 'stellar_signMessage'
+/** What Varial shows on a phone that's asked to come back. Only that phone can answer, so what it signs is never needed. */
+const COME_BACK = 'Connect this wallet to Sweldo again.\n\nThis moves no money.'
 
 export function walletConnectProjectId() {
   return import.meta.env.VITE_WALLETCONNECT_PROJECT_ID?.trim() ?? ''
 }
-
-export function isMobileBrowser() {
-  return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
-}
-
-const isAndroid = () => /Android/i.test(navigator.userAgent)
-const isIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent)
 
 /** Varial's own browser: the app is in front already, and shows what it's asked over the page. */
 export function insideVarial() {
@@ -94,6 +95,31 @@ let expecting = 0
 const STILL_WAITING_MS = 3_000
 const disconnectListeners = new Set<() => void>()
 
+function browserStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
+  // Reading the property throws when the browser blocks site data. Then every connection takes a scan.
+  try { return window.localStorage } catch { return { getItem: () => null, setItem: () => {}, removeItem: () => {} } }
+}
+const memory = connectionMemory(browserStorage())
+
+/** The phone that scanned a code for this browser, and can be asked to come back. */
+export function knownPhone() {
+  const known = memory.current()
+  return known && !known.here ? known : null
+}
+
+/** Says when that changes, here or in another tab. */
+export function onKnownPhone(listener: () => void) {
+  const off = memory.subscribe(listener)
+  window.addEventListener('storage', listener)
+  return () => { off(); window.removeEventListener('storage', listener) }
+}
+
+/** Varial is on this device, so it can be opened when it's asked for something. */
+export function varialIsHere() {
+  const known = memory.current()
+  return known && known.topic === session?.topic ? known.here : isMobileBrowser()
+}
+
 async function expect<T>(answer: Promise<T>) {
   expecting += 1
   try { return await answer } finally { expecting -= 1 }
@@ -112,6 +138,8 @@ function client() {
     },
   }).then((instance) => {
     const dropped = ({ topic }: { topic: string }) => {
+      memory.forget(topic)
+      questions.lost(topic)
       if (session?.topic !== topic) return
       session = null
       disconnectListeners.forEach((listener) => listener())
@@ -149,25 +177,17 @@ export function onMobileDisconnect(listener: () => void) {
 /** Reconnects to a Varial Mobile session from a previous visit. */
 export async function restoreMobile(): Promise<WalletAccount | null> {
   if (!walletConnectProjectId()) return null
-  const instance = await client()
-  const existing = instance.session.getAll().find((item) => item.namespaces[NAMESPACE])
+  const found = (await client()).session.getAll().filter((item) => item.namespaces[NAMESPACE])
+  const known = memory.current()
+  // A connection that could be asked but isn't remembered is one Varial has forgotten. The ones from before can't be asked.
+  const existing = found.find(({ topic }) => topic === known?.topic) ?? found.find((item) => !canAsk(item))
   if (!existing) return null
   session = existing
   return toAccount(existing)
 }
 
 /** A link runs out while somebody installs Varial. The next one waits for them: a page out of sight may have no connection. */
-const inSight = () => new Promise<void>((resolve) => {
-  const look = () => {
-    if (document.visibilityState !== 'visible') return
-    document.removeEventListener('visibilitychange', look)
-    resolve()
-  }
-  document.addEventListener('visibilitychange', look)
-  look()
-})
-
-const requests = pairings<SessionTypes.Struct>({
+const newRequests = () => pairings<SessionTypes.Struct>({
   ask: async () => {
     await inSight()
     const instance = await client()
@@ -176,44 +196,86 @@ const requests = pairings<SessionTypes.Struct>({
       optionalNamespaces: {
         [NAMESPACE]: {
           chains: [TESTNET_CHAIN],
-          methods: [SIGN_METHOD, 'stellar_signAndSubmitXDR'],
+          methods: [SIGN_METHOD, 'stellar_signAndSubmitXDR', ASK_METHOD],
           events: ['accountsChanged'],
         },
       },
     })
   },
-  leave: ({ topic }) => {
-    client().then((instance) => instance.disconnect({ topic, reason: getSdkError('USER_DISCONNECTED') })).catch(() => {})
-  },
+  leave: ({ topic }) => { void end(topic) },
+})
+/** One to open on this device and another to scan, so that the answer says where Varial is. */
+const links = newRequests()
+const codes = newRequests()
+
+const canAsk = (item: SessionTypes.Struct) => item.namespaces[NAMESPACE]?.methods.includes(ASK_METHOD) ?? false
+
+const questions = phoneQuestions(async (topic, onSent) => {
+  await inSight()
+  const instance = await client()
+  const known = instance.session.getAll().find((item) => item.topic === topic)
+  if (!known || !canAsk(known)) {
+    memory.forget(topic)
+    return false
+  }
+  await comeForward()
+  const sent = (request: { topic: string }) => { if (request.topic === topic) onSent() }
+  instance.on('session_request_sent', sent)
+  try {
+    await instance.request({ topic, chainId: TESTNET_CHAIN, request: { method: ASK_METHOD, params: { message: COME_BACK } } })
+    return true
+  } finally {
+    instance.off('session_request_sent', sent)
+  }
 })
 
 /** Has a request to connect ready, so that the tap on Varial opens it straight away. */
 export function prepareMobile() {
-  if (walletConnectProjectId()) requests.prepare()
+  if (!walletConnectProjectId()) return
+  if (isMobileBrowser()) links.prepare()
+  // A computer has its code to show, which can wait. Whether the phone still knows this browser can't.
+  else if (knownPhone()) client().catch(() => {})
 }
 
-/** The link that asks Varial to connect, and whether the app was already asked to open with it. */
-export type PairingLink = { uri: string; opened: boolean }
-
 /**
- * Asks Varial to connect: opens the app on a phone. `onLink` receives the link
- * behind that, to open again or to show as a QR code. When it runs out there's
- * none for a moment, and then a new one. The promise resolves once Varial approves.
+ * Asks Varial to connect: on the phone that connected before, by opening the app on this device, and with a code for
+ * any other phone. `onWays` says what there is to answer, every time that changes. Resolves once Varial approves.
  */
-export async function connectMobile(onLink: (link: PairingLink | null) => void, signal: AbortSignal): Promise<WalletAccount> {
-  const onPhone = isMobileBrowser()
+export async function connectMobile(onWays: (ways: Ways) => void, signal: AbortSignal): Promise<WalletAccount> {
+  const phone = knownPhone()
+  // The tap opens Varial where it's sure to be meant: on a phone, unless it's another phone that is asked.
+  let opens = isPhone() && !phone
   // Before anything is waited for, so it's still part of the tap.
-  const waiting = onPhone ? requests.link() : null
-  if (waiting) openFreighter(waiting)
-  let first = true
+  const ready = opens ? links.link() : null
+  if (ready) openFreighter(ready)
   try {
-    session = await expect(requests.connect((uri) => {
-      if (!uri) { onLink(null); return }
-      // A link that came later opens Varial by itself too, if the tap was only just now.
-      const opened = uri === waiting || (onPhone && first && openFreighter(uri))
-      first = false
-      onLink({ uri, opened })
-    }, signal))
+    const { session: connected, here } = await expect(connectAnyWay({
+      phone: phone && {
+        address: phone.address,
+        ask: async (onSent, until) => {
+          const answer = await questions.confirm(phone.topic, onSent, until)
+          if (answer === 'gone') return null
+          return answer === 'yes' ? (await client()).session.get(phone.topic) : answer
+        },
+      },
+      link: isMobileBrowser() ? {
+        pair: links.connect,
+        open: (uri) => {
+          // A link that came later opens Varial by itself too, if the tap was only just now.
+          const opened = uri === ready || (opens && openFreighter(uri))
+          opens = false
+          return opened
+        },
+      } : null,
+      code: { pair: codes.connect, atOnce: !isPhone() },
+      onWays,
+      signal,
+    }))
+    const account = toAccount(connected)
+    session = connected
+    if (connected.topic !== phone?.topic) memory.keep({ topic: connected.topic, address: account.address, here, until: connected.expiry * 1000 })
+    keepLonger().catch(() => {})
+    return account
   } catch (error) {
     if (signal.aborted) throw error
     const message = (error as { message?: string })?.message ?? ''
@@ -221,7 +283,21 @@ export async function connectMobile(onLink: (link: PairingLink | null) => void, 
     if (/authenticated/i.test(message)) throw new Error('Varial has no wallet open. Log in there, then connect again.')
     throw new Error(/reject/i.test(message) ? 'You declined the connection in Varial.' : `Varial did not connect: ${message || 'the request expired'}`)
   }
-  return toAccount(session)
+}
+
+const DAY_MS = 24 * 60 * 60_000
+/** Varial forgets a browser that long after it connected. */
+const KEPT_MS = 7 * DAY_MS
+
+/** A phone that's used every week never needs another code: whenever it answers, its 7 days start again. Once a day is enough. */
+async function keepLonger() {
+  const known = knownPhone()
+  if (!known || known.topic !== session?.topic || known.until - Date.now() > KEPT_MS - DAY_MS) return
+  const until = Date.now() + KEPT_MS
+  const { acknowledged } = await (await client()).extend({ topic: known.topic })
+  // WalletConnect takes a yes for granted on this side. Only the phone's own answer counts.
+  await acknowledged()
+  if (knownPhone()?.topic === known.topic) memory.keep({ ...known, until })
 }
 
 export function mobileAccount(): WalletAccount {
@@ -232,9 +308,9 @@ export function mobileAccount(): WalletAccount {
 export async function signWithMobile(xdr: string) {
   const instance = await client()
   if (!session) throw new Error('The Varial app is not connected. Pair it again.')
-  // Bring Varial forward on a phone so the request is in front of the person. That
-  // pauses this page, so there's no time to connect again; coming back does it.
-  const covered = isMobileBrowser() && openFreighter()
+  // Bring Varial forward if it's on this device, so the request is in front of the person.
+  // That pauses this page, so there's no time to connect again; coming back does it.
+  const covered = varialIsHere() && openFreighter()
   if (!covered) await comeForward()
   try {
     const result = await expect(instance.request<{ signedXDR?: string }>({
@@ -243,6 +319,7 @@ export async function signWithMobile(xdr: string) {
       request: { method: SIGN_METHOD, params: { xdr } },
     }))
     if (!result?.signedXDR) throw new Error('Varial returned no signature. Nothing was submitted.')
+    keepLonger().catch(() => {})
     return result.signedXDR
   } catch (error) {
     const message = (error as { message?: string })?.message ?? ''
@@ -251,14 +328,30 @@ export async function signWithMobile(xdr: string) {
   }
 }
 
-export async function disconnectMobile() {
-  const active = session
-  session = null
-  if (!active || !clientPromise) return
+async function end(topic: string) {
   try {
-    const instance = await clientPromise
-    await instance.disconnect({ topic: active.topic, reason: getSdkError('USER_DISCONNECTED') })
+    await (await client()).disconnect({ topic, reason: getSdkError('USER_DISCONNECTED') })
   } catch {
     // The relay may already have dropped the session.
   }
+}
+
+/** Lets go of the wallet. A phone stays known, so that it can be asked to come back; Varial on this device is only a tap away. */
+export async function disconnectMobile() {
+  const active = session
+  session = null
+  if (!active || (knownPhone()?.topic === active.topic && canAsk(active))) return
+  memory.forget(active.topic)
+  await end(active.topic)
+}
+
+/** Ends every connection with Varial, also one that was only let go of. The next one takes a scan. */
+export async function forgetMobile() {
+  const known = memory.current()
+  session = null
+  memory.forget()
+  if (known) questions.lost(known.topic)
+  if (!known && !clientPromise) return
+  const connections = (await client()).session.getAll()
+  await Promise.all(connections.map(({ topic }) => end(topic)))
 }

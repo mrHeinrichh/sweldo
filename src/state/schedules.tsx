@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { readInSight } from '../lib/in-sight'
 import { horizonReader, reconstructPayroll } from '../lib/payroll-ledger'
 import { cancelBalances, NETWORK_PASSPHRASE } from '../lib/stellar'
 import { currentAccount } from '../lib/wallets'
@@ -53,7 +54,7 @@ export function SchedulesProvider({ children }: { children: ReactNode }) {
       activeBalanceIds: new Set(), balancesLoaded: false, loading: true, checkedAt: null, notice: null,
     }))
     try {
-      const result = await reconstructPayroll(address, { read: horizonReader(controller.signal) })
+      const result = await readInSight(() => reconstructPayroll(address, { read: horizonReader(controller.signal) }))
       if (controller.signal.aborted || targetRef.current !== address) return
       const schedules = result.schedules.map((schedule) => ({
         ...schedule, ...labels.current.get(`${schedule.hash}:${schedule.employee}`),

@@ -8,7 +8,13 @@ export const SHARING_KEY = 'sweldo-test-sharing-v1'
 
 /** What made a receipt. `pasted` is one Stellar couldn't be asked about yet. */
 export type ReceiptKind = 'payroll' | 'claim' | 'pasted'
-export type SharedReceipt = { hash: string; kind: ReceiptKind; at: string }
+export type SharedReceipt = {
+  hash: string
+  kind: ReceiptKind
+  at: string
+  /** Pasted by hand, so it may be about something done elsewhere. */
+  pasted?: true
+}
 export type Answers = { ease?: number; confusing?: string; name?: string }
 
 type Step = { connected: true } | { receipt: string } | { answers: Answers }
@@ -158,10 +164,10 @@ export function createTestSharing({
     void flush()
   }
 
-  function addReceipt(hash: string, kind: ReceiptKind, wallet?: ActivityWallet) {
+  function addReceipt({ hash, kind, pasted }: Omit<SharedReceipt, 'at'>, wallet?: ActivityWallet) {
     add((test) => test.receipts.some((item) => item.hash === hash) ? {} : {
       wallet: wallet ?? test.wallet,
-      receipts: [...test.receipts, { hash, kind, at: now().toISOString() }],
+      receipts: [...test.receipts, { hash, kind, at: now().toISOString(), ...(pasted && { pasted }) }],
       waiting: [...test.waiting, toSend(wallet ?? test.wallet, { receipt: hash })],
     })
   }
@@ -198,11 +204,11 @@ export function createTestSharing({
     /** Call with the hash of a submitted payroll or claim. Its Stellar link is filled in from here on. */
     submitted(kind: 'payroll' | 'claim', hash: string, wallet: ActivityWallet) {
       const valid = receiptHash(hash)
-      if (valid) addReceipt(valid, kind, wallet)
+      if (valid) addReceipt({ hash: valid, kind }, wallet)
     },
 
     /** Adds a receipt someone pasted. */
-    pasted: (hash: string, kind: ReceiptKind) => addReceipt(hash, kind),
+    pasted: (hash: string, kind: ReceiptKind) => addReceipt({ hash, kind, pasted: true }),
 
     /** Saves how it went. True once it has arrived, false while it still waits to be sent. */
     async answer(answers: Answers) {
@@ -213,7 +219,14 @@ export function createTestSharing({
           id = item.id
           return { waiting: [...test.waiting, item], answeredAt: item.at }
         })
-      } catch { return false }
+      } catch {
+        // A browser that can't keep the answers sends them once, and still doesn't ask for them again.
+        if (!state) return false
+        const { testId, agreedAt, wallet } = state
+        state = { ...state, answeredAt: now().toISOString() }
+        listeners.forEach((listener) => listener())
+        return await send({ testId, agreedAt, wallet, answers }).catch(() => 'again') === 'saved'
+      }
       if (!id) return false
       const arrived = new Promise<void>((resolve) => {
         const check = () => { if (!isWaitingStill(id)) { listeners.delete(check); resolve() } }
