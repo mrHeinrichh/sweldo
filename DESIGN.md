@@ -246,7 +246,9 @@ only thing on screen, and it is never a spinner.
 They sit side by side where they fit, so the receipt is as long with the second as without it and the
 button under it doesn't move while that one catches up.
 
-**My pay** puts the next payday in front. The same button waits, claims, then offers the next one.
+**My pay** puts the next payday in front. The same button waits, claims, then offers the next one. After a
+claim in pesos the wheel makes way for its receipt, like it does after a lock, until they move on. Rolling
+back to that payday still says what it came to, and links to the receipt.
 
 **How it went** (`FeedbackPage`, `useFeedbackDue`) is part of the test, so it can't be skipped. The agreement
 says so before anyone connects.
