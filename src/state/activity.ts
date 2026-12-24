@@ -52,5 +52,7 @@ export function useActivityExport() {
       setState((last) => ({ step: 'failed', unconfirmed: last.unconfirmed }))
     }
   }
-  return { state, save: () => { void save() } }
+  /** Forgets how the last download went, once the records it was about are gone. */
+  const reset = () => setState({ step: 'ready', unconfirmed: [] })
+  return { state, save: () => { void save() }, reset }
 }

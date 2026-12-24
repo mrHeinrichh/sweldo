@@ -30,7 +30,7 @@ const WALLETS: Record<ActivityWallet, string> = { 'varial-extension': 'Varial ex
  * answer means: slots are empty while the log is off, ringed while it is
  * waiting for something to record, and punched once it has.
  */
-export function ActivityView({ state, connected, connecting, blocked, shared, file, onTurnOn, onTurnOff, onConnect, onDownload, onLeave }: {
+export function ActivityView({ state, connected, connecting, blocked, shared, file, onTurnOn, onTurnOff, onConnect, onDownload, onClear, onLeave }: {
   state: ActivityState
   connected: boolean
   connecting?: boolean
@@ -44,6 +44,8 @@ export function ActivityView({ state, connected, connecting, blocked, shared, fi
   onTurnOff: () => void
   onConnect: () => void
   onDownload: () => void
+  /** Asks first, then removes every record. */
+  onClear: () => void
   onLeave: () => void
 }) {
   const { events, pending } = state
@@ -51,17 +53,19 @@ export function ActivityView({ state, connected, connecting, blocked, shared, fi
   const on = state.consentedAt !== null
   /** Payments Stellar turned out not to have. They stay in view, but they don't count. */
   const left = new Set(file.unconfirmed)
-  const counted = events.length - left.size
+  const counted = events.filter((event) => !left.has(event.eventId)).length
   const count = `${counted} ${plural(counted, 'record')}`
   const payments = events.some((event) => event.transactionHash)
   // While the log is on and holds no payment yet, what comes next is making one. After that, it's taking the records along.
   const downloads = events.length > 0 && (payments || !on)
 
   const title = on ? 'Your activity log is on.' : events.length ? 'Your activity log is off.' : 'Keep a record of your test?'
+  // Not while they're being checked for a download: that file would hold what was just cleared.
+  const clear = <button type="button" className="sw-link log-clear" disabled={file.step === 'checking'} onClick={onClear}>{plural(events.length, 'Clear it', 'Clear them')}</button>
   let help
-  if (on && events.length) help = `${count} so far, kept only in this browser.`
+  if (on && events.length) help = <>{count} so far, kept only in this browser. {clear}</>
   else if (on) help = pending.length ? 'Your first record is on its way.' : 'Connect a wallet, lock a payroll or claim your pay, and it’s recorded here.'
-  else if (events.length) help = `Nothing new is recorded. Your ${count} ${plural(counted, 'is', 'are')} still in this browser.`
+  else if (events.length) help = <>Nothing new is recorded. Your {count} {plural(counted, 'is', 'are')} still in this browser. {clear}</>
   else if (shared) help = 'This log is yours and stays in this browser. It never holds your name, email, wallet address or recovery phrase. The test you share with the Sweldo team is separate.'
   else help = 'Sweldo records three things, only in this browser. Never your name, email, wallet address or recovery phrase.'
 

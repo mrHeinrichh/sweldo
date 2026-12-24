@@ -138,13 +138,27 @@ time_utc,event_type,confirmed_by,transaction_hash,wallet,network,session_id,even
 2026-12-17T04:33:20.000Z,worker_claim_confirmed,horizon,fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210,xbull,testnet,40d8e6b3-92c7-4a1f-b6e5-8f7a3c0d1b29,e91b4d27-7f06-4c3a-a58d-1c2e8b5f9047,1
 ```
 
+## Turning it off and clearing it
+
+These are two separate choices, and neither does the other.
+
+| | **Turn it off** | **Clear them** |
+| --- | --- | --- |
+| New records | Stop at once, for all three types | Go on as before, on or off |
+| Saved records | Stay, and can still be downloaded | Removed from this browser. The app says how many, and that it can't be undone, before it does |
+| Transactions still being checked | Forgotten | Forgotten. One that is confirmed later doesn't come back as a record |
+| Session ID | Removed | Removed. What is recorded next belongs to a new session |
+| Other open tabs | Follow | Follow |
+
+Neither changes anything on Stellar. Payrolls, claims and their public receipts stay as they are.
+
 ## Where it is kept
 
 | Browser storage | Key | Holds |
 | --- | --- | --- |
 | Local | `sweldo-activity-consent-v1` | When recording was turned on. Removed when it is turned off |
-| Local | `sweldo-activity-log-v1` | Events and pending transactions |
-| Session | `sweldo-activity-session-v1` | The session ID. Gone when the tab closes or recording is turned off |
+| Local | `sweldo-activity-log-v1` | Events and pending transactions. Removed when they are cleared |
+| Session | `sweldo-activity-session-v1` | The session ID. Gone when the tab closes, recording is turned off or the records are cleared |
 
 ## Limits
 
@@ -154,5 +168,3 @@ time_utc,event_type,confirmed_by,transaction_hash,wallet,network,session_id,even
 - A transaction hash is public and leads to the wallets and amounts in it. The app says so before anyone turns the log on.
 - xBull cannot report its network. Sweldo asks it for Testnet and checks the signature against Testnet.
 - If Horizon times out while a funding transaction is being submitted, Sweldo has no hash and records nothing, even if it lands later. The log can undercount but not overcount.
-
-The control that clears saved records follows later in Week 2.

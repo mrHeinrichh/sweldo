@@ -82,8 +82,8 @@ export function createActivityLog({
   let state = read()
   function reload() {
     state = read()
-    // A session ends with its consent, in every open tab.
-    if (!state.consentedAt) session.removeItem(SESSION_KEY)
+    // A session ends with its consent, and with the records that name it, in every open tab.
+    if (!state.consentedAt || !(state.events.length || state.pending.length)) session.removeItem(SESSION_KEY)
     listeners.forEach((listener) => listener())
   }
 
@@ -158,6 +158,11 @@ export function createActivityLog({
     optOut() {
       local.removeItem(CONSENT_KEY)
       save({ pending: [] })
+    },
+
+    /** Removes every record, and forgets transactions still being checked. Whether anything new is recorded doesn't change. */
+    clear() {
+      save({ events: [], pending: [] })
     },
 
     // Recording must never interrupt a payment, so the methods below swallow storage failures.

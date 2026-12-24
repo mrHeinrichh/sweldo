@@ -5,6 +5,11 @@
 
 /* The line above the button changes while a file is saved. The button stays where it is. */
 .log-file { display: flex; align-items: flex-end; min-height: 2.8em; }
+/* Part of the sentence about the records, and as big as its words. A finger gets a bit more room. */
+.log-clear { position: relative; display: inline; padding: 0; border: 0; background: none; cursor: pointer; font-size: inherit; line-height: inherit; white-space: nowrap; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.log-clear::after { content: ''; position: absolute; inset: -10px -8px; }
+.log-clear:hover { text-decoration-thickness: 2px; }
+.log-clear:disabled { color: var(--ink-faint); text-decoration: none; cursor: default; }
 
 .sw-paper-rows > .log-lines { margin: 0; padding: 0; list-style: none; background: none; }
 .log-lines > li { background: #fff; }

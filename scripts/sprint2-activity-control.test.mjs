@@ -24,7 +24,7 @@ const STOPPED = { ...OFF, events: [SAMPLE_EVENT] }
 
 const untouched = () => assert.fail('Rendering must not change consent')
 const render = (state, props) => renderToStaticMarkup(createElement(ActivityView, {
-  state, connected: false, onTurnOn: untouched, onTurnOff: untouched, onConnect: untouched, onDownload: untouched, onLeave: untouched, file: { step: 'ready', unconfirmed: [] }, ...props,
+  state, connected: false, onTurnOn: untouched, onTurnOff: untouched, onConnect: untouched, onDownload: untouched, onClear: untouched, onLeave: untouched, file: { step: 'ready', unconfirmed: [] }, ...props,
 }))
 const count = (html, part) => html.split(part).length - 1
 const slots = (html) => ['is-locked', 'is-ready', 'is-punched'].map((state) => count(html, `sw-punch ${state}`))
@@ -118,6 +118,18 @@ test('the summary counts each kind separately, and only once there is a record',
   // A payment Stellar turned out not to have leaves the totals too.
   assert.deepEqual(totals(render(both, { file: { step: 'saved', records: 1, payments: 0, unconfirmed: [SAMPLE_EVENT.eventId] } })),
     { 'Payrolls locked': 0, Claims: 0, 'Wallet connections': 1, Sessions: 1 })
+})
+
+test('the records can be cleared, whether the log is on or off, and only once there are any', () => {
+  for (const state of [RECORDED, STOPPED]) assert.match(render(state), /<button[^>]*>Clear it<\/button>/)
+  const two = { ...RECORDED, events: [SAMPLE_EVENT, { ...SAMPLE_EVENT, eventId: 'c2f1b6d8-03a9-4e57-8b1c-6d9e4a7f2035', transactionHash: 'c'.repeat(64) }] }
+  assert.match(render(two), /<button[^>]*>Clear them<\/button>/)
+  for (const state of [OFF, ON, { ...ON, pending }]) assert.doesNotMatch(render(state), /Clear (it|them)/)
+  assert.match(render(two, { file: { step: 'checking', checked: 1, of: 2, unconfirmed: [] } }), /<button[^>]*disabled=""[^>]*>Clear them</, 'not while they are being checked for a file')
+})
+
+test('what an earlier download left out no longer counts against records made since', () => {
+  assert.match(render(RECORDED, { file: { step: 'ready', unconfirmed: ['5e0c7a52-8d41-4f6b-9a3e-2b7d10c4f8a7'] } }), /1 record so far/)
 })
 
 test('a browser that refuses to save says what to do about it', () => {
