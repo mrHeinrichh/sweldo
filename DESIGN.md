@@ -346,6 +346,9 @@ facts). It ends with the two ways in. Anything that repeats one of these comes o
 **Sample data.** A fresh payroll opens with a sample name, amount and schedule. The name waits in gray with the
 word "Sample" beside it, and the line under it says to type over it or keep it for a test. Left alone, it's the
 name that is used. Wallet addresses are never invented. A draft with a typed name or an address in it is kept until it's locked.
+It goes when the page is opened again, which phones do by themselves. Then a later question never opens, because it would
+ask to lock sample data (`placeInstead`): the payroll starts at its first question, or, if it was waiting to be locked, on
+"Pay your team", where a payroll that did lock is listed.
 
 **Notices** sit next to the action that caused them, say what happened and what to do next,
 and never apologise. When something is in the way it is a yellow box with a warning sign that moves

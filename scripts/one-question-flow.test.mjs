@@ -6,7 +6,7 @@ import { createServer } from 'vite'
 import { arrive, HOLES, indexAtTap, indexTyped, labelReach, pairedOn, presence, resist, restingIndex, roll, runningOn, sizeForWhole, STEP, stepOf } from '../src/ui/dial-math.ts'
 import { aboutMoney, formatMoney } from '../src/state/amount.ts'
 import { setupNeeded } from '../src/features/account/setup.ts'
-import { PAYROLL_PATH, PAYROLL_STEPS, stepAfter, stepBefore, stepFromPath, stepPath } from '../src/features/payroll/steps.ts'
+import { PAYROLL_PATH, PAYROLL_STEPS, placeInstead, stepAfter, stepBefore, stepFromPath, stepPath } from '../src/features/payroll/steps.ts'
 import { isNamed, rollSample } from '../src/lib/schedule.ts'
 
 const server = await createServer({ mode: 'test', logLevel: 'error', server: { middlewareMode: true, hmr: false, watch: null } })
@@ -234,4 +234,11 @@ test('a wallet is set up one step at a time before it can lock anything', () => 
   assert.equal(setupNeeded(empty), 'test-usdc')
   assert.equal(setupNeeded(empty, false), null)
   assert.equal(setupNeeded({ ...empty, faucet: null }), null)
+})
+
+test('nobody is asked to lock sample data: with nothing typed, a later question never opens', () => {
+  assert.equal(placeInstead('who', false), null, 'the first question is where a payroll starts')
+  for (const step of ['wallet', 'pay', 'team', 'often', 'many', 'start']) assert.equal(placeInstead(step, false), PAYROLL_PATH, step)
+  assert.equal(placeInstead('review', false), '/employer', 'it may be locked by now, and the list shows it')
+  for (const step of PAYROLL_STEPS) assert.equal(placeInstead(step, true), null, `${step}, with something typed`)
 })

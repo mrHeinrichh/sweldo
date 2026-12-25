@@ -14,6 +14,7 @@ import { Question, QuestionBar } from '../../ui/Question'
 import { Stage } from '../../ui/Stage'
 import { FeedbackFormLink } from '../sharing/FeedbackPrompt'
 import { useFeedbackAhead, useFeedbackDue } from '../sharing/useFeedbackDue'
+import { useTour } from '../tour/tour'
 import { useLockRun } from './LockRun'
 import { NameAnswer } from './NameAnswer'
 import { firstName, usePersonProblems } from './person'
@@ -23,7 +24,7 @@ import { PayrollProofCard } from './PayrollProofCard'
 import { PayrollTerms } from './PayrollTerms'
 import { PaySlip } from './PaySlip'
 import { RosterImport } from './RosterImport'
-import { isScheduleStep, PAYROLL_PATH, PAYROLL_STEPS, stepAfter, stepBefore, stepFromPath, stepIndex, stepPath, type PayrollStep } from './steps'
+import { isScheduleStep, PAYROLL_PATH, PAYROLL_STEPS, placeInstead, stepAfter, stepBefore, stepFromPath, stepIndex, stepPath, type PayrollStep } from './steps'
 import { useLockStep } from './useLockStep'
 import { useScheduleAnswer } from './useScheduleAnswer'
 import './payroll.css'
@@ -77,6 +78,12 @@ export function PayrollFlow() {
 
   const { startDraft, dropBlankRecipients } = form
   useLayoutEffect(() => { startDraft() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // Looked at when the page opens and when the tour, which shows later questions on purpose, closes.
+  const touring = useTour().isOpen
+  useLayoutEffect(() => {
+    const instead = touring || locked ? null : placeInstead(step, form.started)
+    if (instead) navigate(instead, { replace: true })
+  }, [touring]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (step === 'team' || step === 'review') dropBlankRecipients() }, [step]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // A new proof means balances changed.

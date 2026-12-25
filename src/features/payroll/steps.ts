@@ -19,6 +19,16 @@ export function stepFromPath(path: string): PayrollStep {
   return PAYROLL_STEPS.find((step) => step === name) ?? 'who'
 }
 
+/**
+ * Where to go instead of a later question while nothing is typed: phones open a page again by themselves, and the answers
+ * go with it. That question would show sample data as if it were theirs. A payroll that was waiting to be locked may be
+ * locked by now, so that one goes to the list, where it would be.
+ */
+export function placeInstead(step: PayrollStep, started: boolean): string | null {
+  if (started || step === 'who') return null
+  return step === 'review' ? '/employer' : PAYROLL_PATH
+}
+
 export const stepIndex = (step: PayrollStep) => PAYROLL_STEPS.indexOf(step)
 
 export function stepBefore(step: PayrollStep): PayrollStep | null {
