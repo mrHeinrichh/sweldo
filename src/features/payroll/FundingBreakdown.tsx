@@ -1,0 +1,89 @@
+import { useId, useState } from 'react'
+import { ChevronDown, RefreshCw } from 'lucide-react'
+import type { PayrollCover, PayrollNeed, PayrollNeeds } from '../../lib/wallet-funds'
+import { formatUnits, roughUnits } from '../../state/amount'
+import { IconButton } from '../../ui/Button'
+import { formatClock } from '../../ui/format'
+import { Collapse } from '../../ui/Notice'
+import { PunchSlot } from '../../ui/Paper'
+import './funds.css'
+
+type Props = {
+  /** Null until Stellar has said what the wallet holds. */
+  funds: PayrollNeeds | null
+  cover: PayrollCover | null
+  /** The code of the asset the payroll is paid in. */
+  asset: string
+  checkedAt: number | null
+  checking: boolean
+  unanswered: boolean
+  onRefresh: () => void
+}
+
+/**
+ * Right above the last button: whether the wallet covers the payroll, in one line. Tapped, it opens into
+ * the subtraction behind it, pay and XLM apart: what it takes, what the wallet can spend, what is left or
+ * missing. It is open from the start when something is missing, and when the numbers are old.
+ */
+export function FundingBreakdown({ funds, cover, asset, checkedAt, checking, unanswered, onRefresh }: Props) {
+  const numbers = useId()
+  const [chosen, setChosen] = useState<boolean | null>(null)
+
+  if (!funds || !cover || checkedAt === null) {
+    return unanswered && !checking
+      ? <>Stellar didn’t answer, so your balance isn’t checked yet. <button type="button" className="sw-link funds-again" onClick={onRefresh}>Check again</button></>
+      : <>Checking this wallet’s Testnet balance.</>
+  }
+
+  const open = chosen ?? (unanswered || !cover.covered)
+  const time = formatClock(new Date(checkedAt))
+  const code = (need: PayrollNeed) => (need.of === 'xlm' ? 'XLM' : asset)
+  const missing = funds.needs.filter((need) => need.shortfall > 0n).map((need) => `${formatUnits(need.shortfall)} ${code(need)}`)
+  return (
+    <div className="funds-detail">
+      <button type="button" className={`funds-line ${unanswered || missing.length ? 'is-short' : ''}`} aria-expanded={open} aria-controls={numbers} onClick={() => setChosen(!open)}>
+        <span>
+          {unanswered
+            ? `Stellar didn’t answer just now. These numbers are from ${time}.`
+            : missing.length
+              ? `Short by ${missing.join(' and ')}.${cover.freeXlmCovers ? ' More test XLM is free, and has no real value.' : ''}`
+              : `Your wallet covers it, with ${roughUnits(cover.spare, 'less')} ${asset} to spare.`}
+        </span>
+        <ChevronDown size={20} className={open ? 'open' : ''} aria-hidden />
+      </button>
+      <Collapse open={open}>
+        <div id={numbers} className={`funds ${unanswered ? 'is-old' : ''}`} inert={!open}>
+          {funds.needs.map((need) => (
+            <div key={need.of} className="funds-need">
+              <span className="funds-strip"><PunchSlot state={unanswered || need.shortfall > 0n ? 'locked' : 'punched'} /></span>
+              <dl>
+                {subtraction(funds, need).map(({ what, amount, kind }) => (
+                  <div key={what} className={kind}><dt>{what}</dt><dd>{formatUnits(amount)} {code(need)}</dd></div>
+                ))}
+              </dl>
+            </div>
+          ))}
+          <div className="funds-foot">
+            <p>Stellar holds 1 XLM for each payday until it’s claimed. <span role="status">{unanswered ? `Not checked since ${time}.` : `Checked at ${time}.`}</span></p>
+            <IconButton icon={<RefreshCw />} label="Check the ledger again" loading={checking} onClick={onRefresh} size={44} />
+          </div>
+        </div>
+      </Collapse>
+    </div>
+  )
+}
+
+type Line = { what: string; amount: bigint; kind?: string }
+
+/** What it takes, what there is to spend, and what that leaves. */
+function subtraction({ payroll, reserves, fees, needs }: PayrollNeeds, need: PayrollNeed): Line[] {
+  const onlyXlm = needs.length === 1
+  const lines: (Line | false)[] = [
+    (onlyXlm || need.of === 'asset') && { what: 'Payroll', amount: payroll, kind: 'is-need' },
+    need.of === 'xlm' && { what: 'Reserves and fees', amount: reserves + fees, kind: 'is-need' },
+    onlyXlm && { what: 'Total', amount: need.required, kind: 'is-need is-total' },
+    { what: 'You can spend', amount: need.available },
+    need.shortfall > 0n ? { what: 'Short', amount: need.shortfall, kind: 'is-short' } : { what: 'Left over', amount: need.available - need.required },
+  ]
+  return lines.filter((line) => line !== false)
+}

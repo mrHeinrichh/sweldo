@@ -4,31 +4,31 @@ Specification, December 2026. Both components sit on existing screens, reuse exi
 
 | Component | Screen | Build |
 | --- | --- | --- |
-| Funding breakdown | The last payroll question, **Ready to lock it?** | Week 2 |
+| Funding breakdown | The last payroll question, **Ready to lock it?** | Week 2, done 25 December 2026 |
 | Conversion checklist | My pay, **Claim as PHPT** sheet | Week 3 |
 
 ## 1. Funding breakdown (employer)
 
-It replaces the one-line balance check above the main button (`Coverage` in `LockLine.tsx`). Today that line reports only the first problem it finds, so an employer short of both USDC and XLM learns about them one at a time.
+It replaces the one-line balance check above the main button. That line reported only the first problem it found, so an employer short of both USDC and XLM learned about them one at a time. The view is `FundingBreakdown.tsx`, and `Coverage` in `LockLine.tsx` gives it the numbers.
 
 ### On screen
 
 - **One sentence stays in front:** "Your wallet covers it." or "Short by 50 USDC and 1.80003 XLM." It names everything that is short.
-- **Tapping it opens the numbers**, the way a past payroll opens. It starts open when something is short and closed when nothing is, so a payroll that is ready still fits one screen.
-- **One line per need**, each with a punch slot: punched once the wallet covers it, empty while it is short. Under it: what it needs, what the wallet has, and what is missing.
-- **The round refresh button**, "Check the ledger again", is the one already used on My pay and Past payrolls.
+- **Tapping it opens the numbers**, the way a past payroll opens. It starts open when something is short or the numbers are old, and closed when nothing is, so a payroll that is ready still fits one screen.
+- **One need at a time**, each with a punch slot: punched once the wallet covers it, empty while it is short. Beside the slot is a subtraction: what it takes, then **You can spend**, then **Short** or **Left over**. Where there is room, two needs stand side by side.
+- **The round refresh button**, "Check the ledger again", is the one already used on My pay and Past payrolls. The time of the last answer stands beside it.
 - **The main button does not change.** It is already the next thing that can work: **Get free test XLM** for a new wallet, or for one that a single helping would cover; **Change the amount** when it would not; then **Lock payroll on Stellar**.
 
 ### The numbers
 
-For test-USDC, each line has its own balance:
+The three columns are the three lines of each subtraction: the need itself, **You can spend**, and **Short**. For test-USDC, each need has its own balance:
 
 | | Required | Available | Shortfall |
 | --- | --- | --- | --- |
 | Payroll | 400 USDC | 350 USDC | 50 USDC |
 | Reserves and fees | 3.00003 XLM | 1.2 XLM | 1.80003 XLM |
 
-For XLM, both lines draw on one balance, so a total line carries the comparison:
+For XLM, both draw on one balance, so a total carries the comparison:
 
 | | Required | Available | Shortfall |
 | --- | --- | --- | --- |
@@ -42,11 +42,11 @@ For XLM, both lines draw on one balance, so a total line carries the comparison:
 | --- | --- |
 | Payroll required | `totalLockedUnits` in `state/payroll-form.tsx` |
 | Payout count | `balanceCount` in `state/payroll-form.tsx` |
-| Reserves | 1 XLM per payout: 0.5 XLM for each of its two claimants, in `payrollCover` (`lib/wallet-funds.ts`) |
+| Reserves | 1 XLM per payout: 0.5 XLM for each of its two claimants, in `payrollNeeds` (`lib/wallet-funds.ts`) |
 | Fees | 100 stroops per payout, as `createBatchSchedule` sets. The optional registry proof is a separate transaction and is not included |
 | Balances | `getBalances` in `lib/stellar.ts`, through `useAccount()` |
 
-Amounts are compared in stroops, not floating point. `payrollCover` does this for the one-line check, and `createBatchSchedule` runs it again on a fresh read before the wallet is asked to approve anything. The breakdown needs the same numbers one need at a time.
+Amounts are compared in stroops, not floating point. `payrollNeeds` holds each need against what the wallet can spend. The breakdown shows its answer, `payrollCover` decides from the same answer whether the payroll can be locked, and `createBatchSchedule` asks again on a fresh read before the wallet is asked to approve anything. So what is shown and what is enforced cannot disagree.
 
 ### Fixed first: reserved XLM
 
@@ -67,16 +67,16 @@ Corrected on 22 December 2026 in `walletBalances` (`lib/wallet-funds.ts`), and c
 | No wallet | Not connected | Nothing, as now. The main button reads **Connect wallet to lock** |
 | New wallet | Testnet has never heard of it | "This wallet is new and still empty." The main button reads **Get free test XLM** |
 | Checking | Balances are loading | "Checking this wallet's Testnet balance." |
-| **Sufficient funds** | No shortfall | "Your wallet covers it", with what is left over. Every slot punched |
+| **Sufficient funds** | No shortfall | "Your wallet covers it", with what is to spare. Every slot punched |
 | **Insufficient payout asset** | Payroll exceeds the asset balance | The shortfall on the payroll line. The existing **Enable USDC** prompt still appears if the trustline is missing |
 | **Insufficient XLM** | Reserves and fees exceed spendable XLM | The shortfall on the XLM line: add test XLM or use fewer paydays |
-| Not refreshed | Horizon could not be read | The last numbers with their time, marked as old. Never "covered" |
+| Not refreshed | Horizon could not be read | The last numbers with their time, faded, every slot empty. Never "covered". With no numbers yet, **Check again** |
 
 Both shortfalls can show at once. **Get free test XLM** is offered only where one helping settles it: Friendbot gives 10,000 XLM to a wallet that holds less than that, and nothing to one that holds more. Otherwise the way out is a smaller payroll.
 
 ### Refresh
 
-The button calls the existing `account.refresh()`, is disabled while loading, and the numbers say when the balances were last read. `useAccount()` needs two small additions: the time of the last successful read, and whether the latest one failed.
+The button calls the existing `account.refresh()`, is disabled while loading, and the numbers say when the balances were last read. `useAccount()` has three small additions for it: `checkedAt`, the time of the last answer; `checking`; and `unanswered`, when the latest try got none. After 15 seconds no answer counts as none, and one that still comes is used.
 
 ## 2. Conversion checklist (worker)
 
