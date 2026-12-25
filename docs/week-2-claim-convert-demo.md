@@ -103,7 +103,7 @@ Each run creates a new 25 test-USDC payout. Do not rerun just to refresh the pag
 | Trustlines | Missing USDC/PHPT listed, or "Trustlines ready" |
 
 5. Select **Claim and convert** and approve in Varial before expiry. Missing trustlines are included in the same transaction.
-6. Expect **Payout claimed as PHPT**, the amount, full hash, copy button, and **Verify on Stellar Expert**. The payout disappears from the active list.
+6. Expect **Payout claimed as PHPT**, the amount, full hash, copy button, and **Verify on Stellar Expert**. The receipt stays until you move on to another payday. That payout then shows as claimed, and **Claimed** lists it.
 7. Open the explorer receipt and confirm `Claim Claimable Balance` followed by `Path Payment Strict Send`. Any needed `Change Trust` operations appear first.
 
 At an unchanged 1:1 price:

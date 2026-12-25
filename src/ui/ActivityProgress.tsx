@@ -1,7 +1,8 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import type { TransactionPhase } from '../lib/transaction-progress'
 import { LedgerCloses } from './Countdown'
 import { PunchMark } from './Dial'
+import { useOverdue } from './hooks'
 import { usePassage } from './ledger-clock'
 import './activity.css'
 
@@ -21,24 +22,8 @@ export function ActivityProgress({ title, steps, current, detail, approval = fal
   passage?: { from: number; closesAt: number; to: number } | null
 }) {
   const at = Math.max(0, Math.min(current, steps.length - 1))
-  // Each step has its own patience, and time away from the page doesn't count: whoever
-  // comes back from their wallet app has only just started to wait.
-  const [longAt, setLongAt] = useState(-1)
-  const long = longAt === at
-  useEffect(() => {
-    const wait = () => window.setTimeout(() => setLongAt(at), LONG_MS)
-    let timer = wait()
-    const moved = () => {
-      window.clearTimeout(timer)
-      setLongAt(-1)
-      if (document.visibilityState === 'visible') timer = wait()
-    }
-    document.addEventListener('visibilitychange', moved)
-    return () => {
-      window.clearTimeout(timer)
-      document.removeEventListener('visibilitychange', moved)
-    }
-  }, [at])
+  // Each step has its own patience.
+  const long = useOverdue(at, LONG_MS)
   const usual = approval
     ? 'Approve the request in your wallet, then come back here. It’s still waiting for you.'
     : 'This is taking longer than usual. Keep this page open; it carries on by itself.'

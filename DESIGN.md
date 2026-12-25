@@ -205,6 +205,8 @@ link, pastes one, or scans a code off the phone in their hand.
   Messenger for a real browser. Why a connection failed stays in the sheet, and is still there on the way back.
 - Time spent in Varial isn't waiting. The page connects again the moment somebody is back, and reads
   again whatever their phone cut off meanwhile (`readInSight`), so nobody comes back to an old error.
+- Only a person's answer counts. Varial closed with Android's Back and opened again answers twice, first
+  with a refusal nobody gave (`answers.ts`). It carries no reason, so the page goes on waiting for theirs.
 
 **Money comes before approval.** A new wallet is empty, and on Testnet filling it is free, so Sweldo
 offers that the moment one connects, in the same sheet. Whoever says "Not now" finds the offer again
@@ -248,7 +250,9 @@ only thing on screen, and it is never a spinner.
 They sit side by side where they fit, so the receipt is as long with the second as without it and the
 button under it doesn't move while that one catches up.
 
-**My pay** puts the next payday in front. The same button waits, claims, then offers the next one.
+**My pay** puts the next payday in front. The same button waits, claims, then offers the next one. After a
+claim in pesos the wheel makes way for its receipt, like it does after a lock, until they move on. Rolling
+back to that payday still says what it came to, and links to the receipt.
 
 **How it went** (`FeedbackPage`, `useFeedbackDue`) is part of the test, so it can't be skipped. The agreement
 says so before anyone connects.

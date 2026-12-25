@@ -2,6 +2,7 @@ import SignClient from '@walletconnect/sign-client'
 import { getSdkError } from '@walletconnect/utils'
 import type { SessionTypes } from '@walletconnect/types'
 import { inSight } from '../in-sight'
+import { answerAtOnce, skipEmptyRefusals } from './answers'
 import { phoneQuestions } from './ask-phone'
 import { connectionMemory } from './connection-memory'
 import { isAndroid, isIOS, isMobileBrowser, isPhone } from './device'
@@ -146,6 +147,7 @@ function client() {
     }
     instance.on('session_delete', dropped)
     instance.on('session_expire', dropped)
+    skipEmptyRefusals(instance.core)
     comeForward = joinTabs(instance.core.relayer, typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('sweldo-phone'))
     if (isMobileBrowser()) {
       restWhileAway(instance.core.relayer, document)
@@ -157,6 +159,11 @@ function client() {
     return instance
   })
   return clientPromise
+}
+
+/** Asks the person at Varial for something, and waits for what they say. */
+function ask<T>(instance: SignClient, topic: string, method: string, params: object) {
+  return answerAtOnce<T>(instance.core.history, params, () => instance.request<T>({ topic, chainId: TESTNET_CHAIN, request: { method, params } }))
 }
 
 function toAccount(active: SessionTypes.Struct): WalletAccount {
@@ -222,7 +229,7 @@ const questions = phoneQuestions(async (topic, onSent) => {
   const sent = (request: { topic: string }) => { if (request.topic === topic) onSent() }
   instance.on('session_request_sent', sent)
   try {
-    await instance.request({ topic, chainId: TESTNET_CHAIN, request: { method: ASK_METHOD, params: { message: COME_BACK } } })
+    await ask(instance, topic, ASK_METHOD, { message: COME_BACK })
     return true
   } finally {
     instance.off('session_request_sent', sent)
@@ -313,11 +320,7 @@ export async function signWithMobile(xdr: string) {
   const covered = varialIsHere() && openFreighter()
   if (!covered) await comeForward()
   try {
-    const result = await expect(instance.request<{ signedXDR?: string }>({
-      topic: session.topic,
-      chainId: TESTNET_CHAIN,
-      request: { method: SIGN_METHOD, params: { xdr } },
-    }))
+    const result = await expect(ask<{ signedXDR?: string }>(instance, session.topic, SIGN_METHOD, { xdr }))
     if (!result?.signedXDR) throw new Error('Varial returned no signature. Nothing was submitted.')
     keepLonger().catch(() => {})
     return result.signedXDR

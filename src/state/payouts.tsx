@@ -105,6 +105,8 @@ type PayoutsApi = PayoutsState & {
   /** Stops waiting for the wallet. An approval that still arrives is never sent. */
   stopClaiming: () => void
   conversionCompleted: (receipt: ConversionReceipt) => void
+  /** The receipt has been seen. It stays under Claimed. */
+  dismissReceipt: () => void
   dismissNotice: () => void
 }
 
@@ -132,7 +134,7 @@ export function PayoutsProvider({ children }: { children: ReactNode }) {
   stateRef.current = state
   const addressRef = useRef<string | null>(null)
 
-  const load = useCallback(async (address: string, clearNotice: boolean) => {
+  const load = useCallback(async (address: string) => {
     setState((previous) => ({ ...previous, loading: true }))
     try {
       const [records, onChain] = await readInSight(() => Promise.all([getClaimableBalances(address), getClaimHistory(address)]))
@@ -146,7 +148,7 @@ export function PayoutsProvider({ children }: { children: ReactNode }) {
         payouts,
         history: mergeClaimHistory(readHistory(address), onChain),
         claimedHashes: Object.fromEntries(Object.entries(previous.claimedHashes).filter(([id]) => live.has(id))),
-        notice: clearNotice ? null : previous.notice,
+        notice: null,
       }))
     } catch (error) {
       if (addressRef.current !== address) return
@@ -159,13 +161,13 @@ export function PayoutsProvider({ children }: { children: ReactNode }) {
     if (addressRef.current === address) return
     addressRef.current = address
     setState(EMPTY(address))
-    if (address) void load(address, true)
+    if (address) void load(address)
   }, [address, load])
 
   const refresh = useCallback(() => {
     const target = addressRef.current
     if (!target || stateRef.current.loading) return
-    void load(target, true)
+    void load(target)
   }, [load])
 
   const walletKind = session?.kind
@@ -240,8 +242,7 @@ export function PayoutsProvider({ children }: { children: ReactNode }) {
       history: mergeClaimHistory([record], previous.history),
       freshClaimKey: proofKey(record),
     }))
-    void load(target, false)
-  }, [load])
+  }, [])
 
   const api = useMemo<PayoutsApi>(() => {
     const openPayouts = state.payouts.filter((payout) => !(payout.balanceId in state.claimedHashes))
@@ -253,6 +254,7 @@ export function PayoutsProvider({ children }: { children: ReactNode }) {
       claim: (payout) => { void claim(payout) },
       stopClaiming,
       conversionCompleted,
+      dismissReceipt: () => setState((previous) => ({ ...previous, receipt: null })),
       dismissNotice: () => setState((previous) => ({ ...previous, notice: null })),
     }
   }, [state, refresh, getReady, claim, stopClaiming, conversionCompleted])

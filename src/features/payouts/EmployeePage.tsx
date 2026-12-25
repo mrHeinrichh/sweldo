@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ArrowRightLeft, LockKeyhole, QrCode, RefreshCw, SquareArrowOutUpRight, Wallet } from 'lucide-react'
-import { supportsConversion } from '../../lib/claim-convert'
+import { supportsConversion, type ConversionReceipt } from '../../lib/claim-convert'
 import { payoutTotals } from '../../lib/payroll-assets'
 import { openFreighter, varialIsHere, walletName } from '../../lib/wallets'
 import { AccountProvider, useAccount } from '../../state/account'
@@ -94,8 +94,9 @@ function PayView({ address }: { address: string }) {
   const index = pickedAt === -1 ? upNext : pickedAt
   const payday = paydays[index]
   const pick = (next: number) => {
-    // What went wrong was about the payday that was in front.
+    // What went wrong was about the payday that was in front, and so was a receipt.
     if (next !== index && payouts.notice?.tone === 'error') payouts.dismissNotice()
+    if (next !== index && payouts.receipt) payouts.dismissReceipt()
     setPicked(paydays[next]?.payout.balanceId ?? null)
   }
 
@@ -105,8 +106,6 @@ function PayView({ address }: { address: string }) {
       <IconButton icon={<RefreshCw />} label="Check the ledger again" loading={payouts.loading} onClick={payouts.refresh} size={44} />
     </div>
   )
-  // For the tester's folder, when they share their test.
-  useEvidenceShot('Pay claimed as PHPT', view === 'paydays' ? payouts.receipt?.hash : null, 1300)
 
   const open = payouts.openPayouts
   const receiveAsset = payrollAssets.find((option) => option.id !== 'native' && open.some((payout) => payout.asset === option.id))?.asset ?? payrollAssets[0].asset
@@ -166,7 +165,8 @@ function PayView({ address }: { address: string }) {
         index={index}
         onPick={pick}
         now={now}
-        notice={payouts.receipt && payday.hash === payouts.receipt.hash ? <>{setup}<ConversionReceiptCard receipt={payouts.receipt} /></> : setup}
+        notice={setup}
+        receipt={payouts.receipt?.hash === payday.hash ? payouts.receipt : null}
         onConvert={setConverting}
         onSeeClaimed={() => setView('claimed')}
       />
@@ -194,8 +194,10 @@ function PayView({ address }: { address: string }) {
 const MONEY_TO_CLAIM = 'This wallet is new. It needs a little test XLM to claim with, and that’s free.'
 const totals = (open: Payout[]) => payoutTotals(open).map((total) => `${formatMoney(total.units)} ${total.assetCode}`).join(' and ')
 
-function PaydayQuestion({ payday, paydays, index, onPick, now, notice, onConvert, onSeeClaimed }: {
+function PaydayQuestion({ payday, paydays, index, onPick, now, notice, receipt, onConvert, onSeeClaimed }: {
   payday: Payday; paydays: Payday[]; index: number; onPick: (index: number) => void; now: Date; notice: ReactNode
+  /** It was just claimed as PHPT, and this is what became of it. */
+  receipt: ConversionReceipt | null
   onConvert: (payout: Payout) => void; onSeeClaimed: () => void
 }) {
   const payouts = usePayouts()
@@ -215,7 +217,10 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, onConvert
   const ahead = payouts.openPayouts.length
   const claim = useClaimRun(amount)
   const type = useDialType()
-  useEvidenceShot('Pay claimed', status === 'claimed' && !claiming ? payday.hash : null, 1300)
+  const record = payday.hash ? payouts.history.find((item) => item.transactionHash === payday.hash) : undefined
+  const converted = record?.asset === 'PHPT'
+  // For the tester's folder, when they share their test.
+  useEvidenceShot(converted ? 'Pay claimed as PHPT' : 'Pay claimed', status === 'claimed' && !claiming ? payday.hash : null, 1300)
 
   // The wheel can be rolled while a claim is on its way. Once it's in, that payday comes back for its stamp.
   const { claimingId, claimedHashes } = payouts
@@ -271,10 +276,21 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, onConvert
     if (money) return money.detail
     return (
       <span className="pay-detail">
-        {status === 'claimed' ? `${amount} claimed.` : at ? `${status === 'ready' ? 'Unlocked' : 'Unlocks'} ${formatDayTime(at)}.` : 'Ready whenever you are.'}
+        {status === 'claimed' ? `${amount} claimed${converted ? ` as ${record.amount ? `${formatMoney(record.amount)} ` : ''}PHPT` : ''}.` : at ? `${status === 'ready' ? 'Unlocked' : 'Unlocks'} ${formatDayTime(at)}.` : 'Ready whenever you are.'}
         <ExternalLink href={payday.hash ? explorer.transaction(payday.hash) : explorer.claimableBalance(payout.balanceId)} label={payday.hash ? 'See the receipt' : 'See it on Stellar'} small />
         {payday.hash && <FeedbackFormLink hash={payday.hash} kind="claim" />}
       </span>
+    )
+  }
+
+  const toCome = ahead ? `${totals(payouts.openPayouts)} still to come, over ${ahead} ${plural(ahead, 'payday')}.` : 'That’s everything for now.'
+  // The wheel makes way for a receipt, like it does after a lock, until they move on.
+  if (receipt && !claiming) {
+    return (
+      <Question id="receipt" plain title={title} help={toCome} notice={notice} actions={due?.button ?? actions}>
+        <ConversionReceiptCard receipt={receipt} />
+        <FeedbackFormLink hash={receipt.hash} kind="claim" className="feedback-form-link" />
+      </Question>
     )
   }
 
@@ -282,7 +298,7 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, onConvert
     <Question
       id={claiming ? claim.stage : 'paydays'}
       title={claiming ? claim.title : title}
-      help={claiming ? claim.help : `${totals(payouts.openPayouts) || 'Nothing'} still to come, over ${ahead} ${plural(ahead, 'payday')}.`}
+      help={claiming ? claim.help : toCome}
       notice={claiming ? undefined : notice}
       steady={claiming || status === 'claimed'}
       detail={claiming ? claim.detail : detail()}
