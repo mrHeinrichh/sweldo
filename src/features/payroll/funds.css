@@ -34,6 +34,9 @@
 .funds-foot p { margin: 0; font: 400 14px/1.45 var(--font); text-wrap: pretty; }
 .funds-foot p > span { white-space: nowrap; }
 .funds-foot .sw-icon-button { border-radius: 50%; }
+/* The fold cuts off what sticks out of it, so this button keeps its ring inside and lights up without a shadow. */
+.funds-foot .sw-icon-button:focus-visible { outline-offset: -2px; }
+.funds-foot .sw-icon-button:not(:disabled):hover { box-shadow: none; }
 
 /* With room for it, the two needs stand side by side, and so do what an XLM payroll takes and what there is. */
 @container (min-width: 580px) {

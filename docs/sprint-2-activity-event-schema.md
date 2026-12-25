@@ -129,6 +129,14 @@ One line per record, oldest first:
 | `wallet`, `network` | The same |
 | `session_id`, `event_id`, `schema_version` | `sessionId`, `eventId`, `schemaVersion` |
 
+To hold a saved file against Stellar again, away from the browser that made it:
+
+```bash
+npm run sprint2:reconcile -- sweldo-activity-YYYY-MM-DD.csv
+```
+
+It refuses a file with any line Sweldo would not have written, asks Horizon about every payment, and names each one that is repeated, has the wrong time or isn't confirmed. It only reads. [A file from a real Testnet run](sprint-2-week-2-qa-run.md) is included.
+
 The sample records above, exported:
 
 ```csv

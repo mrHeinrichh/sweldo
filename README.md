@@ -230,6 +230,17 @@ npm run dev
 
 See the [step-by-step demo](docs/sprint-2-week-1-demo.md), the [event schema](docs/sprint-2-activity-event-schema.md), the [Sprint 1 baseline](docs/sprint-2-baseline.md) and the [specification for the Week 2 and 3 readiness components](docs/sprint-2-readiness-spec.md).
 
+## Instaward Sprint 2, Week 2: funding breakdown, summary and export
+
+Before a payroll is locked, **Ready to lock it?** shows what it takes against what the wallet can spend. The pay and the XLM for reserves and fees are kept apart, and the balance is read again when asked. The activity log now adds its records up, saves them as a CSV file once Stellar has confirmed every payment in it again, and can be cleared. Web only.
+
+```bash
+npm run sprint2:test
+npm run sprint2:reconcile -- docs/sprint-2-week-2-qa-run.csv
+```
+
+See the [step-by-step demo](docs/sprint-2-week-2-demo.md) and the [QA run on Testnet](docs/sprint-2-week-2-qa-run.md), whose file the second command checks.
+
 ## Sharing tests on Testnet
 
 When it is switched on, people agree to share their test before they connect a wallet, and answer four short questions after their first payroll or claim before they go on. Their Stellar links are filled in for them and saved with their answers to a Google Form, a sheet and a Drive folder for each tester. It is off by default and separate from the activity log. See [how it works and how to turn it on](docs/test-sharing.md).
