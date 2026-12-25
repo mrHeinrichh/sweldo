@@ -28,6 +28,8 @@ type WalletContextValue = {
   problem: NoticeData | null
   /** Testnet has never heard of this wallet, so it's empty and can't sign for anything yet. */
   isNew: boolean
+  /** Connected and on Testnet, and being looked into: what it holds decides what comes next. */
+  looking: boolean
   /** For whoever last looked `address` up on the ledger. */
   setNew: (address: string, isNew: boolean) => void
   isBusy: boolean
@@ -49,8 +51,10 @@ const WalletContext = createContext<WalletContextValue | null>(null)
 
 /** How often a wallet that's on another network is looked at again. */
 const RECHECK_MS = 1500
-/** A connected wallet isn't held up for longer than this to see what's in it. */
-const LOOK_MS = 2500
+/** How long a connected wallet is looked into before going on. Long enough for slow internet: an empty one is offered its free money right there. */
+const LOOK_MS = 8000
+/** Test Net is what people get stuck on, so that it worked stays in front of them for this long at least. */
+const SWITCHED_MS = 1200
 const inTime = <T,>(work: Promise<T>) => Promise.race([work, new Promise<never>((_, reject) => { window.setTimeout(() => reject(new Error('Still looking.')), LOOK_MS) })])
 
 function toSession(state: wallets.WalletState): WalletSession {
@@ -72,6 +76,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const sheetRef = useRef(sheetOpen)
   sheetRef.current = sheetOpen
   const [offersMoney, setOffersMoney] = useState(false)
+  const [looking, setLooking] = useState(false)
   const pairing = useRef<AbortController | null>(null)
   const statusRef = useRef(status)
   statusRef.current = status
@@ -90,6 +95,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setSession(next)
     setIsNew(false)
     setOffersMoney(false)
+    setLooking(false)
   }, [])
 
   useEffect(() => {
@@ -120,16 +126,21 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [])
 
   /** Connected, and on Testnet: a look at what it holds, then on to the free money or back to the page. */
-  const arrive = useCallback(async (connected: WalletSession, signal?: AbortSignal) => {
+  const arrive = useCallback(async (connected: WalletSession, signal?: AbortSignal, least = 0) => {
     activityLog.walletConnected(connected.kind)
     testSharing.connected(connected.kind)
+    setLooking(true)
+    const read = new Promise((resolve) => { window.setTimeout(resolve, sheetRef.current ? least : 0) })
     let text = 'Connected.'
     try {
       text = `Connected. ${formatAmount(await inTime(getXlmBalance(connected.address)))} XLM available.`
     } catch (error) {
       if (isNotFound(error)) setNew(connected.address, true)
     }
-    if (signal?.aborted) return
+    await read
+    // Another wallet, or none, has taken its place.
+    if (signal?.aborted || sessionRef.current !== connected) return
+    setLooking(false)
     setConnectingKind(null)
     setWays(null)
     // Offered right there, before anything needs it.
@@ -189,7 +200,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     const now = toSession({ ...await wallets.currentAccount(), kind: before.kind })
     if (sessionRef.current !== before || !now.onTestnet) return false
     enter(now)
-    await arrive(now)
+    await arrive(now, undefined, SWITCHED_MS)
     return true
   }, [arrive, enter])
   // The extension says which network it's on without asking anybody anything, so nobody has to connect a second time.
@@ -226,6 +237,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     status, session, connectingKind, ways, phone, problem, isNew, setNew,
     isBusy: status === 'connecting' || status === 'restoring',
     sheetOpen,
+    looking,
     offersMoney,
     openSheet,
     closeSheet,
@@ -234,7 +246,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     dismissPairing,
     disconnect: (options) => { void disconnect(options) },
     forgetPhone: () => { wallets.forgetMobile().catch(() => {}) },
-  }), [status, session, connectingKind, ways, phone, problem, isNew, setNew, sheetOpen, offersMoney, openSheet, closeSheet, connect, recheck, dismissPairing, disconnect])
+  }), [status, session, connectingKind, ways, phone, problem, isNew, setNew, sheetOpen, looking, offersMoney, openSheet, closeSheet, connect, recheck, dismissPairing, disconnect])
 
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>
 }

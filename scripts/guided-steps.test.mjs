@@ -42,6 +42,7 @@ const { WalletAnswer } = await server.ssrLoadModule('/src/features/payroll/Perso
 const { useLockStep } = await server.ssrLoadModule('/src/features/payroll/useLockStep.tsx')
 const { QuestionBar } = await server.ssrLoadModule('/src/ui/Question.tsx')
 const { Collapse } = await server.ssrLoadModule('/src/ui/Notice.tsx')
+const { sheetView } = await server.ssrLoadModule('/src/features/wallet/sheet-view.ts')
 
 const html = (type, props) => renderToStaticMarkup(createElement(type, props))
 const words = (markup) => markup.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, '’').replace(/\s+/g, ' ').trim()
@@ -161,6 +162,21 @@ test('before a payroll is locked, the button is always the next thing to do', ()
     assert.match(page.says, says)
     assert.equal(page.main, 1, `${label} is the only main button`)
   }
+})
+
+test('whoever connected or switched to Test Net is told so, and never asked where their wallet is again', () => {
+  const view = (now) => sheetView({ asking: false, looking: false, slow: false, connectingKind: null, offersMoney: false, page: null, elsewhere: false, start: 'ask', ...now })
+  const extension = { connectingKind: 'freighter-extension' }
+  assert.deepEqual([
+    view({}), view(extension), view({ elsewhere: true }),
+    // Switched, and looked into. The way there may have led over a page turned by hand.
+    view({ looking: true }), view({ looking: true, slow: true }), view({ looking: true, page: 'network' }),
+    view({ offersMoney: true }),
+  ], ['ask', 'waiting', 'switch', 'connected', 'connected', 'connected', 'new'])
+  // Connected at once: the page that asked stays, and only a slow look gets one of its own.
+  assert.deepEqual([view({ ...extension, looking: true }), view({ ...extension, looking: true, slow: true })], ['waiting', 'connected'])
+  assert.deepEqual([view({ connectingKind: 'freighter-mobile' }), view({ connectingKind: 'freighter-mobile', looking: true, slow: true })], ['pairing', 'connected'])
+  assert.equal(view({ asking: true, looking: true }), 'agree', 'nothing comes before sharing is agreed to')
 })
 
 test('a small laptop keeps the button on screen', () => {

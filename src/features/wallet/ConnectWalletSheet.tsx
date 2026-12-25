@@ -6,7 +6,7 @@ import { useWallet } from '../../state/wallet'
 import { Button } from '../../ui/Button'
 import { ExternalLink } from '../../ui/ExternalLink'
 import { shortKeyInWords } from '../../ui/format'
-import { useWide } from '../../ui/hooks'
+import { useOverdue, useWide } from '../../ui/hooks'
 import { PictureChoice } from '../../ui/Picture'
 import { Sheet } from '../../ui/Sheet'
 import { Trouble } from '../../ui/Trouble'
@@ -15,20 +15,19 @@ import { AgreeView } from '../sharing/AgreeView'
 import { Guide } from './Guide'
 import { NewWalletView } from './NewWalletView'
 import { PairingView, Waiting } from './PairingView'
+import { sheetView, type Page, type View } from './sheet-view'
 import { GET_VARIAL, SAY_YES, SAY_YES_IN_BROWSER, TO_TEST_NET, TO_TEST_NET_IN_BROWSER } from './shots'
 import { WalletBar, WalletPage } from './WalletPage'
 import './wallet.css'
 
 /** Often enough that the request waiting for a tap is never an old one. */
 const PREPARE_MS = 20_000
-
-/** The pages someone turns by hand. The others come up by themselves: while a wallet is asked, and for what it says. */
-type Page = 'ask' | 'get' | 'network' | 'open'
-type View = Page | 'agree' | 'pairing' | 'waiting' | 'switch' | 'new'
+/** With fast internet the next page is there before this one could be read. */
+const SLOW_MS = 1200
 
 const LABELS: Record<View, string> = {
   agree: 'Share your test', ask: 'Connect wallet', get: 'Get Varial', network: 'Switch Varial to Test Net', open: 'Connect Varial',
-  pairing: 'Approve it in Varial', waiting: 'Approve it in your wallet', switch: 'Switch to Test Net', new: 'Get free test money',
+  pairing: 'Approve it in Varial', waiting: 'Approve it in your wallet', switch: 'Switch to Test Net', connected: 'Connected', new: 'Get free test money',
 }
 /** Which wallet, its network, and the yes. */
 const STEP: Partial<Record<View, number>> = { ask: 1, get: 1, network: 2, switch: 2, open: 3, pairing: 3, waiting: 3 }
@@ -41,7 +40,8 @@ const STEP: Partial<Record<View, number>> = { ask: 1, get: 1, network: 2, switch
 export function ConnectWalletSheet() {
   const wallet = useWallet()
   const wide = useWide()
-  const { sheetOpen, session, phone, connectingKind } = wallet
+  const { sheetOpen, session, phone, connectingKind, looking, offersMoney } = wallet
+  const slow = useOverdue(String(looking), SLOW_MS)
   const asking = useSharedTest() === null && testSharing.required
   const elsewhere = session !== null && !session.onTestnet
   // Where somebody is, until they close it. A phone that has been connected before knows the way.
@@ -49,11 +49,7 @@ export function ConnectWalletSheet() {
   const [opened, setOpened] = useState(sheetOpen)
   if (opened !== sheetOpen) { setOpened(sheetOpen); if (sheetOpen) setPage(null) }
   const start: Page = phone && isMobileBrowser() ? 'open' : 'ask'
-  const view: View = asking ? 'agree'
-    : connectingKind === 'freighter-mobile' ? 'pairing'
-      : connectingKind ? 'waiting'
-        : wallet.offersMoney ? 'new'
-          : page ?? (elsewhere ? 'switch' : start)
+  const view = sheetView({ asking, looking, slow, connectingKind, offersMoney, page, elsewhere, start })
   // Once it worked the sheet slides away as it is, without another page coming up.
   const [last, setLast] = useState(view)
   if (sheetOpen && last !== view) setLast(view)
@@ -88,7 +84,7 @@ export function ConnectWalletSheet() {
   }
   return (
     <Sheet
-      open={sheetOpen} onClose={wallet.closeSheet} label={LABELS[shown]} maxWidth={shown === 'agree' || shown === 'new' ? 480 : 780}
+      open={sheetOpen} onClose={wallet.closeSheet} label={LABELS[shown]} maxWidth={shown === 'agree' || shown === 'connected' || shown === 'new' ? 480 : 780}
       bar={<WalletBar step={STEP[shown]} of={3} onBack={back[shown]} onClose={wallet.closeSheet} />}
     >
       <div className="wallet-pages" ref={content} tabIndex={-1} key={shown}>
@@ -100,6 +96,7 @@ export function ConnectWalletSheet() {
         {shown === 'pairing' && <PairingView onNetwork={() => { wallet.dismissPairing(); setPage('network') }} />}
         {shown === 'waiting' && <WaitingPage wide={wide} />}
         {shown === 'switch' && <SwitchPage go={setPage} />}
+        {shown === 'connected' && <ConnectedPage />}
         {shown === 'new' && <NewWalletView />}
       </div>
     </Sheet>
@@ -255,6 +252,18 @@ function SwitchPage({ go }: Turn) {
         ? <ol className="wallet-list"><li>Open <b>xBull</b>.</li><li>In its settings, change the network to <b>Testnet</b>.</li><li>Come back here.</li></ol>
         : <Guide shots={kind === 'freighter-extension' ? TO_TEST_NET_IN_BROWSER : TO_TEST_NET} device={kind === 'freighter-extension' ? 'window' : 'phone'} label={`How to switch ${name} to Test Net`} />}
       <div className="wallet-others"><button type="button" className="sw-link" onClick={() => go('ask')}><span>Use another wallet</span></button></div>
+    </WalletPage>
+  )
+}
+
+/** It worked, and there's nothing to do but wait: what's in the wallet decides what comes next. */
+function ConnectedPage() {
+  const { connectingKind, session } = useWallet()
+  // The page slides away saying what it said.
+  const [switched] = useState(connectingKind === null)
+  return (
+    <WalletPage title={switched ? `${walletName(session?.kind ?? 'freighter-extension')} is on Test Net.` : 'You’re connected.'} help="Nothing to do here. It goes on by itself." picture="done" bare>
+      <Waiting>Looking at what your wallet holds.</Waiting>
     </WalletPage>
   )
 }

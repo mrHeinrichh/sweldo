@@ -48,6 +48,8 @@
 .wallet-others .sw-link, .wallet-page button.sw-link { min-height: 40px; padding: 0; border: 0; background: none; font-size: 16px; text-align: left; cursor: pointer; }
 .wallet-waiting { display: flex; align-items: center; gap: 10px; margin: 0; font: 600 16px/1.4 var(--font); color: var(--ink); }
 .wallet-waiting svg { flex: none; width: 20px; height: 20px; color: var(--stamp); }
+/* The last thing on a page that has no button. */
+.wallet-page > .wallet-waiting:last-child { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
 .wallet-waiting button.sw-link { display: inline-flex; min-height: 0; vertical-align: baseline; }
 .connect-activity { margin-top: auto !important; padding: 12px 0 calc(20px + env(safe-area-inset-bottom)); }
 .connect-activity .sw-link { min-height: 32px; font-size: 14px; }

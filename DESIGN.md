@@ -110,7 +110,8 @@ Use these sparingly; each one means something.
 - **The violet stamp:** only for something final (Claimed, Locked, Converted).
 - **The moving pictures** (`Picture`): ink outlines filled flat with the payroll's own colours. Each one makes
   the movement it asks for: a finger presses, a bill drops into a wallet, a lock closes. A turn takes 3.6
-  seconds and is mostly rest, and it starts and ends on the finished picture. One to a page.
+  seconds and is mostly rest, and it starts and ends on the finished picture. One to a page. The green tick
+  for something that worked pops up once, right away, and stays.
 - **The iPhone frame:** whenever the product is shown on a phone. It plays the real screens.
 - **Live numbers:** the countdown to the next payday, and the Testnet ledger closing in the hero.
   Both are real and both keep moving. A number that cannot be true is never shown, and a number
@@ -236,6 +237,9 @@ it on Test Net. Each is a page with a picture, and one that's already done never
 
 - A wallet on another network is the thing people get stuck on, so the sheet stays and plays how to switch.
   Varial in a browser is looked at every 1.5 seconds and the sheet goes on by itself. On a phone "Next" looks.
+- Whoever did what the page asked is told so. "Varial is on Test Net." stays for at least 1.2 seconds, and with
+  slow internet "You’re connected." fills the wait. No earlier question ever comes back (`sheetView`).
+- An empty wallet gets its free money right after connecting, even when Stellar takes 8 seconds to say it's empty.
 - Until it's switched, a yellow strip at the top of every page says so, and "Show me how" opens that page.
 
 **Connecting is one tap.** On a phone Varial opens by itself and asks. On a computer Sweldo asks the

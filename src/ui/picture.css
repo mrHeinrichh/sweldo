@@ -14,6 +14,8 @@
 .pic [class*='m-'] { animation: 3.6s var(--ease-enter) var(--plays, infinite) both; transform-box: fill-box; transform-origin: center; }
 .pic .is-second { animation-delay: 260ms; }
 .pic .is-last { animation-delay: 520ms; }
+/* Good news pops up at once and stays, where the other pictures go through their movement again and again. */
+.pic-done [class*='m-'] { animation-delay: -720ms; animation-iteration-count: 1; }
 
 .pic .m-drop { animation-name: pic-drop; }
 @keyframes pic-drop {
