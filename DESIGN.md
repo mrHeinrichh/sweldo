@@ -169,6 +169,9 @@ same page, so nothing moves from one to the next.
 - Every question has its own address, so the phone's back gesture returns to the one before.
 - The button says "Next". A second, quieter action is allowed when there is another way to
   answer ("Choose the last payday instead"), but never on a page where people have got stuck.
+- The button is on screen without scrolling: on every phone, and on a computer from a window of 1024 x 593 up.
+  A small laptop's window (up to 719 px high) has a smaller title and less air, and "Show me how" stands
+  beside the label instead of under the box.
 - Closing keeps the draft. Only the questions about how a test went have no Close.
 - The line above the button (`detail`) is the only place a page talks back: what the answer means, what is
   happening, or what went wrong. It has its room even when it's empty, so the button never moves for it.
@@ -390,5 +393,6 @@ stock people, hands, multiple phones, distorted devices, garbled text, all-caps 
 - Its title, answer and button start on the margin, the paper is level with the title, and any empty space
   is around them, not between them.
 - It reads cleanly without the accent colour.
-- It works at 320 x 568, 390pt, 768 x 1024, 1344 x 678 and 1440px, with the keyboard open, with keyboard only, and with
+- The button that goes on is on screen without scrolling, with an error showing too.
+- It works at 320 x 568, 390pt, 768 x 1024, 1280 x 593, 1366 x 657 and 1440px, with the keyboard open, with keyboard only, and with
   reduced motion.

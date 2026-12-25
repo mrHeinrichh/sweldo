@@ -111,6 +111,15 @@
   .terms { line-height: 1.29; }
   .terms-into { margin-top: 16px; }
 }
+/* Small laptops: help moves up beside the label, and leaves the room under the box to the checks and Next. */
+@media (min-width: 1024px) and (max-height: 719px) {
+  .answer { position: relative; }
+  .answer-tools { position: absolute; top: -9px; right: 0; gap: 8px; margin: 0; }
+  .answer-tools > .sw-button { height: 36px; min-height: 0; padding: 0 14px; font-size: 16px; }
+  .answer-note { min-height: 44px; }
+  .terms { --terms: clamp(30px, 6.2cqw, 36px); }
+  .terms-into { margin-top: 12px; }
+}
 /* Tablets: the same answers, set larger with their titles. */
 @media (min-width: 640px) and (max-width: 1023px) {
   .answer-box:has(> .answer-amount) { min-height: 104px; }

@@ -1,5 +1,6 @@
 import test, { after } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
@@ -40,6 +41,7 @@ const { approveGuide } = await server.ssrLoadModule('/src/features/wallet/Approv
 const { WalletAnswer } = await server.ssrLoadModule('/src/features/payroll/PersonAnswers.tsx')
 const { useLockStep } = await server.ssrLoadModule('/src/features/payroll/useLockStep.tsx')
 const { QuestionBar } = await server.ssrLoadModule('/src/ui/Question.tsx')
+const { Collapse } = await server.ssrLoadModule('/src/ui/Notice.tsx')
 
 const html = (type, props) => renderToStaticMarkup(createElement(type, props))
 const words = (markup) => markup.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, '’').replace(/\s+/g, ' ').trim()
@@ -159,6 +161,20 @@ test('before a payroll is locked, the button is always the next thing to do', ()
     assert.match(page.says, says)
     assert.equal(page.main, 1, `${label} is the only main button`)
   }
+})
+
+test('a small laptop keeps the button on screen', () => {
+  // Measured in a browser at 1280 x 593 and up: without these, Next is below the edge of the wallet address's page.
+  const short = (file) => readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8').split('@media (min-width: 1024px) and (max-height: 719px)')[1] ?? ''
+  assert.match(short('ui/question.css'), /--page-title: 43px/)
+  assert.match(short('ui/question.css'), /runs-on\) \{ flex-basis: 190px/, 'and Claim on My pay')
+  assert.match(short('features/payroll/flow.css'), /\.answer-tools \{ position: absolute/, 'help stands beside the label')
+  assert.match(short('features/wallet/guide.css'), /--film: clamp\(188px/, 'and Cancel while Varial is asked')
+})
+
+test('what is folded away can’t be reached with the keyboard', () => {
+  assert.match(html(Collapse, { open: false, children: 'x' }), /inert/)
+  assert.doesNotMatch(html(Collapse, { open: true, children: 'x' }), /inert/)
 })
 
 test('the bar counts every step, the questions at the end included', () => {

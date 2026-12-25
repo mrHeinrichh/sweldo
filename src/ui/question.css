@@ -222,6 +222,13 @@
   /* What's said about a payday can take two lines while it's on its way. */
   .question:has(.dial.runs-on) .question-head { min-height: calc(var(--page-top) + var(--page-title) * .98 + var(--sign-gap) + var(--sign)); }
 }
+/* Small laptops, once the browser has taken its share: everything a little closer, so the button is never below the edge. */
+@media (min-width: 1024px) and (max-height: 719px) {
+  :root { --page-title: 43px; --page-foot: 24px; }
+  .question.is-plain .question-body { padding: 18px 0 10px var(--gutter); }
+  .question.has-wheel .question-body { min-height: 190px; }
+  .question.has-wheel .question-body:has(> .dial.runs-on) { flex-basis: 190px; }
+}
 
 /* The paper beside a question. */
 .slip > .sw-paper { box-shadow: 0 22px 44px -26px rgba(20, 33, 58, .32); height: calc(var(--lines) * 46px + 87px); transition: height 320ms var(--ease-enter); }

@@ -48,7 +48,7 @@ export function AnimatedNotice({ data, gap = 'bottom' }: { data: NoticeData | nu
 /** Animates height between 0 and its content (Flutter's AnimatedSize). */
 export function Collapse({ open, children, className = '' }: { open: boolean; children: ReactNode; className?: string }) {
   return (
-    <div className={`sw-collapse ${open ? 'open' : ''} ${className}`} aria-hidden={!open}>
+    <div className={`sw-collapse ${open ? 'open' : ''} ${className}`} inert={!open} aria-hidden={!open}>
       <div>{children}</div>
     </div>
   )

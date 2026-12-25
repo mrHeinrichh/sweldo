@@ -166,6 +166,8 @@
   .question-body > .guide { gap: 16px; }
   .question-body > .guide > .guide-picture { flex-basis: 300px; }
 }
+/* Small laptops: the picture gives up a little, so Cancel is on screen too. What's tapped stays in view, it moves along. */
+@media (min-width: 1024px) and (max-height: 719px) { .question-body > .guide { --film: clamp(188px, 100dvh - 420px, 240px); } }
 @media (prefers-reduced-motion: reduce) {
   .vs, .vs-sheet, .vs-toast, .vs-done i { animation: none; }
   .vs-chat > .is-mine { animation: none; opacity: 1; }
