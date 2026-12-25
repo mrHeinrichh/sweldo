@@ -6,15 +6,15 @@ import { formWith, pasteReceipt, testSharing, useSharedTest, type PasteResult } 
 import { useToast } from '../../state/toast'
 import { useWallet } from '../../state/wallet'
 import { useKeyboardSpace } from '../../ui/hooks'
-import { FeedbackView, type Feedback } from './FeedbackView'
+import { FeedbackView, type Feedback, type PasteProblem } from './FeedbackView'
 import { EASE, feedbackHome, feedbackPath, feedbackStep, FEEDBACK_STEPS, type FeedbackStep } from './steps'
 import { useFeedbackDue } from './useFeedbackDue'
 
-const PROBLEMS: Partial<Record<PasteResult, string>> = {
-  'no link': 'That isn’t a Stellar receipt. Open the receipt, copy its address, then paste it again.',
-  'already here': 'That one is already here.',
-  'not on Stellar': 'Stellar Testnet doesn’t know that receipt. Check the link, then paste it again.',
-  'not ours': 'That receipt isn’t a payroll or a claim on Stellar Testnet.',
+const PROBLEMS: Partial<Record<PasteResult, PasteProblem>> = {
+  'no link': { title: 'This isn’t a Stellar link.', text: 'Open your receipt, copy its address, then paste it here.' },
+  'already here': { title: 'That one is already in.', text: 'You can send your answers now.' },
+  'not on Stellar': { title: 'Stellar doesn’t know this link.', text: 'Check it, then paste it again.' },
+  'not ours': { title: 'This isn’t a payroll or a claim.', text: 'Open your own receipt, then copy its address.' },
 }
 
 const BLANK: Feedback = { ease: 2, confusing: '', name: '' }
@@ -31,7 +31,7 @@ export function FeedbackPage() {
   const step = feedbackStep(useLocation())
   const [feedback, setFeedback] = useState(draft.testId === testId ? draft.feedback : BLANK)
   useEffect(() => { draft = { testId, feedback } }, [testId, feedback])
-  const [problem, setProblem] = useState<string | null>(null)
+  const [problem, setProblem] = useState<PasteProblem | null>(null)
   const [busy, setBusy] = useState<'checking' | 'sending' | null>(null)
   const [arrived, setArrived] = useState(false)
   const [started] = useState(step === 'easy')
@@ -74,14 +74,14 @@ export function FeedbackPage() {
     const result = await pasteReceipt(text)
     setBusy(null)
     // A link that is added prints itself on the paper. A message would cover the button on phones.
-    setProblem(PROBLEMS[result] ?? null)
+    setProblem(PROBLEMS[result] ? { ...PROBLEMS[result] } : null)
   }
   const paste = async () => {
     let text
     try { text = await navigator.clipboard.readText() } catch {
-      // The browser keeps the clipboard to itself; the line still takes a normal paste.
-      document.querySelector<HTMLInputElement>('.feedback-paste')?.focus()
-      toast('Press and hold the line, then choose Paste.')
+      // The browser keeps the clipboard to itself; the box still takes a normal paste.
+      document.querySelector<HTMLInputElement>('.feedback .answer-link')?.focus()
+      toast('Press and hold the box, then choose Paste.')
       return
     }
     await add(text)

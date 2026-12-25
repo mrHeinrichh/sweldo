@@ -119,8 +119,12 @@ npm run flutter:wallet-kit
 
 ## Connect with Varial Mobile
 
-**Connect wallet** offers Varial and xBull. The browser extension works as before. The Varial app pairs
-over WalletConnect:
+**Connect wallet** takes three small steps: get Varial, say yes in it, and be on Test Net. Each is a page
+that plays how it's done on Varial's own screens (`src/features/wallet/shots.tsx`), and one that's already
+done never comes up. A wallet that is on Main Net keeps the sheet open until it has been switched. xBull is
+there as another choice.
+
+The browser extension works as before. The Varial app pairs over WalletConnect:
 
 - **On a phone**, the tap opens Varial through its registered link (`freighterwallet://wc-redirect`),
   also when the browser poses as a computer ("Desktop site"). If Varial isn't installed, the sheet says
@@ -147,8 +151,8 @@ Esc closes.
 
 Creating a payroll is eight short questions, each on its own screen: who, their wallet, how much,
 anyone else, how often, how many, starting when, then a review to lock it. Each has its own address
-(`/#/employer/new/often`), so a phone's back gesture returns to the question before. The button says
-what comes next, and closing keeps the draft.
+(`/#/employer/new/often`), so a phone's back gesture returns to the question before. The button that goes
+on always says **Next**, a line with a moving picture says the one thing to do, and closing keeps the draft.
 
 How often, how many and when are picked on the **feed wheel** (`src/ui/Dial.tsx`): the sprocket strip
 of payroll paper wrapped round a drum. The chosen value sits at the punched hole with the next ones
@@ -156,7 +160,7 @@ already in view. Drag or flick it, tap a neighbour, scroll over it, use the arro
 number. The line above the button shows what the choice means as it turns. "On a date" and "Choose the
 last payday instead" open a calendar, and the count stops at what one signature can hold for the team.
 
-The review lists every answer on one slip; tapping a line opens that question alone. It also checks
+The review says the whole payroll in one sentence; tapping an answer in it opens that question alone. It also checks
 transaction capacity, whether the connected wallet covers the total plus payout reserves, and anything
 still missing. On wide screens the pay slip prints beside the questions as they're answered.
 

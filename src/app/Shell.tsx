@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { Compass, TriangleAlert } from 'lucide-react'
+import { Compass } from 'lucide-react'
 import { ActivityLogLink } from '../features/activity/ActivityLinks'
 import { isFeedbackFlow, isReplayPath } from '../features/sharing/steps'
 import { useTour } from '../features/tour/tour'
@@ -7,6 +7,7 @@ import { ConnectWalletSheet } from '../features/wallet/ConnectWalletSheet'
 import { WalletButton } from '../features/wallet/WalletButton'
 import { config, explorer, hasRegistry } from '../state/config'
 import { useWallet } from '../state/wallet'
+import { Button } from '../ui/Button'
 import { ExternalLink } from '../ui/ExternalLink'
 import { shortKey } from '../ui/format'
 import { useUp, useWide } from '../ui/hooks'
@@ -14,6 +15,7 @@ import { ContentWidth } from '../ui/Layout'
 import { SweldoLogo } from '../ui/Logo'
 import { PingDot } from '../ui/Motion'
 import { Collapse } from '../ui/Notice'
+import { Picture } from '../ui/Picture'
 import { ACTIVITY_PATH, isPayrollFlow, navigate, routeFor, ROUTES, useLocation } from './router'
 import './shell.css'
 
@@ -92,17 +94,17 @@ function GuideButton({ compact }: { compact: boolean }) {
   )
 }
 
+/** On every page while the wallet is on real money's network, with the way to put it right. */
 function WrongNetworkBanner() {
-  const { session } = useWallet()
+  const { session, openSheet } = useWallet()
   const show = !!session && !session.onTestnet
   return (
     <Collapse open={show}>
       <div className="wrong-network">
         <ContentWidth className="wrong-network-row">
-          <TriangleAlert size={18} />
-          <p className="t-body-sm t-ink m0">
-            Your wallet is on {session?.network ? session.network : 'another network'}. Switch it to Testnet before signing, then reconnect.
-          </p>
+          <Picture name="warning" size={36} />
+          <p><strong>Your wallet is on {session?.network === 'PUBLIC' ? 'Main Net' : 'another network'}.</strong> Switch it to Test Net.</p>
+          <Button label="Show me how" tone="secondary" onClick={openSheet} />
         </ContentWidth>
       </div>
     </Collapse>

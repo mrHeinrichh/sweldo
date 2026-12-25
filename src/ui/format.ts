@@ -4,6 +4,8 @@ export function shortKey(value: string, edge = 5) {
   if (value.length <= edge * 2 + 1) return value
   return `${value.slice(0, edge)}…${value.slice(-edge)}`
 }
+/** A wallet named inside a sentence. It stays on one line. */
+export const shortKeyInWords = (address: string) => shortKey(address, 4).replace('…', '…\u2060')
 
 const dateTimeFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 const clockFormat = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' })
@@ -22,6 +24,9 @@ export const formatDayTime = (value: Date) => `${dayFormat.format(value)} at ${c
 export const formatClock = (value: Date) => clockFormat.format(value)
 export const formatShortDate = (value: Date) => shortDateFormat.format(value)
 export const formatTime = (value: Date) => timeFormat.format(value)
+
+/** An amount and its currency, or a few words that belong together, never split over two lines. */
+export const unbroken = (text: string) => text.replaceAll(' ', '\u00a0')
 
 /** Countdown label: "3d 4h", "2h 15m", "4m 07s". */
 export function countdownLabel(milliseconds: number) {

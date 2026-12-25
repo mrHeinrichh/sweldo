@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type RefObject } from 'react'
+import { showAboveButton } from './scroll'
 
 // Tailwind's breakpoints, matching the Flutter app's `Breakpoint` enum.
 export const BREAKPOINTS = { sm: 640, md: 768, lg: 1024, xl: 1280 } as const
@@ -80,26 +81,50 @@ export function isPhonePlatform() {
   return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
 }
 
+/** What's being typed, and what's said about it, in view above the button. */
+function showTyped() {
+  const box = document.activeElement
+  if (!(box instanceof HTMLInputElement || box instanceof HTMLTextAreaElement)) return
+  const about = document.getElementById(box.getAttribute('aria-describedby') ?? '')
+  showAboveButton(about ?? box, !window.matchMedia('(prefers-reduced-motion: reduce)').matches, box)
+}
+
 /**
  * Keeps the button above the phone keyboard. iOS lays its keyboard over the
  * page, so the space it covers is measured and given back as `--keyboard`.
+ * Little of the page is left then: it rolls up to what's being typed.
  */
 export function useKeyboardSpace() {
   useEffect(() => {
     const view = window.visualViewport
     if (!view) return
     const root = document.documentElement
+    // Small differences are the browser's own bars, not a keyboard.
+    const KEYBOARD = 120
+    // Android makes the whole page shorter instead. Either way less of it is seen than a moment ago.
+    let width = 0, tallest = 0, frame = 0
     const measure = () => {
       const covered = window.innerHeight - view.height - view.offsetTop
-      // Small differences are the browser's own bars, not a keyboard.
-      root.style.setProperty('--keyboard', `${covered > 120 ? Math.round(covered) : 0}px`)
+      root.style.setProperty('--keyboard', `${covered > KEYBOARD ? Math.round(covered) : 0}px`)
+      tallest = width === window.innerWidth ? Math.max(tallest, view.height) : view.height
+      width = window.innerWidth
     }
+    const show = () => {
+      cancelAnimationFrame(frame)
+      if (tallest - view.height > KEYBOARD) frame = requestAnimationFrame(showTyped)
+    }
+    const resized = () => { measure(); show() }
     measure()
-    view.addEventListener('resize', measure)
+    view.addEventListener('resize', resized)
     view.addEventListener('scroll', measure)
+    document.addEventListener('focusin', show)
+    document.addEventListener('input', show)
     return () => {
-      view.removeEventListener('resize', measure)
+      cancelAnimationFrame(frame)
+      view.removeEventListener('resize', resized)
       view.removeEventListener('scroll', measure)
+      document.removeEventListener('focusin', show)
+      document.removeEventListener('input', show)
       root.style.removeProperty('--keyboard')
     }
   }, [])

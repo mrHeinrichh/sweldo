@@ -31,6 +31,8 @@
   --danger-wash: #FBE8E6;
   --caution: #8F5207;
   --caution-wash: #FCEFD9;
+  /* The yellow of a warning sign, and of the clip on a name badge. Only in pictures, never behind text. */
+  --sun: #F6BE3C;
 
   /* Brand mark */
   --violet-light: #8069EE;

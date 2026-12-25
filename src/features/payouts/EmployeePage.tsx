@@ -14,21 +14,23 @@ import { Button, IconButton } from '../../ui/Button'
 import { LedgerCloses } from '../../ui/Countdown'
 import { Dial, useDialType } from '../../ui/Dial'
 import { ExternalLink } from '../../ui/ExternalLink'
-import { countdownLabel, formatDayTime, paydayLabels, plural } from '../../ui/format'
+import { countdownLabel, formatDayTime, paydayLabels, plural, unbroken } from '../../ui/format'
 import { useNow, useWide } from '../../ui/hooks'
 import { PingDot } from '../../ui/Motion'
 import { ClaimedStamp } from '../../ui/Paper'
 import { awaitingApproval, CLOSING_HELP, CLOSING_LATE, thump, usePaymentRun } from '../../ui/payment-run'
+import type { PictureName } from '../../ui/Picture'
 import { Question } from '../../ui/Question'
 import { Segmented } from '../../ui/Segmented'
 import { BlankPaper, Stage } from '../../ui/Stage'
 import { Trouble } from '../../ui/Trouble'
-import { BlankSlip, WalletTile } from '../../ui/WalletTile'
 import { AccountSetupPrompts } from '../account/AccountSetupPrompts'
-import { useFreeMoney } from '../account/useFreeMoney'
+import { MONEY_FIRST, useFreeMoney } from '../account/useFreeMoney'
 import { ConversionReceiptCard, ConversionSheet } from '../conversion/ConversionSheet'
+import { savedRole } from '../onboarding/role'
 import { FeedbackFormLink } from '../sharing/FeedbackPrompt'
 import { useFeedbackDue } from '../sharing/useFeedbackDue'
+import { approveGuide } from '../wallet/ApproveGuide'
 import { WalletAddressQr } from '../wallet/WalletAddressQr'
 import { ClaimHistoryList } from './ClaimHistoryList'
 import { PaydayList } from './PaydayList'
@@ -44,15 +46,14 @@ export function EmployeePage() {
 
 function ConnectFirst() {
   const wallet = useWallet()
-  const wide = useWide()
   return (
     <Stage paper={<BlankPaper title="Every payday" />}>
       <div className="stage-main">
         <Question
           id="connect"
-          art={wide ? undefined : <WalletTile />}
-          title="Connect to see your pay."
-          help="Use the wallet your employer pays. Your paydays are read straight from Stellar."
+          picture="wallet"
+          title="Connect your wallet."
+          help="Use the one your employer pays. We show you how, step by step."
           actions={<span data-tour="connect-pay" className="pay-connect"><Button label="Connect wallet" icon={<Wallet />} large expand loading={wallet.isBusy} onClick={wallet.openSheet} /></span>}
         />
       </div>
@@ -125,28 +126,28 @@ function PayView({ address }: { address: string }) {
     const list = history.length > 0 && <ClaimHistoryList history={history} assetLabel={assetLabel} freshKey={payouts.freshClaimKey} />
     paper = list || <BlankPaper title="Receipts" />
     content = (
-      <Question id="claimed" plain title={history.length ? 'What you’ve claimed.' : 'Nothing claimed yet.'} help={history.length ? `${history.length} ${plural(history.length, 'payday')}, each with its receipt on Stellar.` : 'Each payday you claim is kept here, with its receipt.'} actions={null}>
+      <Question id="claimed" plain picture="receipt" title={history.length ? 'What you’ve claimed.' : 'Nothing claimed yet.'} help={history.length ? `${history.length} ${plural(history.length, 'payday')}, ${history.length === 1 ? '' : 'each '}with ${history.length === 1 ? 'a' : 'its'} receipt on Stellar.` : 'Each payday you claim is kept here, with its receipt.'} actions={null}>
         {!wide && list}
       </Question>
     )
   } else if (!payouts.loaded) {
     content = (
-      <Question id="reading" plain title="Finding your pay." actions={null}>
+      <Question id="reading" plain picture="money" title="Finding your pay." help="Wait a moment." actions={null}>
         <ActivityProgress title="Reading the Stellar ledger" steps={['Wallet connected', 'Find your paydays']} current={1} detail="Looking for every payday addressed to your wallet." />
       </Question>
     )
   } else if (!payday && trouble) {
     // Nothing was read, which isn't the same as nothing being there.
-    content = <Question id="unread" title="We couldn’t find your pay." help={trouble} actions={<Button label="Check again" large loading={payouts.loading} onClick={payouts.refresh} />} />
+    content = <Question id="unread" picture="warning" title="We couldn’t find your pay." help={trouble} actions={<Button label="Check again" large loading={payouts.loading} onClick={payouts.refresh} />} />
   } else if (!payday) {
     content = (
       <Question
         id="none"
-        art={wide ? undefined : <BlankSlip />}
+        picture={money ? 'money' : 'scan'}
         title="No paydays yet."
-        help="Show your employer your wallet code so they can add you. Your paydays appear here once payroll is locked."
+        help={money ? MONEY_FIRST : 'Show your wallet code to your employer, so they can pay you.'}
         notice={setup}
-        detail={money?.detail}
+        detail={money?.detail ?? (savedRole() === 'employer' && <span>Did you lock a payroll? It’s in <a className="sw-link" href="#/employer"><span>Pay your team</span></a>.</span>)}
         actions={(
           <>
             {money?.button}
@@ -191,7 +192,7 @@ function PayView({ address }: { address: string }) {
   )
 }
 
-const MONEY_TO_CLAIM = 'This wallet is new. It needs a little test XLM to claim with, and that’s free.'
+const MONEY_TO_CLAIM = 'Your wallet is empty. It needs a little test money to claim with. It’s free.'
 const totals = (open: Payout[]) => payoutTotals(open).map((total) => `${formatMoney(total.units)} ${total.assetCode}`).join(' and ')
 
 function PaydayQuestion({ payday, paydays, index, onPick, now, notice, receipt, onConvert, onSeeClaimed }: {
@@ -238,11 +239,19 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, receipt, 
   const title = status === 'claimed'
     ? 'It’s in your wallet.'
     : status === 'ready' ? 'It’s payday!' : `Payday is in ${countdownLabel(at!.getTime() - now.getTime())}.`
+  const toCome = ahead ? `${totals(payouts.openPayouts)} still to come, over ${ahead} ${plural(ahead, 'payday')}.` : 'That’s everything for now.'
+  /** The one thing to do about the payday in front. */
+  const ask: { picture: PictureName; help: string } = due
+    ? { picture: due.picture, help: due.help }
+    : status === 'claimed' ? { picture: 'done', help: toCome }
+      : money ? { picture: 'money', help: MONEY_FIRST }
+        : status === 'ready' ? { picture: 'money', help: convertible ? 'Tap a button to get your pay.' : 'Tap the green button to get your pay.' }
+          : { picture: 'lock', help: 'Your pay is safe. Come back on payday.' }
 
   const actions = status === 'claimed'
     ? next === -1
       ? <Button label="See what you’ve claimed" large tone="secondary" onClick={onSeeClaimed} />
-      : <Button label={`Next: ${paydays[next].label}`} large onClick={() => onPick(next)} />
+      : <Button label="Next" large onClick={() => onPick(next)} />
     : money
       ? money.button
       : status === 'ready'
@@ -272,7 +281,6 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, receipt, 
   /** One thing at a time above the button, the one most in the way first. */
   const detail = () => {
     if (trouble) return <Trouble trigger={trouble} text={trouble.text} />
-    if (due && status !== 'claimed') return due.detail
     if (money) return money.detail
     return (
       <span className="pay-detail">
@@ -283,11 +291,10 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, receipt, 
     )
   }
 
-  const toCome = ahead ? `${totals(payouts.openPayouts)} still to come, over ${ahead} ${plural(ahead, 'payday')}.` : 'That’s everything for now.'
   // The wheel makes way for a receipt, like it does after a lock, until they move on.
   if (receipt && !claiming) {
     return (
-      <Question id="receipt" plain title={title} help={toCome} notice={notice} actions={due?.button ?? actions}>
+      <Question id="receipt" plain title={title} {...ask} notice={notice} actions={due?.button ?? actions}>
         <ConversionReceiptCard receipt={receipt} />
         <FeedbackFormLink hash={receipt.hash} kind="claim" className="feedback-form-link" />
       </Question>
@@ -298,13 +305,15 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, receipt, 
     <Question
       id={claiming ? claim.stage : 'paydays'}
       title={claiming ? claim.title : title}
-      help={claiming ? claim.help : toCome}
+      help={claiming ? claim.help : ask.help}
+      picture={claiming ? claim.picture : ask.picture}
       notice={claiming ? undefined : notice}
-      steady={claiming || status === 'claimed'}
+      plain={claiming && claim.guide !== null}
+      steady={(claiming && !claim.guide) || status === 'claimed'}
       detail={claiming ? claim.detail : detail()}
       actions={claiming ? claim.actions : due?.button ?? actions}
     >
-      <Dial
+      {(claiming && claim.guide) || <Dial
         data-tour="pay-dial"
         label="Your paydays"
         options={paydays.map((item) => item.label)}
@@ -323,12 +332,12 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, receipt, 
             ? <ClaimedStamp animate />
             : <>{status === 'ready' ? !inFront && <PingDot size={9} /> : <LockKeyhole size={16} />}{amount}</>}
         </span>
-      </Dial>
+      </Dial>}
     </Question>
   )
 }
 
-/** What the screen says while a payday is on its way into the wallet. */
+/** What the screen says while a payday is on its way into the wallet, and where to say yes to it, in moving pictures. */
 function useClaimRun(amount: string) {
   const payouts = usePayouts()
   const { session } = useWallet()
@@ -336,23 +345,26 @@ function useClaimRun(amount: string) {
   const wallet = session ? walletName(session.kind) : 'your wallet'
   const { balances } = useAccount()
 
-  const words = (): { title: string; help: ReactNode; detail?: ReactNode } => {
+  const words = (): { title: string; help: ReactNode; picture?: PictureName; detail?: ReactNode } => {
     switch (run.stage) {
       case 'idle': return { title: '', help: undefined }
-      case 'preparing': return { title: 'Getting it ready.', help: 'Reading your account from Stellar.', detail: `Next: approve it in ${wallet}.` }
+      case 'preparing': return { title: 'Getting it ready.', picture: 'money', help: `Wait a moment. ${wallet} asks you soon.`, detail: '' }
       case 'approve': return {
         title: `Approve\u00a0it in\u00a0${wallet}.`,
-        help: `This moves ${amount} into your wallet.`,
-        detail: awaitingApproval('Next: Stellar sends it, in about 5 seconds.', run, session?.kind, balances),
+        picture: 'tap',
+        help: `This moves ${unbroken(amount)} into your wallet.`,
+        detail: awaitingApproval('Nothing moves until you say yes.', run, session?.kind, balances),
       }
       case 'closing': return {
         title: 'It’s on its way to\u00a0you.',
-        help: run.late ? CLOSING_LATE : <>{CLOSING_HELP} <LedgerCloses passage={run.passage} say="Yours closes in" after="Yours just closed." /></>,
+        picture: 'money',
+        help: run.late ? CLOSING_LATE : <>{CLOSING_HELP} <LedgerCloses passage={run.passage} /></>,
         detail: 'Nothing left to do. It lands by itself.',
       }
       case 'checking': return {
-        title: 'Checking the ledger.',
-        help: 'Stellar’s answer got lost on the way back, so we’re looking your claim up. Keep this page open.',
+        title: 'Checking if it went in.',
+        picture: 'warning',
+        help: 'Keep this page open. We’re asking Stellar about your claim.',
         detail: 'A payday can only be claimed once, so nothing can go missing.',
       }
     }
@@ -366,5 +378,6 @@ function useClaimRun(amount: string) {
       <Button label="Cancel" tone="quiet" large onClick={payouts.stopClaiming} />
     </>
   )
-  return { ...run, work: waiting ? 'waiting' as const : 'running' as const, actions, ...words() }
+  const guide = waiting ? approveGuide(session?.kind) : null
+  return { ...run, guide, work: waiting ? 'waiting' as const : 'running' as const, actions, ...words() }
 }

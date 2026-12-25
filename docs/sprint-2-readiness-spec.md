@@ -17,7 +17,7 @@ It replaces the one-line balance check above the main button. That line reported
 - **Tapping it opens the numbers**, the way a past payroll opens. It starts open when something is short or the numbers are old, and closed when nothing is, so a payroll that is ready still fits one screen.
 - **One need at a time**, each with a punch slot: punched once the wallet covers it, empty while it is short. Beside the slot is a subtraction: what it takes, then **You can spend**, then **Short** or **Left over**. Where there is room, two needs stand side by side.
 - **The round refresh button**, "Check the ledger again", is the one already used on My pay and Past payrolls. The time of the last answer stands beside it.
-- **The main button does not change.** It is already the next thing that can work: **Get free test XLM** for a new wallet, or for one that a single helping would cover; **Change the amount** when it would not; then **Lock payroll on Stellar**.
+- **The main button does not change.** It is already the next thing that can work: **Get free money** for a new wallet, or for one that a single helping would cover; **Change the amount** when it would not; then **Lock payroll**.
 
 ### The numbers
 
@@ -64,15 +64,15 @@ Corrected on 22 December 2026 in `walletBalances` (`lib/wallet-funds.ts`), and c
 
 | State | When | What it shows |
 | --- | --- | --- |
-| No wallet | Not connected | Nothing, as now. The main button reads **Connect wallet to lock** |
-| New wallet | Testnet has never heard of it | "This wallet is new and still empty." The main button reads **Get free test XLM** |
+| No wallet | Not connected | Nothing, as now. The main button reads **Connect wallet** |
+| New wallet | Testnet has never heard of it | "Your wallet is empty." The main button reads **Get free money** |
 | Checking | Balances are loading | "Checking this wallet's Testnet balance." |
 | **Sufficient funds** | No shortfall | "Your wallet covers it", with what is to spare. Every slot punched |
 | **Insufficient payout asset** | Payroll exceeds the asset balance | The shortfall on the payroll line. The existing **Enable USDC** prompt still appears if the trustline is missing |
 | **Insufficient XLM** | Reserves and fees exceed spendable XLM | The shortfall on the XLM line: add test XLM or use fewer paydays |
 | Not refreshed | Horizon could not be read | The last numbers with their time, faded, every slot empty. Never "covered". With no numbers yet, **Check again** |
 
-Both shortfalls can show at once. **Get free test XLM** is offered only where one helping settles it: Friendbot gives 10,000 XLM to a wallet that holds less than that, and nothing to one that holds more. Otherwise the way out is a smaller payroll.
+Both shortfalls can show at once. **Get free money** is offered only where one helping settles it: Friendbot gives 10,000 XLM to a wallet that holds less than that, and nothing to one that holds more. Otherwise the way out is a smaller payroll.
 
 ### Refresh
 

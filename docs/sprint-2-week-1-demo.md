@@ -57,12 +57,12 @@ In the app, the same page opens from the footer of **Overview** and **Pay your t
 
 ## 4. Lock a payroll
 
-1. Open **Pay your team**. If Sweldo asks what brings you here, choose **Paying my team** and click **Continue**. Otherwise click **Start a payroll**.
-2. Keep the sample name and click **Next: their wallet**. Paste the worker's address.
-3. Click **Next: the amount**, enter `3`, then **Next: anyone else?** and **That's everyone**.
-4. Turn the wheel to **Every minute** and click **Next: how many**. Choose `3`, then **Next: the first one**. Choose **Right away**, then **Check it over**.
-5. Click **Lock payroll on Stellar** and approve. If the payroll registry is set up, a second, optional approval follows.
-6. Click **Done**. Open the wallet menu, which shows your address at the top right, and click **Activity log is on**.
+1. Open **Pay your team**. If Sweldo asks what you want to do, choose **Pay my team**. Otherwise click **Start a payroll**.
+2. Keep the sample name and click **Next**. Paste the worker's address.
+3. Click **Next**, enter `3`, then **Next**, and **Next** again when it asks **Anyone else?**
+4. Turn the wheel to **Every minute** and click **Next**. Choose `3`, then **Next**. Choose **Right away**, then **Next**.
+5. Click **Lock payroll** and approve. If the payroll registry is set up, a second, optional approval follows.
+6. Click **Done**, or **Next** and answer the four questions if this copy shares tests. Open the wallet menu, which shows your address at the top right, and click **Activity log is on**.
 
 **Result:** **2 records so far.** The newest is **Payroll locked**. Click it, then **See the receipt**: the hash and the time match the ledger.
 

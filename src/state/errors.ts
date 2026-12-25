@@ -38,7 +38,7 @@ function rejectedMessage(codes: string[]) {
 const UNREACHED = /^(Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?|Network Error)$/i
 
 export function friendlyError(error: unknown): string {
-  if (isNotFound(error)) return "This wallet isn't on Stellar Testnet yet. Use “Get free test XLM”, then try again."
+  if (isNotFound(error)) return "This wallet isn't on Stellar Testnet yet. Use “Get free money”, then try again."
   const codes = resultCodes(error)
   if (codes) {
     const all = [codes.transaction, ...(codes.operations ?? []).filter((code) => code !== 'op_success')].filter(Boolean) as string[]

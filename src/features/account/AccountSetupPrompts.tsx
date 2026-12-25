@@ -50,7 +50,7 @@ export function AccountSetupPromptsView({ account, trustlineMessage, showTestUsd
 }
 
 function AddingFunds() {
-  return <ActivityProgress title="Adding your Testnet funds" steps={['Ask for practice money', 'See it in your wallet']} current={0} detail="Free Testnet money, with no real value. It takes a few seconds." />
+  return <ActivityProgress title="Adding your Testnet funds" steps={['Ask for test money', 'See it in your wallet']} current={0} detail="Free Testnet money, with no real value. It takes a few seconds." />
 }
 
 function Prompt({ icon, title, body, children }: { icon: React.ReactNode; title: string; body: string; children: React.ReactNode }) {

@@ -45,13 +45,13 @@ Open the address Vite prints, normally `http://localhost:5173/`.
 
 ## 3. See what a payroll takes
 
-1. Open **Pay your team**. If Sweldo asks what brings you here, choose **Paying my team** and click **Continue**. Otherwise click **Start a payroll**. Keep the sample name and click **Next: their wallet**. Paste the worker's address.
-2. Click **Next: the amount** and enter `20000`, more than the wallet has. Then **Next: anyone else?** and **That's everyone**.
-3. Turn the wheel to **Every minute**, click **Next: how many** and choose `2`. Then **Next: the first one**, **Right away**, and **Check it over**.
+1. Open **Pay your team**. If Sweldo asks what you want to do, choose **Pay my team**. Otherwise click **Start a payroll**. Keep the sample name and click **Next**. Paste the worker's address.
+2. Click **Next** and enter `20000`, more than the wallet has. Then **Next**, and **Next** again when it asks **Anyone else?**
+3. Turn the wheel to **Every minute**, click **Next** and choose `2`. Then **Next**, **Right away**, and **Next**.
 
 **Result:** **Short by ... XLM.** in amber, with the numbers open below it: **Payroll**, **Reserves and fees**, **Total**, **You can spend** and **Short**. The main button is **Change the amount**. Nothing can be locked.
 
-4. Click **Change the amount**, enter `4` and click **Done**.
+4. Click **Change the amount**, enter `4` and click **Next**.
 
 **Result:** **Your wallet covers it**, with what is to spare. The numbers fold away. Click the line to open them again: the punch slot is filled, and **Short** has become **Left over**.
 
@@ -65,7 +65,7 @@ An XLM payroll has one need, because everything comes out of the same XLM. To se
 
 ## 4. Make six payments
 
-1. Click **Lock payroll on Stellar** and approve. If the payroll registry is set up, a second, optional approval follows.
+1. Click **Lock payroll** and approve. If the payroll registry is set up, a second, optional approval follows.
 2. Click **Start another payroll** and lock a second one the same way: `4` XLM, **Every minute**, `2` paydays, **Right away**.
 3. Click **Done**. In the wallet menu, click **Disconnect**. Switch your wallet to the worker's account and connect it.
 4. Open **My pay**. Claim all four paydays, one after the other. The last one arrives a minute after its payroll was locked.

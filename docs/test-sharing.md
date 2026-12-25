@@ -10,14 +10,15 @@ leaves the browser.
 ## What people see
 
 1. **Connect wallet** asks "Can we keep your test?" first. It says what is kept, that the Stellar grant
-   team sees it, and how to stop. **Agree and choose a wallet** goes on; **Not now** connects nothing.
+   team sees it, and how to stop. **I agree** goes on; **Not now** connects nothing.
 2. They use Sweldo as usual. Each payroll or claim adds its own Stellar link.
-3. **Tell us how it went** asks four short questions after their first payroll or claim. It can't be skipped:
-   there is no "Not now" and no Close, nothing else can be locked or claimed first, and every other page opens
-   the questions. Only the page with that payroll or claim stays open. Their Stellar links are already filled
-   in. **Paste another link** is optional, and checks on Stellar that it is a payroll or a claim. Their name is
-   optional too.
-4. **Someone else is testing next** forgets this test and disconnects the wallet, so the next person
+3. After their first payroll or claim the page says **One more step: 4 quick questions.** and its only button is
+   **Next**. The questions are the last of the steps counted at the top, and can't be skipped: there is no "Not
+   now" and no Close, nothing else can be locked or claimed first, and every other page opens the questions.
+   Only the page with that payroll or claim stays open. Their Stellar links are already filled in. **Another
+   Stellar link** is optional, and checks on Stellar that it is a payroll or a claim. What confused them and
+   their name are optional too.
+4. **Let someone else test** forgets this test and disconnects the wallet, so the next person
    agrees for themselves.
 
 Disconnecting the wallet ends the test, as the agreement says. The questions stop too, and are back once that

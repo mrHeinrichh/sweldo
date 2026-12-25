@@ -1,6 +1,7 @@
 import { Button } from '../../ui/Button'
-import { AnimatedNotice } from '../../ui/Notice'
 import { PayrollPaper, PunchSlot } from '../../ui/Paper'
+import { Trouble } from '../../ui/Trouble'
+import { WalletPage } from '../wallet/WalletPage'
 import './sharing.css'
 
 /** Everything that is shared, in the order it happens. */
@@ -17,25 +18,26 @@ const SHARED = [
  */
 export function AgreeView({ blocked, onAgree, onLeave }: { blocked?: boolean; onAgree: () => void; onLeave: () => void }) {
   return (
-    <div className="agree">
-      <h2 className="t-title m0">Can we keep your test?</h2>
-      <p className="t-body-sm m0 agree-lede">
-        Sweldo is still being tested, so every test is saved and shown to the Stellar grant team. You can connect a wallet once you agree.
-      </p>
+    <WalletPage
+      title="Can we keep your test?"
+      help="Sweldo is still being tested. Every test is saved and shown to the Stellar grant team."
+      warning={blocked && <Trouble trigger={blocked} title="Your answer can’t be saved." text="This browser is blocking site storage. Allow it for this site, then try again." />}
+      actions={(
+        <>
+          <Button label="Not now" tone="quiet" large onClick={onLeave} />
+          <Button label="I agree" large onClick={onAgree} />
+        </>
+      )}
+    >
       <PayrollPaper>
         {SHARED.map(({ title, note }) => (
           <div key={title} className="agree-line">
-            <PunchSlot state="locked" />
+            <PunchSlot state="punched" />
             <span className="agree-text"><span className="t-subtitle">{title}</span><span className="t-body-sm">{note}</span></span>
           </div>
         ))}
       </PayrollPaper>
-      <p className="t-body-sm m0 agree-note">Never your password or recovery phrase. To stop, disconnect your wallet.</p>
-      <AnimatedNotice data={blocked ? { tone: 'error', text: 'This browser is blocking site storage, so your answer can’t be saved. Allow it for this site, then try again.' } : null} />
-      <div className="agree-actions">
-        <Button label="Agree and choose a wallet" large expand onClick={onAgree} />
-        <Button label="Not now" tone="quiet" large expand onClick={onLeave} />
-      </div>
-    </div>
+      <p className="agree-note">We never see your password or your secret words. To stop, disconnect your wallet.</p>
+    </WalletPage>
   )
 }

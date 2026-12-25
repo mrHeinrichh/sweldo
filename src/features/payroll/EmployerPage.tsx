@@ -3,32 +3,37 @@ import { navigate } from '../../app/router'
 import { usePayrollForm } from '../../state/payroll-form'
 import { Button } from '../../ui/Button'
 import { useWide } from '../../ui/hooks'
-import { Question } from '../../ui/Question'
+import { Ask, Question } from '../../ui/Question'
 import { Stage } from '../../ui/Stage'
-import { useFreeMoney } from '../account/useFreeMoney'
+import { MONEY_FIRST, useFreeMoney } from '../account/useFreeMoney'
 import { useFeedbackDue } from '../sharing/useFeedbackDue'
 import { ScheduleList, ScheduleNotices } from './ScheduleList'
 import { PAYROLL_PATH } from './steps'
 import './payroll.css'
 
-const TITLE = 'Pay your team.'
-const HELP = 'A few quick questions, then one signature. Everyone claims their own pay on payday.'
-
 /** Start a payroll, or look back at the ones already locked. On wide screens those are the paper beside the question. */
 export function EmployerPage() {
   const { started } = usePayrollForm()
   const wide = useWide()
-  // One main button at a time: how the last payroll went, then the money, then the next one.
+  // One thing at a time: how the last payroll went, then the money, then the next one.
   const money = useFreeMoney({ low: true })
   const due = useFeedbackDue()
-  const first = due ?? money
-  const start = !due && <Button label={started ? 'Finish your payroll' : 'Start a payroll'} tone={money ? 'quiet' : 'primary'} large onClick={() => navigate(PAYROLL_PATH)} />
+  const title = due ? 'One more step.' : 'Pay your team.'
+  const help = due ? due.about : money ? MONEY_FIRST : started ? 'You have a payroll to finish.' : 'We ask you one thing at a time.'
+  const picture = due ? due.picture : money ? 'money' : 'people'
+  const detail = due ? undefined : money?.detail
+  const actions = due ? due.button : (
+    <>
+      {money?.button}
+      <Button label={started ? 'Finish your payroll' : 'Start a payroll'} tone={money ? 'quiet' : 'primary'} large onClick={() => navigate(PAYROLL_PATH)} />
+    </>
+  )
   if (wide) {
     return (
       <PageFrame bleed>
         <Stage flows paper={<ScheduleList />}>
           <div className="stage-main">
-            <Question id="start" title={TITLE} help={HELP} notice={<ScheduleNotices />} detail={first?.detail} actions={<>{first?.button}{start}</>} />
+            <Question id={due ? 'due' : 'start'} title={title} help={help} picture={picture} notice={<ScheduleNotices />} detail={detail} actions={actions} />
           </div>
         </Stage>
       </PageFrame>
@@ -38,11 +43,10 @@ export function EmployerPage() {
     <PageFrame>
       <div className="employer">
         <section className="employer-start">
-          <h1 className="question-title">{TITLE}</h1>
-          <p className="question-help">{HELP}</p>
-          {first && <p className="question-detail"><span>{first.detail}</span></p>}
-          {first?.button}
-          {start}
+          <h1 className="question-title">{title}</h1>
+          <Ask picture={picture}>{help}</Ask>
+          {detail && <p className="question-detail"><span>{detail}</span></p>}
+          <div className="question-actions">{actions}</div>
         </section>
         <ScheduleList />
       </div>

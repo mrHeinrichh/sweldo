@@ -66,9 +66,6 @@ export type PayrollFormState = {
 /** What still blocks locking, checked without a wallet. */
 export type PayrollProblems = { missingAddresses: number; invalidAmounts: number; ownWallet: number; overLimit: boolean }
 
-/** The message shown when an employee's address is the connected wallet's own. */
-export const OWN_WALLET_MESSAGE = 'This is your connected wallet. Enter the employee’s own wallet address.'
-
 export type ScheduleChange = { cadence?: Cadence; payouts?: number; firstPaydayIn?: number; firstPaydayAt?: Date | null }
 
 type PayrollFormApi = {
@@ -106,8 +103,6 @@ type PayrollFormApi = {
   stopWaiting: () => void
   /** Asks for the registry record's own approval: after a lock on a phone, or again after it didn't work. */
   addToRegistry: () => void
-  /** Leaves the record out for now. It can still be added from the receipt. */
-  skipRegistry: () => void
 }
 
 const newId = () => crypto.randomUUID()
@@ -372,10 +367,6 @@ export function PayrollFormProvider({ children }: { children: ReactNode }) {
     void record(run, run.terms.employer, run.proof)
   }, [record])
 
-  const skipRegistry = useCallback(() => {
-    if (stateRef.current.registry?.status === 'offered') update((previous) => ({ ...previous, registry: { status: 'declined' } }))
-  }, [update])
-
   const api = useMemo<PayrollFormApi>(() => {
     const balanceCount = state.recipients.length * state.payouts
     const totalLockedUnits = state.recipients.reduce((sum, row) => sum + (tryUnits(row.total) ?? 0n), 0n)
@@ -447,9 +438,8 @@ export function PayrollFormProvider({ children }: { children: ReactNode }) {
       submit: (session) => { void submit(session) },
       stopWaiting,
       addToRegistry,
-      skipRegistry,
     }
-  }, [state, amountPerPayout, update, getReady, submit, stopWaiting, addToRegistry, skipRegistry, employer, asset, assetCode, assetId, balances, selectAccountAsset])
+  }, [state, amountPerPayout, update, getReady, submit, stopWaiting, addToRegistry, employer, asset, assetCode, assetId, balances, selectAccountAsset])
 
   return <PayrollFormContext.Provider value={api}>{children}</PayrollFormContext.Provider>
 }

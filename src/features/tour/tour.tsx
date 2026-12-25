@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, Check, Compass, Pointer, X } from 'lucide-react'
+import { Compass, Pointer, X } from 'lucide-react'
 import { navigate, useLocation } from '../../app/router'
+import { useWallet } from '../../state/wallet'
 import { Button } from '../../ui/Button'
 import { useReducedMotion, useWidth } from '../../ui/hooks'
 import { ensureVisible } from '../../ui/scroll'
@@ -34,7 +35,8 @@ export function TourProvider({ children, autoStart = true }: { children: ReactNo
   const [open, setOpen] = useState(false)
   const [index, setIndex] = useState(0)
   const direction = useRef(1)
-  const steps = SWELDO_TOUR
+  const wallet = useWallet().session ? 'with' : 'without'
+  const steps = useMemo(() => SWELDO_TOUR.filter((step) => !step.wallet || step.wallet === wallet), [wallet])
 
   const finish = useCallback(() => {
     setOpen(false)
@@ -121,7 +123,7 @@ function TourOverlay({ api, skip }: { api: TourApi; skip: () => void }) {
     })()
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index])
+  }, [step])
 
   // Follow the target every frame, as it moves with scrolling and layout.
   useEffect(() => {
@@ -164,7 +166,9 @@ function TourOverlay({ api, skip }: { api: TourApi; skip: () => void }) {
 
   let cardStyle: React.CSSProperties
   if (compact) {
-    cardStyle = { left: 12, right: 12, bottom: 12 }
+    // Within reach of the thumb, unless that would cover more of what it's about than the top of the screen does.
+    const covers = (top: number) => (shownHole ? Math.min(top + cardHeight, shownHole.top + shownHole.height) - Math.max(top, shownHole.top) : 0)
+    cardStyle = { left: 12, right: 12, ...(covers(viewportH - 12 - cardHeight) > Math.max(0, covers(12)) ? { top: 12 } : { bottom: 12 }) }
   } else if (!shownHole) {
     cardStyle = { left: '50%', top: '50%', width: 420, transform: 'translate(-50%, -50%)' }
   } else {
@@ -189,21 +193,21 @@ function TourOverlay({ api, skip }: { api: TourApi; skip: () => void }) {
       )}
       <div ref={cardRef} key={index} className={`tour-card ${ready ? 'ready' : ''} ${compact ? 'compact' : ''}`} style={cardStyle} aria-live="polite">
         <div className="tour-card-head">
-          <Compass size={14} />
+          <Compass size={16} />
           <span>{index + 1} of {steps.length}</span>
           <button type="button" className="tour-close" onClick={api.finish} aria-label="Close the guide" title="Close the guide"><X size={16} /></button>
         </div>
         <div className="tour-progress"><span style={{ width: `${((index + 1) / steps.length) * 100}%` }} /></div>
         <h2 className="tour-title">{step.title}</h2>
-        <p className="t-body-sm m0">{step.body}</p>
+        <p className="tour-body">{step.body}</p>
         {step.tryIt && (
-          <div className="tour-try"><Pointer size={15} /><span>{step.tryIt}</span></div>
+          <div className="tour-try"><Pointer size={18} /><span>{step.tryIt}</span></div>
         )}
         <div className="tour-actions">
           {index === 0
             ? <Button label="Skip" tone="secondary" onClick={api.finish} />
-            : <Button label="Back" icon={<ArrowLeft />} tone="secondary" onClick={api.back} />}
-          <Button label={api.isLast ? 'Done' : 'Next'} icon={api.isLast ? <Check /> : <ArrowRight />} onClick={api.next} />
+            : <Button label="Back" tone="secondary" onClick={api.back} />}
+          <Button label={api.isLast ? 'Done' : 'Next'} onClick={api.next} />
         </div>
       </div>
     </div>

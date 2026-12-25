@@ -170,14 +170,15 @@ test('payroll asks one question at a time, in the order people would', () => {
 
 const naming = (person) => renderToStaticMarkup(createElement(NameAnswer, { person: { id: '1', employee: '', total: '', ...person }, onName() {} }))
 
-test('a sample name waits in gray and says it can be edited, until somebody types one', () => {
+test('a sample name waits in gray and says it can be typed over, until somebody types one', () => {
   const [sample] = rollSample(1).names
   const waiting = naming({ name: sample, sampleName: sample })
-  assert.match(waiting, new RegExp(`placeholder="${sample}"`)); assert.match(waiting, / value=""/); assert.match(waiting, /Sample name, editable\./)
+  assert.match(waiting, new RegExp(`placeholder="${sample}"`)); assert.match(waiting, / value=""/)
+  assert.match(waiting, />Sample<\/span>/); assert.match(waiting, /This is a sample name\. Type over it, or keep it for a test\./)
   const typed = naming({ name: 'Heidi', sampleName: sample })
-  assert.match(typed, / value="Heidi"/); assert.doesNotMatch(typed, /Sample name/); assert.match(typed, /Only you see this name\./)
+  assert.match(typed, / value="Heidi"/); assert.doesNotMatch(typed, /sample/i); assert.match(typed, /Only you see this name\./)
   const blank = naming({ name: '' })
-  assert.match(blank, /placeholder="Their name"/); assert.doesNotMatch(blank, /Sample name/)
+  assert.match(blank, /placeholder="Ana Santos"/); assert.doesNotMatch(blank, /sample/i, 'an example isn’t a name that is used')
 })
 
 test('only a name somebody typed counts as theirs', () => {

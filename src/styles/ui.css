@@ -189,11 +189,6 @@
 .sw-reveal { opacity: 0; transform: translateY(24px); transition: opacity 600ms ease-out, transform 700ms var(--ease-enter); }
 .sw-reveal.shown { opacity: 1; transform: none; }
 
-/* Tilt */
-.sw-tilt { position: relative; transition: transform 140ms ease-out; transform-style: preserve-3d; will-change: transform; touch-action: pan-y; }
-.sw-tilt.settle { transition: transform 600ms cubic-bezier(.34, 1.56, .64, 1); }
-.sw-tilt-glare { position: absolute; inset: 0; pointer-events: none; }
-
 @keyframes sw-fade-in { from { opacity: 0; } }
 @keyframes sw-rise-in { from { opacity: 0; transform: translateY(12px); } }
 

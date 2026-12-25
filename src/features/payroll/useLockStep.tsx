@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { LockKeyhole, Wallet } from 'lucide-react'
+import { LockKeyhole, PiggyBank, Wallet } from 'lucide-react'
 import { walletName } from '../../lib/wallets/names'
 import { useAccount } from '../../state/account'
 import { explorer, MAX_OPERATIONS } from '../../state/config'
@@ -42,10 +42,11 @@ export function useLockStep(onFix: Fix): { detail: ReactNode; button: ReactNode 
 
   const problem = useProblem(onFix)
   const due = useFeedbackDue()
-  // On another network the banner at the top says so; the way on is to connect again.
-  if (!session?.onTestnet) return step(<Button data-tour="lock" label={session ? 'Reconnect wallet' : 'Connect wallet to lock'} icon={<Wallet />} large onClick={wallet.openSheet} />)
+  // The sheet shows how to switch it, picture by picture.
+  if (session && !session.onTestnet) return step(<Button data-tour="lock" label="Switch to Test Net" icon={<Wallet />} large onClick={wallet.openSheet} />, <Trouble trigger={session.network} text="Your wallet is on another network." />)
+  if (!session) return step(<Button data-tour="lock" label="Connect wallet" icon={<Wallet />} large onClick={wallet.openSheet} />, 'You need a wallet to lock it.')
 
-  if (due) return step(due.button, due.detail)
+  if (due) return step(due.button, due.help)
 
   if (problem) return step(<Button data-tour="lock" label={problem.fix} large onClick={problem.go} />, <Trouble trigger={problem.text} text={problem.text} />)
 
@@ -53,13 +54,13 @@ export function useLockStep(onFix: Fix): { detail: ReactNode; button: ReactNode 
   const unsettled = account.error && <Trouble trigger={account.error} text={account.error} />
   // While it's being seen to, the strip stands where the button was: one sign of progress, and nothing to press twice.
   if (account.funding || account.fundingAsset) {
-    return { button: null, detail: <ActivityProgress title="Adding your Testnet funds" steps={['Ask for practice money', 'See it in your wallet']} current={0} detail="It takes a few seconds." /> }
+    return { button: null, detail: <ActivityProgress title="Adding your Testnet funds" steps={['Ask for test money', 'See it in your wallet']} current={0} detail="It takes a few seconds." /> }
   }
   if (account.enabling) {
     return { button: null, detail: <TransactionActivity phase={account.transactionPhase ?? 'preparing'} title={`Enabling ${asset} in your wallet`} wallet={walletName(session.kind)} /> }
   }
-  const freeMoney = <Button data-tour="lock" label="Get free test XLM" large onClick={() => { form.dismissNotice(); account.fund() }} />
-  if (setup === 'fund') return step(freeMoney, unsettled || 'This wallet is new and still empty. Test XLM is free, and has no real value.')
+  const freeMoney = <Button data-tour="lock" label="Get free money" icon={<PiggyBank />} large onClick={() => { form.dismissNotice(); account.fund() }} />
+  if (setup === 'fund') return step(freeMoney, unsettled || 'Your wallet is empty. Test money is free, and has no real value.')
   if (setup === 'trustline') {
     return step(
       <Button data-tour="lock" label={`Enable ${asset}`} large onClick={account.enableAsset} />,
@@ -87,7 +88,7 @@ export function useLockStep(onFix: Fix): { detail: ReactNode; button: ReactNode 
   // A hand on its way to the button is enough notice to have the wallet ready.
   const ready = () => form.getReady(session)
   return step(
-    <Button data-tour="lock" label="Lock payroll on Stellar" icon={<LockKeyhole />} large onPointerEnter={ready} onPointerDown={ready} onFocus={ready} onClick={() => form.submit(session)} />,
+    <Button data-tour="lock" label="Lock payroll" icon={<LockKeyhole />} large onPointerEnter={ready} onPointerDown={ready} onFocus={ready} onClick={() => form.submit(session)} />,
     <Coverage />,
   )
 }

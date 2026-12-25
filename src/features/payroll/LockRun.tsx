@@ -9,10 +9,12 @@ import { useWallet } from '../../state/wallet'
 import { Button } from '../../ui/Button'
 import { LedgerCloses } from '../../ui/Countdown'
 import { Dial, useDialType } from '../../ui/Dial'
-import { paydayLabels } from '../../ui/format'
+import { paydayLabels, unbroken } from '../../ui/format'
 import { useReducedMotion, useWide } from '../../ui/hooks'
 import { ClaimedStamp } from '../../ui/Paper'
 import { awaitingApproval, CLOSING_HELP, CLOSING_LATE, thump, usePaymentRun } from '../../ui/payment-run'
+import type { PictureName } from '../../ui/Picture'
+import { approveGuide } from '../wallet/ApproveGuide'
 import { firstName } from './person'
 
 /** One payday rolls past in this time while the ledger is closing. */
@@ -23,10 +25,11 @@ const LEAVING_MS = 240
 
 /**
  * The payroll going through the machine, from the press of the lock button to
- * the stamp. The wheel carries the very paydays being locked, and can be rolled
- * to check them at any point.
+ * the stamp. While the wallet waits for a yes, moving pictures show where to say
+ * it. Then the wheel comes up with the very paydays being locked, and can be
+ * rolled to check them. `after` is what is left to do once it's locked.
  */
-export function useLockRun(locked: boolean) {
+export function useLockRun(locked: boolean, after: { help: string; picture: PictureName } | null) {
   const form = usePayrollForm()
   const { session } = useWallet()
   const reduced = useReducedMotion()
@@ -76,40 +79,45 @@ export function useLockRun(locked: boolean) {
   const perPayday = people.reduce((sum, row) => sum + (tryUnits(form.amountPerPayout(row.total)) ?? 0n), 0n)
   const amount = `${formatMoney(perPayday)} ${assetLabel}`
 
-  const words = (): { title: string; help: ReactNode; detail?: ReactNode } => {
+  const words = (): { title: string; help: ReactNode; picture?: PictureName; detail?: ReactNode } => {
     switch (stage) {
       case 'idle': return { title: '', help: undefined }
-      case 'preparing': return { title: 'Getting it ready.', help: 'Reading your account from Stellar.', detail: `Next: approve it in ${wallet}.` }
+      case 'preparing': return { title: 'Getting it ready.', picture: 'lock', help: `Wait a moment. ${wallet} asks you soon.`, detail: '' }
       case 'approve': return {
         title: `Approve\u00a0it in\u00a0${wallet}.`,
-        help: `This moves ${total} into ${count === 1 ? 'one payday' : `${count} paydays`} for ${who}. Nothing is locked until you approve it.`,
-        detail: awaitingApproval('Next: Stellar locks it, in about 5 seconds.', run, session?.kind, balances),
+        picture: 'tap',
+        help: `This locks ${unbroken(total)} for ${who}, in ${unbroken(count === 1 ? 'one payday' : `${count} paydays`)}.`,
+        detail: awaitingApproval('Nothing is locked until you say yes.', run, session?.kind, balances),
       }
       case 'closing': return {
         title: 'Stellar is locking it.',
+        picture: 'lock',
         // The registry's approval comes up in the seconds the ledger takes anyway.
         ...(registry?.status === 'approval'
           ? {
-            help: `One more approval in ${wallet} adds it to the payroll registry.${lowFundsTip(session?.kind, balances)}`,
-            detail: <>Your money is already on its way. <LedgerCloses passage={run.passage} say="Its ledger closes in" after="Its ledger just closed." /></>,
+            help: `${wallet} asks one more time. Say yes to add a public record of this payroll.${lowFundsTip(session?.kind, balances)}`,
+            detail: <>Your money is already on its way. <LedgerCloses passage={run.passage} /></>,
           }
           : {
-            help: run.late ? CLOSING_LATE : <>{CLOSING_HELP} <LedgerCloses passage={run.passage} say="Yours closes in" after="Yours just closed." /></>,
+            help: run.late ? CLOSING_LATE : <>{CLOSING_HELP} <LedgerCloses passage={run.passage} /></>,
             detail: count === 1 ? `${total} for ${who}.` : `All ${count} paydays lock together.`,
           }),
       }
       case 'checking': return {
-        title: 'Checking the ledger.',
-        help: 'Stellar’s answer got lost on the way back, so we’re looking your payroll up. Keep this page open.',
-        detail: 'It may already be in, so don’t lock it again.',
+        title: 'Checking if it went in.',
+        picture: 'warning',
+        help: 'Keep this page open, and don’t lock it again. It may already be in.',
+        detail: 'Stellar’s answer got lost on the way back, so we’re looking your payroll up.',
       }
-      case 'locked': return { title: 'Payroll locked.', help: 'Every payday is on the Stellar ledger. You can cancel any of them until it arrives.' }
+      case 'locked': return { title: 'Payroll locked.', picture: 'done', help: 'You can cancel a payday until it arrives.', ...after }
     }
   }
 
+  // What to do in the wallet is all there is to look at until it's done.
+  const guide = running && (stage === 'preparing' || stage === 'approve') ? approveGuide(session?.kind) : null
   const labels = paydayLabels(paydays)
   const at = Math.min(front, Math.max(0, count - 1))
-  const wheel = running && (
+  const show = running && (guide ?? (
     <Dial
       className={shown === 'leaving' ? 'is-leaving' : ''}
       label="The paydays being locked"
@@ -132,7 +140,7 @@ export function useLockRun(locked: boolean) {
           : <>{punched ? <LockKeyhole size={17} /> : <LockKeyholeOpen size={17} />}{amount}{people.length > 1 && ` for ${people.length} people`}</>}
       </span>
     </Dial>
-  )
+  ))
 
   const actions = (stage === 'approve' || stage === 'preparing') && (
     <>
@@ -143,5 +151,5 @@ export function useLockRun(locked: boolean) {
     </>
   )
 
-  return { running, stage, front: at, punched, wheel, actions, ...words() }
+  return { running, guiding: guide !== null, stage, front: at, punched, show, actions, ...words() }
 }

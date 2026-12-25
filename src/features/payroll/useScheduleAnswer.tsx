@@ -16,7 +16,7 @@ const capitalized = (text: string) => text[0].toUpperCase() + text.slice(1)
 const when = (date: Date, cadence: Cadence) => (cadence === 'minute' ? formatTime(date) : formatDay(date))
 
 const EVERY: Record<Cadence, string> = {
-  minute: 'A payday every 60 seconds, for live demos.',
+  minute: 'A payday every 60 seconds. Good for a test.',
   day: 'A payday every 24 hours.',
   week: 'A payday every 7 days.',
   month: 'A payday every 30 days.',
@@ -78,8 +78,8 @@ export function useScheduleAnswer() {
         else form.changeSchedule({ firstPaydayIn: index })
       },
       detail: onDate && !state.firstPaydayAt
-        ? 'Pick the day. Pay unlocks at 9:00 AM.'
-        : state.firstPaydayIn === 0 && !state.firstPaydayAt ? 'Ready to claim as soon as it’s locked.' : `${cadence === 'minute' ? formatTime(first) : formatDayTime(first)}.`,
+        ? 'You pick the day on a calendar. Pay unlocks at 9:00 AM.'
+        : state.firstPaydayIn === 0 && !state.firstPaydayAt ? 'They can claim it as soon as it’s locked.' : `The first one is ${cadence === 'minute' ? `at ${formatTime(first)}` : `on ${formatDayTime(first)}`}.`,
     },
   }
 

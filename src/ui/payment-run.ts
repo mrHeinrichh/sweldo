@@ -67,8 +67,8 @@ export function usePaymentRun(phase: TransactionPhase | null): PaymentRun {
   return { stage, passage, braced, late: stage === 'approve' ? unanswered : stage === 'closing' && slow, lost: stage === 'approve' && lost, hold, inHand }
 }
 
-export const CLOSING_HELP = 'Stellar closes a ledger every 5 seconds.'
-export const CLOSING_LATE = 'Taking longer than usual. We’ll keep asking until Stellar answers.'
+export const CLOSING_HELP = 'Keep this page open.'
+export const CLOSING_LATE = 'This takes longer than usual. Keep this page open. We keep asking Stellar.'
 
 /**
  * The line above the button while a wallet has the request. `next` is what happens once it's approved. After a while it

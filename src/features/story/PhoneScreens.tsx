@@ -159,7 +159,7 @@ export function EmployerScreen({ g }: { g: number }) {
           step="many"
           title="How many paydays?"
           detail={`${formatAmount(1800 / count)} USDC each. The last is ${PAYDAYS[Math.min(count, PAYDAYS.length) - 1]}.`}
-          action={<PhoneButton label="Next: the first one" tap={seg(g, 6.7, 7.05)} />}
+          action={<PhoneButton label="Next" tap={seg(g, 6.7, 7.05)} />}
           style={{ opacity: 1 - turn, transform: `translateY(${-40 * turn}px)` }}
         >
           <div className="phone-wheel" style={{ height: 420 }}>
@@ -173,7 +173,7 @@ export function EmployerScreen({ g }: { g: number }) {
           title={locked > 0 ? 'Payroll locked.' : 'Ready to lock it?'}
           action={locked > 0
             ? <PhoneButton label="Done" icon={<Check size={18} />} />
-            : <PhoneButton label="Lock payroll on Stellar" icon={<LockKeyhole size={18} />} tap={seg(g, 7.5, 7.9)} />}
+            : <PhoneButton label="Lock payroll" icon={<LockKeyhole size={18} />} tap={seg(g, 7.5, 7.9)} />}
           style={{ opacity: turn, transform: `translateY(${40 * (1 - turn)}px)` }}
         >
           <div className="phone-slip">
@@ -220,7 +220,7 @@ export function WorkerScreen({ g }: { g: number }) {
         {moved
           ? <PhoneButton label="Claim on Dec 3" icon={<LockKeyhole size={18} />} waiting />
           : claimed
-            ? <PhoneButton label="Next: Dec 3" tap={seg(g, 25.4, 25.75)} />
+            ? <PhoneButton label="Next" tap={seg(g, 25.4, 25.75)} />
             : ready
               ? <div style={{ transform: `scale(${0.94 + 0.06 * easeBack(seg(g, 20, 20.35))})` }}><PhoneButton label="Claim 300 USDC" color="var(--payday)" tap={seg(g, 21.6, 22)} /></div>
               : <PhoneButton label="Claim on Nov 3" icon={<LockKeyhole size={18} />} waiting />}

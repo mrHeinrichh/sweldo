@@ -9,10 +9,11 @@ import { useWallet } from '../../state/wallet'
 import { Button } from '../../ui/Button'
 import { useKeyboardSpace, useWide } from '../../ui/hooks'
 import { AnimatedNotice } from '../../ui/Notice'
+import type { PictureName } from '../../ui/Picture'
 import { Question, QuestionBar } from '../../ui/Question'
 import { Stage } from '../../ui/Stage'
 import { FeedbackFormLink } from '../sharing/FeedbackPrompt'
-import { useFeedbackDue } from '../sharing/useFeedbackDue'
+import { useFeedbackAhead, useFeedbackDue } from '../sharing/useFeedbackDue'
 import { useLockRun } from './LockRun'
 import { NameAnswer } from './NameAnswer'
 import { firstName, usePersonProblems } from './person'
@@ -28,15 +29,9 @@ import { useScheduleAnswer } from './useScheduleAnswer'
 import './payroll.css'
 import './flow.css'
 
-/** What's coming, said on the button itself. */
-const NEXT: Record<Exclude<PayrollStep, 'review'>, string> = {
-  who: 'Next: their wallet',
-  wallet: 'Next: the amount',
-  pay: 'Next: anyone else?',
-  team: 'That’s everyone',
-  often: 'Next: how many',
-  many: 'Next: the first one',
-  start: 'Check it over',
+/** Each question's moving picture. */
+const PICTURES: Record<PayrollStep, PictureName> = {
+  who: 'person', wallet: 'address', pay: 'pay', team: 'people', often: 'often', many: 'many', start: 'first', review: 'lock',
 }
 
 /**
@@ -55,8 +50,10 @@ export function PayrollFlow() {
   // One locked on an earlier visit is finished business, not a reason to leave this one.
   const [earlier] = useState(state.lastProof)
   const locked = state.lastProof !== null && state.lastProof !== earlier
-  const run = useLockRun(locked)
   const due = useFeedbackDue()
+  const run = useLockRun(locked, due && { help: due.help, picture: due.picture })
+  // Saying how it went is the last step, so it's counted from the first one on.
+  const steps = PAYROLL_STEPS.length + (useFeedbackAhead() ? 1 : 0)
 
   const [personId, setPersonId] = useState('')
   const person = people.find((row) => row.id === personId) ?? people[0]
@@ -133,7 +130,7 @@ export function PayrollFlow() {
   const { running } = run
   const wasRunning = useRef(false)
   useEffect(() => {
-    if (running) root.current?.querySelector<HTMLElement>('.dial')?.focus({ preventScroll: true })
+    if (running) root.current?.querySelector<HTMLElement>('.dial, .question-title')?.focus({ preventScroll: true })
     else if (wasRunning.current) root.current?.querySelector<HTMLElement>('.question-title')?.focus({ preventScroll: true })
     wasRunning.current = running
   }, [running])
@@ -149,7 +146,7 @@ export function PayrollFlow() {
   const name = firstName(person.name)
   const titles: Record<PayrollStep, string> = {
     who: personAt > 0 ? 'Who’s next?' : 'Who are you paying?',
-    wallet: `Where does ${name ? `${name}’s` : 'their'} pay go?`,
+    wallet: `What is ${name ? `${name}’s` : 'their'} wallet address?`,
     pay: `How much will ${name || 'they'} get?`,
     team: 'Anyone else?',
     often: 'How often is payday?',
@@ -158,15 +155,21 @@ export function PayrollFlow() {
     review: 'Ready to lock it?',
   }
 
-  const nextStep = stepAfter(step, { fixing, people: people.length })
-  const nextLabel = step === 'start' && schedule.needsDate
-    ? 'Pick the date'
-    : (fixing && nextStep === 'review') || step === 'review' ? 'Done' : NEXT[step]
+  /** The one thing to do on each page. */
+  const asks: Record<PayrollStep, string> = {
+    who: 'Type the name of the person you pay.',
+    wallet: 'Paste it in the box. It starts with G.',
+    pay: 'Type the total for all paydays together.',
+    team: `${people.length > 1 ? `You have ${people.length} people.` : 'You have one person.'} Add another, or go on.`,
+    often: 'Turn the wheel, or tap your answer.',
+    many: 'Turn the wheel, or tap your answer.',
+    start: 'Turn the wheel, or tap your answer.',
+    review: 'Check it. Tap anything underlined to change it.',
+  }
 
   const finishing = locked || state.submitting
   const actions: ReactNode = locked
-    ? state.registry?.status === 'offered' ? <><Button label="Add it to the registry" large onClick={form.addToRegistry} /><Button label="Not now" tone="quiet" large onClick={form.skipRegistry} /></>
-    : due ? due.button : (
+    ? due ? due.button : (
       <>
         <Button label="Done" large onClick={close} />
         <Button label="Start another payroll" tone="quiet" large onClick={() => { form.startDraft(); flushSync(() => navigate(PAYROLL_PATH, { replace: true })) }} />
@@ -177,7 +180,7 @@ export function PayrollFlow() {
       ? state.submitting ? run.actions : <Fragment key="lock">{lockStep.button}</Fragment>
       : (
         <>
-          <Button type="submit" label={nextLabel} large />
+          <Button type="submit" label="Next" large />
           {step === 'who' && personAt === 0 && people.length === 1 && <RosterImport label="Import a roster instead" onImported={() => open('team')} />}
           {step === 'team' && <RosterImport label="Import a roster" onImported={() => open('team')} />}
           {isScheduleStep(step) && schedule.other(step)}
@@ -188,8 +191,8 @@ export function PayrollFlow() {
     <Stage paper={<PaySlip step={step} locked={locked && (run.punched || !running)} front={running ? run.front : null} />}>
       <form ref={root} className="stage-main" noValidate onSubmit={(event: FormEvent) => { event.preventDefault(); if (step !== 'review') forward() }}>
         <QuestionBar
-          at={locked ? PAYROLL_STEPS.length : stepIndex(step)}
-          of={PAYROLL_STEPS.length}
+          at={locked ? due ? steps - 1 : steps : stepIndex(step)}
+          of={steps}
           onBack={back}
           onClose={close}
           closeLabel="Close, and keep this draft"
@@ -199,9 +202,10 @@ export function PayrollFlow() {
           id={finishing ? run.stage : `${step}:${person.id}`}
           direction={finishing ? 1 : direction}
           title={finishing ? run.title : titles[step]}
-          help={finishing ? run.help : step === 'review' ? 'You can cancel a payday until it arrives.' : undefined}
-          plain={!isScheduleStep(step) && !running}
-          steady={running}
+          help={finishing ? run.help : asks[step]}
+          picture={finishing ? run.picture : PICTURES[step]}
+          plain={!isScheduleStep(step) && (!running || run.guiding)}
+          steady={running && !run.guiding}
           detail={running ? run.detail : isScheduleStep(step) ? schedule.answers[step].detail : step === 'review' && !finishing ? lockStep.detail : undefined}
           actions={actions}
         >
@@ -210,7 +214,7 @@ export function PayrollFlow() {
           {step === 'pay' && <PayAnswer key={person.id} person={person} attempts={attempts} />}
           {step === 'team' && <TeamAnswer onEdit={(row) => { setPersonId(row.id); open('who') }} onAdd={add} />}
           {isScheduleStep(step) && <ScheduleAnswer step={step} title={titles[step]} direction={direction} schedule={schedule} />}
-          {step === 'review' && (running ? run.wheel : locked && state.lastProof
+          {step === 'review' && (running ? run.show : locked && state.lastProof
             ? <><AnimatedNotice data={state.notice?.tone === 'error' ? state.notice : null} /><PayrollProofCard proof={state.lastProof} registry={state.registry} stamped={!wide} onAddToRegistry={form.addToRegistry} /><FeedbackFormLink hash={state.lastProof.hash} kind="payroll" className="feedback-form-link" /></>
             : <PayrollTerms onFix={fix} />)}
         </Question>

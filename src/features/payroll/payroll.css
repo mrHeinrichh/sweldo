@@ -1,16 +1,10 @@
 /* Employer home: start one, or look back at the rest. */
 .employer { display: flex; flex-direction: column; gap: var(--s-xxxl); }
 .employer-start { display: flex; flex-direction: column; align-items: flex-start; }
-.employer-start > .sw-button, .employer-start > .question-detail { margin-top: var(--s-xl); }
+.employer-start > .question-actions, .employer-start > .question-detail { margin-top: var(--s-xl); }
 .employer-start > .question-detail { margin-bottom: 0; }
-.employer-start > .question-detail + .sw-button { margin-top: 14px; }
-.employer-start > .sw-button + .sw-button { margin-top: 4px; }
-@media (max-width: 639px) { .employer-start > .sw-button { width: 100%; } }
-@media (min-width: 640px) {
-  .employer-start > .sw-button { min-width: 240px; }
-  /* A quiet button has no edge to see, so its words start on the margin. */
-  .employer-start > .sw-button.tone-quiet { min-width: 0; margin-left: -10px; }
-}
+.employer-start > .question-detail + .question-actions { margin-top: 14px; }
+@media (max-width: 639px) { .employer-start > .question-actions { width: 100%; } }
 
 /* Proof of a locked payroll */
 .proof-row { display: flex; justify-content: space-between; align-items: center; gap: var(--s-md); padding: 10px var(--s-lg); }

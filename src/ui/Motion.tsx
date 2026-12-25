@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useReducedMotion } from './hooks'
 
 /** Tailwind's `animate-ping`: a solid dot with a ring that keeps radiating. */
@@ -45,58 +45,6 @@ export function useInView<T extends Element>(threshold = 0.3) {
     return () => observer.disconnect()
   }, [threshold])
   return [ref, inView] as const
-}
-
-/**
- * Turns its child in 3D toward the pointer, with a soft glare that slides
- * across the surface, then springs back when the pointer leaves.
- */
-export function Tilt3D({ children, maxTilt = 10, baseX = 0, baseY = 0, perspective = 833, glare = true, radius = 6, className = '', style }: {
-  children: ReactNode; maxTilt?: number; baseX?: number; baseY?: number; perspective?: number
-  glare?: boolean; radius?: number; className?: string; style?: CSSProperties
-}) {
-  const reduced = useReducedMotion()
-  const [pointer, setPointer] = useState({ x: 0, y: 0, settle: false })
-  const engaged = useRef(false)
-
-  function aim(event: PointerEvent<HTMLDivElement>) {
-    const rect = event.currentTarget.getBoundingClientRect()
-    const x = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width) * 2 - 1))
-    const y = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height) * 2 - 1))
-    setPointer({ x, y, settle: false })
-  }
-  function release() {
-    engaged.current = false
-    setPointer({ x: 0, y: 0, settle: true })
-  }
-
-  const p = reduced ? { x: 0, y: 0, settle: false } : pointer
-  // Flutter's z axis points away from the viewer and CSS's toward it, so
-  // X and Y rotations take the opposite sign to look the same.
-  const transform = `perspective(${perspective}px) rotateX(${-(baseX - p.y * maxTilt)}deg) rotateY(${-(baseY + p.x * maxTilt)}deg)`
-  const distance = Math.min(1, Math.hypot(p.x, p.y))
-  return (
-    <div
-      className={`sw-tilt ${p.settle ? 'settle' : ''} ${className}`}
-      style={{ transform, ...style }}
-      onPointerMove={(event) => { if (event.pointerType === 'mouse' || engaged.current) aim(event) }}
-      onPointerDown={(event) => { engaged.current = true; aim(event) }}
-      onPointerUp={release}
-      onPointerCancel={release}
-      onPointerLeave={release}
-    >
-      {children}
-      {glare && !reduced && (
-        <span
-          className="sw-tilt-glare"
-          style={{
-            borderRadius: radius,
-            background: `radial-gradient(circle at ${(p.x + 1) * 50}% ${(p.y + 1) * 50}%, rgba(255,255,255,${0.22 * distance}), rgba(255,255,255,0) 70%)`,
-          }}
-        />
-      )}
-    </div>
-  )
 }
 
 /** Animates a number toward `target` (Flutter's TweenAnimationBuilder). */

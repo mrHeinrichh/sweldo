@@ -45,7 +45,7 @@ function RegistryLine({ registry, onAdd }: { registry: RegistryRecord; onAdd: ()
   const wallet = session ? walletName(session.kind) : 'your wallet'
   const { status } = registry
   const says = {
-    offered: `One more approval in ${wallet} adds it.`,
+    offered: `Optional: say yes once more in ${wallet} for a public record.`,
     approval: `Approve once more in ${wallet} to add it.`,
     recording: 'Adding it now. You don’t have to wait.',
     recorded: 'Added.',
@@ -60,7 +60,7 @@ function RegistryLine({ registry, onAdd }: { registry: RegistryRecord; onAdd: ()
           <PunchSlot state={status === 'recorded' ? 'punched' : status === 'approval' || status === 'recording' ? 'working' : 'locked'} />
           <span className="t-label">
             {says[status]}
-            {(status === 'declined' || status === 'failed') && <> <button type="button" className="text-button" onClick={onAdd}>{status === 'failed' ? 'Try again' : 'Add it after all'}</button></>}
+            {(status === 'offered' || status === 'declined' || status === 'failed') && <> <button type="button" className="text-button" onClick={onAdd}>{status === 'failed' ? 'Try again' : 'Add it'}</button></>}
           </span>
         </span>
       </div>

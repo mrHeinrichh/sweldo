@@ -9,28 +9,37 @@ the screen.
 
 ## Principles
 
-Sweldo asks for one thing at a time and lets people feel what comes next.
+Sweldo is made for somebody's first time: their first wallet, their first payroll, often their first
+minutes with anything on a blockchain. It asks for one thing at a time, shows how it is done, and lets
+people feel what comes next.
 
-1. **One question per screen.** Each screen asks one question, takes one answer and has one main
-   button. If a screen needs two answers, it is two screens.
-2. **Anticipation.** The next choice is always in view before it is chosen, the button says what is
-   coming ("Next: how many"), and the result of an answer updates while it is still being made.
+1. **One question per screen.** Each screen asks one question, says in one short line what to do, takes
+   one answer and has one main button. If a screen needs two answers, it is two screens.
+2. **Next means next.** People look for one word, so the button that goes on always says "Next" and
+   nothing else. It never names what is coming. Only a button that does something real says what it does:
+   "Lock payroll", "Claim 400 XLM", "Send". Whatever is left to do is a step like the ones before it, never
+   something that waits behind a "Done".
+3. **Show it.** Whatever has to be done is shown being done: a moving picture beside the line that says it,
+   and for anything in another app, that app's own screens with a finger on the right button.
+4. **Anticipation.** The next choice is always in view before it is chosen, the top of the page says how
+   far along it is ("Step 2 of 9"), and the result of an answer updates while it is still being made.
    Nothing arrives without warning.
-3. **Say it like a person.** Questions are the ones you would ask out loud, using the person's name
-   once it is known: "Where does Ana's pay go?" Someone who has never used crypto should understand
+5. **Say it like a person.** Questions are the ones you would ask out loud, using the person's name
+   once it is known: "What is Ana's wallet address?" Someone who has never used crypto should understand
    every label.
-4. **Big type, quiet page.** The answer is the largest thing on screen. No boxes around it, no
-   second accent colour, no decoration that doesn't explain something.
-5. **Thumb first.** Screens are designed at 375pt wide and fit without scrolling. The main button
+6. **Big type, quiet page.** The answer is the largest thing on screen, and what to do comes right after
+   it. No second accent colour, and no decoration: a picture is there because it shows what to do.
+7. **Thumb first.** Screens are designed at 375pt wide and fit without scrolling. The main button
    sits at the bottom, and stays above the keyboard. Desktop is the same screen with the payroll
    printing beside it, never a denser one. On anything wider than a phone no thumb is waiting at the
    bottom, so the button follows its answer.
-6. **Motion answers people.** A wheel leans back before it rolls, rolls the way you push it, and
+8. **Motion answers people.** A wheel leans back before it rolls, rolls the way you push it, and
    settles onto its hole. Questions roll up for the next and down for the last. Nothing fades and
-   slides up merely because it entered the viewport. The overview page adds one load sequence that
+   slides up merely because it entered the viewport. The pictures that show what to do go on by themselves,
+   with a rest after every turn, and stand still with reduced motion. The overview page adds one load sequence that
    runs once, the live numbers that keep ticking, and the strip of who Sweldo is built with, which
    drifts slowly, runs with the page's scroll and stops for a pointer, its pause button or reduced motion.
-7. **Respect everyone.** 44pt touch targets, visible keyboard focus, AA contrast, reduced motion
+9. **Respect everyone.** 44pt touch targets, visible keyboard focus, AA contrast, reduced motion
    honoured everywhere.
 
 ## Don't
@@ -42,6 +51,8 @@ These read as templated or "AI-made" and are off-brand for Sweldo:
 - All-caps eyebrow labels, gradient text, one highlighted word in a headline.
 - The SaaS card kit: every block in an identical rounded card with the same soft shadow.
 - Meta strings joined with middle dots, arrows appended to button labels.
+- A second instruction on a page. What else there is to know is said on the page where it's needed.
+- A word from inside the machine where a plain one will do: "free test money", not "fund with Friendbot".
 - Controls that exist only to demo the app (for example a "Shuffle" button). Demo data should
   simply be there.
 - A fade-and-slide-up on every section as it scrolls into view. It is the clearest tell of a
@@ -68,8 +79,8 @@ Defined in `src/styles/tokens.css`.
 
 **Type.** Archivo for the interface, IBM Plex Mono only for keys and hashes people compare
 character by character, Manrope ExtraBold only in the "sweldo." wordmark.
-Scale: 12 caption, 14 body small and labels, 16 body, 21 title, 24 amount, 36 headline,
-48 to 60 display. Headlines run 800 weight with negative tracking.
+Scale: 12 caption, 14 body small and labels, 16 body, 18 to 22 what to do, 21 title, 24 amount,
+36 headline, 48 to 60 display. Headlines run 800 weight with negative tracking.
 
 **Display.** Every page's title is one size, `--page-title`, at 800 weight and -0.045em: 34 to 46 on
 phones, 60 on tablets, 46 to 60 on desktop, a step smaller in short windows. The overview's headline is
@@ -80,7 +91,7 @@ large as the longest one allows, up to 120.
 phones, 40 on tablets, 88 and 32 or more from `lg`. The logo, the title, the answer, the button and the
 footer start on the left one. The wallet button and the paper end on the right one. No page sets margins
 or a title size of its own. **Radius** follows hierarchy: 6 paper,
-10 fields, 14 panels, 22 sheets, and buttons are pills. **Motion:** 160ms quick, 280ms standard,
+10 small fields, 14 panels, 16 boxes for an answer, 22 sheets, and buttons are pills. **Motion:** 160ms quick, 280ms standard,
 480ms deliberate, ease-out-cubic to enter, ease-in-out-cubic to move.
 
 **Breakpoints** follow Tailwind: `sm` 640, `md` 768, `lg` 1024 (desktop layout), `xl` 1280.
@@ -97,6 +108,9 @@ Use these sparingly; each one means something.
   violet once done. They mark progress through the questions and the state of each payday. The
   punch on the wheel works the same way while money moves.
 - **The violet stamp:** only for something final (Claimed, Locked, Converted).
+- **The moving pictures** (`Picture`): ink outlines filled flat with the payroll's own colours. Each one makes
+  the movement it asks for: a finger presses, a bill drops into a wallet, a lock closes. A turn takes 3.6
+  seconds and is mostly rest, and it starts and ends on the finished picture. One to a page.
 - **The iPhone frame:** whenever the product is shown on a phone. It plays the real screens.
 - **Live numbers:** the countdown to the next payday, and the Testnet ledger closing in the hero.
   Both are real and both keep moving. A number that cannot be true is never shown, and a number
@@ -148,31 +162,60 @@ same page, so nothing moves from one to the next.
 
 **Questions** (`Question`, `QuestionBar`).
 
-- The title is the question. One line of help at most.
-- Back, the progress slots and Close sit at the top. On phones the app's own bars step aside.
+- The title is the question. The line under it is the one thing to do, beside a moving picture of it.
+- Back, how far along you are, and Close sit at the top: "Step 2 of 9" in words, with the progress slots
+  under it. The questions about how it went are counted from the start. After the last one it says "All
+  done", and never before. On phones the app's own bars step aside.
 - Every question has its own address, so the phone's back gesture returns to the one before.
-- The button names what comes next. A second, quieter action is allowed when there is another way to
-  answer ("Choose the last payday instead").
+- The button says "Next". A second, quieter action is allowed when there is another way to
+  answer ("Choose the last payday instead"), but never on a page where people have got stuck.
 - Closing keeps the draft. Only the questions about how a test went have no Close.
 - The line above the button (`detail`) is the only place a page talks back: what the answer means, what is
   happening, or what went wrong. It has its room even when it's empty, so the button never moves for it.
-- A screen with nothing to choose shows one object on phones, with the words beside the button.
+- With nothing to choose, the picture is the answer: on phones it comes under the words, as large as the
+  room between them and the button. It gives way before any word does.
+- A choice between two things nobody can turn a wheel to is two large cards with a picture on each
+  (`PictureChoice`). Tapping one goes on at once.
 
-**Typed answers** are set large on a ruled line. Errors appear when someone tries to go on, say how
-to fix it, and shake once. A wallet address shows all 56 characters, so it can be checked.
+**Typed answers** go in a box that looks like one (`Field`): what belongs in it stands above in bold, an
+example waits inside in gray, and the edge turns green once it can be used and red when it can't.
 
-- What nobody has typed is gray (`--ink-faint`), whether it's a hint or a sample. Typing replaces it at once.
-- A field that can be left empty says "optional" in the field itself, and in the line of help. Never an
-  asterisk, which people read as "required".
-- Where an answer has to come from somewhere else, the line under the field says how to get one: paste their
-  wallet address, or make them a new wallet. An error there says so too. It isn't a second line of help above the
-  field, because a phone's keyboard takes half the screen and the buttons under the field have to stay in view.
+- What nobody has typed is gray (`--ink-faint`). A sample that will be used if it's left alone also carries
+  the word "Sample". Typing replaces either at once.
+- A box that can be left empty says "(optional)" after its name. Never an asterisk, which people read as
+  "required".
+- A box whose answer is somewhere else has a "Paste" button in it. For a wallet address there is also "Show
+  me how", which plays how to get one, and "Scan a code". Whoever presses Next twice with nothing in the box
+  is shown how without asking.
+- **A wallet address** (`lib/wallet-address.ts`) is checked while it's typed: starts with G, 56 characters, a
+  real address, each ticked off as it comes true. An address inside a message is picked out of it. Anything
+  else is called by its name ("This is an Ethereum address."), and an own wallet is refused at once.
+- **A secret is never kept.** A pasted secret key or list of secret words doesn't reach the box. A stop sign
+  says what it was, and that nobody else may see it.
+- An error says what is wrong and what to do about it, in that order, and shakes once.
+- With a phone's keyboard open, the box, what is wrong with it and the button are all in view. The page moves
+  for them (`showTyped`).
+
+**Guides** (`Guide`, `shots.tsx`) are for what has to be done in another app: getting Varial, saying yes in it,
+switching it to Test Net, copying an address, making a second wallet.
+
+- One tap to a picture. The screen is drawn as that app shows it, the thing to tap is ringed, and a finger
+  taps it. All the taps are written out beside it, the one that's showing in front.
+- The words are the ones on the screen: "Account 1", "Network", "Test Net". A test holds each line against
+  its picture, so when Varial changes a word, change the drawing with it.
+- "Tap" on a phone, "click" in a browser, and that device's own version of Varial. A wallet whose screens
+  aren't drawn has no guide.
+- It plays over and over by itself. Tapping a line stays on it, for whoever does it along with the picture.
+- The picture takes the room that the words and the buttons leave. Every step says how far down its tap is
+  (`y`), so a short picture moves along to it. While somebody approves, the app's own bars step aside.
+- It stands where the help is needed: in the wallet's sheet, on the page that waits for an approval, and
+  behind "Show me how". Never on a page of its own that has to be found.
 
 **The review** (`PayrollTerms`, `useLockStep`) says the whole payroll in one sentence, the way you'd say
 it out loud: "Liza Mendoza gets 120 XLM in 6 paydays of 20 XLM, every month from Thu, Jan 21."
 
 - Each answer is full ink on its own ruled line; the words between are a step back. Tapping one opens
-  that question alone, and Done returns. Lines break between phrases, never on "of" or "from".
+  that question alone, and Next returns. Lines break between phrases, never on "of" or "from".
 - It never lists the answers a second time. On wide screens the paper that printed beside the
   questions is finished: it feeds up level with the title and stays there through the lock and the stamp.
 - One line above the button, one thing at a time, the most urgent first: how the last try went, an
@@ -181,9 +224,16 @@ it out loud: "Liza Mendoza gets 120 XLM in 6 paydays of 20 XLM, every month from
   what is short or left over, with the pay and the XLM kept apart. One hole to a need, punched once it's
   covered. It is open from the start when something is short. Numbers Stellar didn't confirm just now carry
   their time and never say covered. The amounts are exact here, unlike everywhere else: it is a sum to check.
-- One button, and it does whatever comes next: connect, add the wallet that's missing, get test XLM,
-  lock. Never a disabled button with the reason somewhere else.
+- One button, and it does whatever comes next: connect, switch the network, add the wallet that's missing,
+  get free money, lock. Never a disabled button with the reason somewhere else.
 - It fits a laptop or a small phone without scrolling, with the button in view.
+
+**Connecting is three small steps**, counted at the top of the sheet: do you have Varial, say yes in it, and is
+it on Test Net. Each is a page with a picture, and one that's already done never comes up.
+
+- A wallet on another network is the thing people get stuck on, so the sheet stays and plays how to switch.
+  Varial in a browser is looked at every 1.5 seconds and the sheet goes on by itself. On a phone "Next" looks.
+- Until it's switched, a yellow strip at the top of every page says so, and "Show me how" opens that page.
 
 **Connecting is one tap.** On a phone Varial opens by itself and asks. On a computer Sweldo asks the
 phone that connected last time, and whoever holds it opens Varial and taps Confirm. Nobody copies a
@@ -234,7 +284,9 @@ only thing on screen, and it is never a spinner.
   gets no countdown rather than a wrong one.
 - The result shows the moment the money has landed. Anything optional, like the registry record,
   follows on the receipt and never holds it up. Its approval is asked for in the seconds the ledger
-  takes anyway, except on a phone whose wallet would cover the page: there it waits for a tap.
+  takes anyway, except on a phone whose wallet would cover the page: there it is a small line on the receipt
+  that begins with "Optional". It never stands beside the button: testers took it for the next step.
+- While a wallet has the request, the page plays how to say yes in it. The wheel comes after.
 - Waiting for a wallet can always be cancelled. An approval that arrives afterwards is never sent.
 - Nothing is called locked before it is. The approval says so, and after a cancel, a refusal or a
   failure the review says in so many words that nothing was locked. It never says that when the
@@ -257,8 +309,9 @@ back to that payday still says what it came to, and links to the receipt.
 **How it went** (`FeedbackPage`, `useFeedbackDue`) is part of the test, so it can't be skipped. The agreement
 says so before anyone connects.
 
-- After someone's first payroll or claim, "Tell us how it went" is the only button. There is no "Not now",
-  and no Close on the questions.
+- It is the last step, not something after it. The steps count it from the start, the line under "Payroll
+  locked." says "One more step: 4 quick questions.", and the only button is "Next", in the same place as all
+  the others. There is no "Not now", and no Close on the questions.
 - Until they have answered, every other page opens the questions instead. The page someone is on is never
   taken away: a receipt stays until they leave it.
 - The page with their payroll or paydays stays open, so nobody loses sight of money. The same button stands
@@ -283,14 +336,15 @@ facts). It ends with the two ways in. Anything that repeats one of these comes o
   captions of the narration, and the film says on screen that its wallet and ledger are simulated.
   The films are made in `showreel/film-tutorial`; rebuild them when the flow they show changes.
 
-**Sample data.** A fresh payroll opens with a sample name, amount and schedule. The name waits in gray, like
-a placeholder, and the line under it says that it's a sample and can be edited. Left alone, it's the name that
-is used. Wallet addresses are never invented. A draft with a typed name or an address in it is kept until it's locked.
+**Sample data.** A fresh payroll opens with a sample name, amount and schedule. The name waits in gray with the
+word "Sample" beside it, and the line under it says to type over it or keep it for a test. Left alone, it's the
+name that is used. Wallet addresses are never invented. A draft with a typed name or an address in it is kept until it's locked.
 
 **Notices** sit next to the action that caused them, say what happened and what to do next,
-and never apologise. Next to a button they are a line of type, not a box: red, with one shake (`Trouble`),
-when something went wrong; plain when it was the person's own choice, like declining in their wallet. A
-wallet is called by its name, and when no money moved, the line says so. What a browser or a server says
+and never apologise. When something is in the way it is a yellow box with a warning sign that moves
+(`Trouble`): what is wrong in bold, what to do under it, and one shake. A red stop sign is only for a secret.
+What was the person's own choice, like declining in their wallet, is a plain line. A warning is never covered
+by the button under it: the page moves until it can be read. A wallet is called by its name, and when no money moved, the line says so. What a browser or a server says
 is never shown as it is ("Failed to fetch").
 
 **Toasts** are for something that finished and needs nothing. They never cover a button: from the top on
@@ -311,6 +365,8 @@ calendar the day picked is the biggest thing.
 - Money is read, not audited: two decimals, or three figures of anything under 1 (`formatMoney`). A total
   that doesn't divide evenly says so once, "about 222.22 XLM". The exact amount is on the receipt.
 - Errors explain the fix: "Add a wallet address for each employee."
+- One sentence, one thing. If a line needs "and then", it is two pages.
+- The network is "Test Net", as Varial writes it, wherever somebody has to look for those words.
 
 ## Marketing visuals
 
@@ -328,7 +384,8 @@ stock people, hands, multiple phones, distorted devices, garbled text, all-caps 
 
 ## Before shipping a screen
 
-- It asks one thing, and the button says what comes next.
+- It asks one thing, shows how it's done, and going on is called "Next".
+- Somebody who reads only the button gets through it.
 - What can be chosen next is already in view.
 - Its title, answer and button start on the margin, the paper is level with the title, and any empty space
   is around them, not between them.

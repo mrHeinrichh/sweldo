@@ -138,8 +138,8 @@ const feedback = (step, props) => renderToStaticMarkup(createElement(FeedbackVie
 
 test('people read what is kept, who sees it and how to stop, before the one button that agrees', () => {
   const html = renderToStaticMarkup(createElement(AgreeView, { onAgree: untouched, onLeave: untouched }))
-  for (const text of ['every test is saved and shown to the Stellar grant team', 'You can connect a wallet once you agree', 'What you do', 'They publicly show wallets and amounts', 'Four quick questions after your first payroll or claim', 'Never your password or recovery phrase', 'disconnect your wallet']) assert.ok(html.includes(text), text)
-  assert.ok(html.indexOf('Agree and choose a wallet') > html.indexOf('recovery phrase')); assert.deepEqual([count(html, 'tone-primary'), count(html, 'tone-quiet')], [1, 1])
+  for (const text of ['Can we keep your test?', 'Every test is saved and shown to the Stellar grant team', 'What you do', 'They publicly show wallets and amounts', 'Four quick questions after your first payroll or claim', 'Screenshots and a recording', 'names you type into a payroll hidden', 'We never see your password or your secret words', 'disconnect your wallet']) assert.ok(html.includes(text), text)
+  assert.ok(html.indexOf('I agree') > html.indexOf('secret words')); assert.deepEqual([count(html, 'tone-primary'), count(html, 'tone-quiet')], [1, 1])
 })
 
 test('every feedback step asks one thing, with one main button', () => {
@@ -148,16 +148,24 @@ test('every feedback step asks one thing, with one main button', () => {
   }
 })
 
+test('going on is called Next on every question, and nothing else stands beside it', () => {
+  const buttons = (step, props) => [...feedback(step, props).matchAll(/<button[^>]*class="sw-button[^"]*"[^>]*>(.*?)<\/button>/g)].map(([, inside]) => inside.replace(/<[^>]+>/g, ''))
+  for (const step of ['easy', 'confusing', 'name']) assert.deepEqual(buttons(step), ['Next'], step)
+  assert.deepEqual([buttons('links'), buttons('links', { receipts: [] }), buttons('sent', { canStartOver: false })], [['Send'], ['Send'], ['Done']])
+  const told = (step) => feedback(step).match(/question-count"><span>([^<]+)</)[1]
+  assert.deepEqual(FEEDBACK_STEPS.map(told), ['Question 1 of 4', 'Question 2 of 4', 'Question 3 of 4', 'Question 4 of 4', 'All done'])
+})
+
 test('the Stellar links are filled in, and pasting is suggested when one is missing', () => {
-  const html = feedback('links'); assert.match(html, /Your Stellar links are in\./); assert.match(html, /Paste another link/)
-  assert.match(html, /Pasting another is optional\./); assert.match(html, /placeholder="Paste another Stellar link \(optional\)"/)
+  const html = feedback('links'); assert.match(html, /Ready to send\?/); assert.match(html, /Your Stellar receipts are already in\. Tap Send\./)
+  assert.match(html, /Another Stellar link<span> \(optional\)<\/span>/); assert.match(html, /placeholder="https:\/\/…"/)
   for (const hash of [A, B]) assert.ok(html.includes(`https://stellar.expert/explorer/testnet/tx/${hash}`)); assert.equal(count(html, 'sw-punch is-punched'), 2)
-  const none = feedback('links', { receipts: [] }); assert.match(none, /Paste your Stellar link\./); assert.match(none, /Optional\. Open your receipt on Stellar Expert, copy its address, then paste it here\./); assert.match(none, /Send without one/)
-  assert.match(none, /placeholder="Paste a Stellar link \(optional\)"/)
+  const none = feedback('links', { receipts: [] }); assert.match(none, /Paste your Stellar link\./); assert.match(none, /Open your receipt on Stellar Expert, and copy its address\./)
+  assert.match(none, />Stellar link<span> \(optional\)<\/span>/); assert.match(none, />Send</, 'nobody has to have one')
 })
 
 test('the questions say what they are about and how many there are, and have no way around them while they’re due', () => {
-  assert.match(feedback('easy'), /Four quick questions about your last claim\./); assert.match(feedback('easy', { receipts: [receipts[0]] }), /Four quick questions about your last payroll\./)
+  assert.match(feedback('easy'), /Think of your last claim\./); assert.match(feedback('easy', { receipts: [receipts[0]] }), /Think of your last payroll\./)
   for (const step of FEEDBACK_STEPS) {
     const due = feedback(step, { onClose: undefined }); assert.equal(count(due, 'aria-label="Close"'), 0, step); assert.equal(count(due, 'aria-label="Back"'), 1, step)
     assert.equal(count(feedback(step), 'aria-label="Close"'), 1, step)
@@ -174,5 +182,5 @@ test('until someone says how it went, only the page with their payroll or claim 
 
 test('answers that didn’t arrive are never called sent', () => {
   assert.match(feedback('sent'), /Sent\. Thank you\./)
-  const waiting = feedback('sent', { arrived: false, formLink: 'https://docs.google.com/forms/' }); assert.doesNotMatch(waiting, />Sent/); assert.match(waiting, /couldn’t be sent just now/); assert.match(waiting, /Open the form/); assert.doesNotMatch(waiting, /Someone else is testing next/)
+  const waiting = feedback('sent', { arrived: false, formLink: 'https://docs.google.com/forms/' }); assert.doesNotMatch(waiting, />Sent/); assert.match(waiting, /couldn’t be sent just now/); assert.match(waiting, /Open the form/); assert.doesNotMatch(waiting, /Let someone else test/)
 })

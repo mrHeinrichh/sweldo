@@ -1,7 +1,12 @@
 import type { ReactNode } from 'react'
-import { CircleAlert } from 'lucide-react'
+import { Trouble } from '../../ui/Trouble'
+import type { Problem } from './person'
 
-/** One line under the answer: what it is for, then what is wrong with it. It keeps its place, so the button never moves. */
-export function Note({ error, children }: { error?: string | null; children: ReactNode }) {
-  return <p id="answer-note" className={`answer-note ${error ? 'is-bad' : ''}`} role={error ? 'alert' : undefined}>{error ? <><CircleAlert size={18} />{error}</> : children}</p>
+/** Under the box: what's wrong with the answer, or a line about it. It keeps its place, so the button never moves. */
+export function Note({ problem, trigger, children }: { problem?: Problem | null; trigger?: unknown; children?: ReactNode }) {
+  return (
+    <div id="answer-note" className="answer-note">
+      {problem ? <Trouble trigger={trigger} title={problem.title} text={problem.text} /> : children && <p>{children}</p>}
+    </div>
+  )
 }

@@ -109,7 +109,7 @@ Use two worker accounts you control for this demo. Select Testnet in Varial and 
 5. Click **Use roster**. The dialog closes and the employer form contains those two rows.
 6. Click **Continue to schedule**, then select **Live demo**. Confirm **3 times**, **every minute**, **starting in 1 minute**.
 7. Click **Continue to review**. Confirm **2 employees x 3 payouts** and **15 XLM** total in the configured payroll asset. Week 3 can be demonstrated with XLM; no PHPT liquidity is required for this state-reconstruction milestone.
-8. Click **Lock payroll on Stellar**. Approve the funding transaction in your wallet. If your existing configuration enables the Soroban registry, its existing extra proof transaction may request another approval.
+8. Click **Lock payroll**. Approve the funding transaction in your wallet. If your existing configuration enables the Soroban registry, its existing extra proof transaction may request another approval.
 9. Save the payroll funding transaction hash shown in the success notice/proof. Click the dashboard refresh icon if Horizon has not indexed it yet.
 
 Expected result with XLM:

@@ -45,7 +45,7 @@ export function ActivityProgress({ title, steps, current, detail, approval = fal
       </div>
       <p className="run-strip-detail" role="status">
         {long ? help ?? usual : detail}
-        {passage && <> <LedgerCloses passage={passage} say="Yours closes in" after="Yours just closed." /></>}
+        {passage && <> <LedgerCloses passage={passage} /></>}
       </p>
     </section>
   )
@@ -60,7 +60,7 @@ export function TransactionActivity({ phase, title = 'Your transaction is on its
   const details: Record<TransactionPhase, string> = {
     preparing: 'Reading your account from Stellar.',
     approval: 'Your wallet is asking you to approve it.',
-    submitting: 'Stellar closes a ledger every 5 seconds.',
+    submitting: 'Keep this page open.',
     checking: 'Stellar’s answer got lost on the way back, so we’re looking it up. Keep this page open.',
     receipt: 'Stellar has it.',
   }

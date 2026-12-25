@@ -23,3 +23,16 @@ export function ensureVisible(element: Element, alignment: number, smooth = true
   const max = scroller.scrollHeight - scroller.clientHeight
   scroller.scrollTo({ top: Math.max(0, Math.min(max, target)), behavior: smooth ? 'smooth' : 'auto' })
 }
+
+/**
+ * Brings something out from under the button that stays at the bottom of the page, when that's where it is. `first` stays in
+ * view as well, for as long as there's room for both.
+ */
+export function showAboveButton(element: Element, smooth = true, first = element) {
+  const foot = element.closest('.question, .wallet-page')?.querySelector('.question-foot, .wallet-page-foot')
+  if (!foot || foot.contains(element)) return
+  const scroller = scrollParent(element)
+  const top = scroller === document.scrollingElement ? 0 : scroller.getBoundingClientRect().top
+  const hidden = Math.min(element.getBoundingClientRect().bottom + 12 - foot.getBoundingClientRect().top, first.getBoundingClientRect().top - top - 8)
+  if (hidden > 0) scroller.scrollBy({ top: hidden, behavior: smooth ? 'smooth' : 'auto' })
+}

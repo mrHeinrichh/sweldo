@@ -1,27 +1,35 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { CircleAlert, ClipboardPaste, SquareArrowOutUpRight } from 'lucide-react'
+import { ClipboardPaste, SquareArrowOutUpRight } from 'lucide-react'
 import { explorer } from '../../lib/explorer'
 import type { ReceiptKind, SharedReceipt } from '../../lib/sharing/share'
 import { Button } from '../../ui/Button'
 import { Dial, useDialType } from '../../ui/Dial'
 import { ExternalLink } from '../../ui/ExternalLink'
+import { Field } from '../../ui/Field'
 import { formatDateTime } from '../../ui/format'
 import { useWide } from '../../ui/hooks'
 import { ClaimedStamp, PayrollPaper, PunchSlot } from '../../ui/Paper'
+import type { PictureName } from '../../ui/Picture'
 import { Question, QuestionBar } from '../../ui/Question'
 import { BlankPaper, OpenSlip, Stage } from '../../ui/Stage'
+import { Trouble } from '../../ui/Trouble'
 import { EASE, FEEDBACK_STEPS, lastDone, type FeedbackStep } from './steps'
 import '../payroll/flow.css'
 import './sharing.css'
 
 export type Feedback = { ease: number; confusing: string; name: string }
+/** Why a pasted text wasn't added, and what to do about it. */
+export type PasteProblem = { title: string; text: string }
 
 const KINDS: Record<ReceiptKind, string> = { payroll: 'Payroll locked', claim: 'Pay claimed', pasted: 'Stellar receipt' }
 const QUESTIONS = FEEDBACK_STEPS.length - 1
+const PICTURES: Record<FeedbackStep, PictureName> = { easy: 'rate', confusing: 'ask', name: 'person', links: 'send', sent: 'done' }
 
 /**
- * How a test went, in four questions. The Stellar links are already filled in
- * from what this person did; pasting is only for one that is missing.
+ * How a test went, in four questions, laid out like the ones before it so they
+ * read as the same walk: one thing to do on each, and Next. The Stellar links
+ * are already filled in from what this person did; pasting is only for one that
+ * is missing.
  */
 export function FeedbackView({ step, direction, feedback, receipts, problem, checking, sending, arrived, formLink, canStartOver, onChange, onNext, onBack, onClose, onPaste, onPasted, onStartOver }: {
   step: FeedbackStep
@@ -29,7 +37,7 @@ export function FeedbackView({ step, direction, feedback, receipts, problem, che
   feedback: Feedback
   receipts: SharedReceipt[]
   /** Why the last pasted text wasn't added. */
-  problem: string | null
+  problem: PasteProblem | null
   /** A pasted link is being looked up on Stellar. */
   checking: boolean
   sending: boolean
@@ -52,40 +60,29 @@ export function FeedbackView({ step, direction, feedback, receipts, problem, che
   const at = FEEDBACK_STEPS.indexOf(step)
   const has = receipts.length > 0
   const titles: Record<FeedbackStep, string> = {
-    easy: 'How easy was that?',
+    easy: 'Was it easy?',
     confusing: 'What confused you?',
-    name: 'What should we call you?',
-    links: has ? `Your Stellar ${receipts.length === 1 ? 'link is' : 'links are'} in.` : 'Paste your Stellar link.',
+    name: 'What is your name?',
+    links: has ? 'Ready to send?' : 'Paste your Stellar link.',
     sent: arrived ? 'Sent. Thank you.' : 'Saved. Thank you.',
   }
   const help: Record<FeedbackStep, string> = {
-    easy: `Four quick questions about your last ${lastDone(receipts) ?? 'test'}. Turn the wheel, or tap your answer.`,
-    confusing: 'Anything that stopped you, or made you think twice.',
-    name: 'A first name is enough. The Stellar grant team can see it.',
+    easy: `Think of your last ${lastDone(receipts) ?? 'test'}. Turn the wheel, or tap your answer.`,
+    confusing: 'Type what stopped you, or made you think twice.',
+    name: 'Type your first name. The Stellar grant team can see it.',
     links: has
-      ? `Sweldo filled ${receipts.length === 1 ? 'it' : 'them'} in from your test. Pasting another is optional.`
-      : 'Optional. Open your receipt on Stellar Expert, copy its address, then paste it here.',
+      ? `Your ${receipts.length === 1 ? 'Stellar receipt is' : 'Stellar receipts are'} already in. Tap Send.`
+      : 'Open your receipt on Stellar Expert, and copy its address.',
     sent: arrived
-      ? 'Your answers and Stellar links are with the Sweldo team.'
+      ? 'The Sweldo team has your answers.'
       : `Your answers couldn’t be sent just now. This browser keeps trying${formLink ? `, or you can send the form yourself${has ? '. Your links are already in it' : ''}` : ''}.`,
   }
+  const next = <Button type="submit" label="Next" large />
   const actions: Record<FeedbackStep, ReactNode> = {
-    easy: <Button type="submit" label="Next: what confused you" large />,
-    confusing: <Button type="submit" label={feedback.confusing.trim() ? 'Next: your name' : 'Nothing did'} large />,
-    name: <Button type="submit" label={feedback.name.trim() ? 'Next: your Stellar links' : 'Skip my name'} large />,
-    links: has
-      ? (
-        <>
-          <Button type="submit" label="Send to Sweldo" large loading={sending} />
-          <Button label="Paste another link" icon={<ClipboardPaste />} tone="quiet" large loading={checking} disabled={sending} onClick={onPaste} />
-        </>
-      )
-      : (
-        <>
-          <Button label="Paste the link" icon={<ClipboardPaste />} large loading={checking} disabled={sending} onClick={onPaste} />
-          <Button type="submit" label="Send without one" tone="quiet" large loading={sending} />
-        </>
-      ),
+    easy: next,
+    confusing: next,
+    name: next,
+    links: <Button type="submit" label="Send" large loading={sending} disabled={checking} />,
     sent: (
       <>
         {!arrived && formLink
@@ -93,35 +90,39 @@ export function FeedbackView({ step, direction, feedback, receipts, problem, che
           : <Button type="submit" label="Done" large />}
         {!arrived && formLink
           ? <Button type="submit" label="Done" tone="quiet" large />
-          : canStartOver && <Button label="Someone else is testing next" tone="quiet" large onClick={onStartOver} />}
+          : canStartOver && <Button label="Let someone else test" tone="quiet" large onClick={onStartOver} />}
       </>
     ),
   }
 
   return (
     <Stage paper={has ? <TestSlip receipts={receipts} sent={step === 'sent' && arrived} /> : <BlankPaper title="Your test" />}><form className="stage-main feedback" noValidate onSubmit={(event: FormEvent) => { event.preventDefault(); onNext() }}>
-      <QuestionBar at={at} of={QUESTIONS} onBack={onBack} onClose={onClose} disabled={sending || step === 'sent'} />
+      <QuestionBar word="Question" at={at} of={QUESTIONS} onBack={onBack} onClose={onClose} disabled={sending || step === 'sent'} />
       <Question
         id={step}
         direction={direction}
         title={titles[step]}
         help={help[step]}
+        picture={PICTURES[step]}
         plain={step !== 'easy' && step !== 'sent'}
-        art={step === 'sent' && arrived && !(wide && has) ? <div className="feedback-stamp"><ClaimedStamp label="Sent" animate /></div> : undefined}
         actions={actions[step]}
       >
         {step === 'easy' && <Dial label={titles.easy} options={EASE.map((item) => item.label)} index={feedback.ease} onChange={(ease) => onChange({ ease })} {...type.words} hint />}
         {step === 'confusing' && (
           <div className="answer">
-            <textarea data-answer className="feedback-text" aria-labelledby="question-title" rows={3} maxLength={2000} value={feedback.confusing} placeholder="I wasn’t sure about…" onChange={(event) => onChange({ confusing: event.target.value })} />
+            <Field label="Your answer" optional>
+              {(id) => <textarea id={id} data-answer className="answer-text" rows={3} maxLength={2000} value={feedback.confusing} placeholder="I wasn’t sure about…" onChange={(event) => onChange({ confusing: event.target.value })} />}
+            </Field>
           </div>
         )}
         {step === 'name' && (
           <div className="answer">
-            <input data-answer className="answer-line" aria-labelledby="question-title" style={{ ['--letters' as string]: feedback.name.length || 1 }} maxLength={80} autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" value={feedback.name} placeholder="Your name" onChange={(event) => onChange({ name: event.target.value })} />
+            <Field label="Your name" optional>
+              {(id) => <input id={id} data-answer className="answer-name" style={{ ['--letters' as string]: Math.max(10, feedback.name.length) }} maxLength={80} autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" value={feedback.name} placeholder="Your first name" onChange={(event) => onChange({ name: event.target.value })} />}
+            </Field>
           </div>
         )}
-        {step === 'links' && <Links receipts={receipts} listed={!wide} problem={problem} onPasted={onPasted} />}
+        {step === 'links' && <Links receipts={receipts} listed={!wide} problem={problem} busy={checking || sending} onPaste={onPaste} onPasted={onPasted} />}
       </Question>
     </form></Stage>
   )
@@ -151,23 +152,30 @@ function TestSlip({ receipts, sent }: { receipts: SharedReceipt[]; sent: boolean
   )
 }
 
-function Links({ receipts, listed, problem, onPasted }: { receipts: SharedReceipt[]; listed: boolean; problem: string | null; onPasted: (text: string) => void }) {
+function Links({ receipts, listed, problem, busy, onPaste, onPasted }: { receipts: SharedReceipt[]; listed: boolean; problem: PasteProblem | null; busy: boolean; onPaste: () => void; onPasted: (text: string) => void }) {
   const input = useRef<HTMLInputElement>(null)
   useEffect(() => { if (input.current) input.current.value = '' }, [receipts.length])
   return (
     <div className="answer feedback-links">
       {listed && receipts.length > 0 && <PayrollPaper><ReceiptLines receipts={receipts} /></PayrollPaper>}
-      <div>
+      <Field
+        label={receipts.length ? 'Another Stellar link' : 'Stellar link'}
+        optional
+        state={problem ? 'bad' : null}
+        end={<button type="button" className="answer-button" disabled={busy} onClick={onPaste}><ClipboardPaste aria-hidden />Paste</button>}
+      >
         {/* Pasting here adds the link at once. Typing one out is checked when it is complete. */}
-        <input
-          ref={input} className={`feedback-paste ${problem ? 'is-bad' : ''}`} type="url" inputMode="url" aria-label="Paste a Stellar link (optional)" aria-describedby="paste-note"
-          placeholder={receipts.length ? 'Paste another Stellar link (optional)' : 'Paste a Stellar link (optional)'} autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
-          onPaste={(event) => { event.preventDefault(); onPasted(event.clipboardData.getData('text')) }}
-          onChange={(event) => { if (/[0-9a-f]{64}/i.test(event.target.value)) onPasted(event.target.value) }}
-          onKeyDown={(event) => { if (event.key === 'Enter' && event.currentTarget.value) { event.preventDefault(); onPasted(event.currentTarget.value) } }}
-        />
-        <p id="paste-note" className={`answer-note ${problem ? 'is-bad' : ''}`} role={problem ? 'alert' : undefined}>{problem && <><CircleAlert size={16} />{problem}</>}</p>
-      </div>
+        {(id) => (
+          <input
+            id={id} ref={input} className="answer-link" type="url" inputMode="url" aria-describedby="paste-note"
+            placeholder="https://…" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
+            onPaste={(event) => { event.preventDefault(); onPasted(event.clipboardData.getData('text')) }}
+            onChange={(event) => { if (/[0-9a-f]{64}/i.test(event.target.value)) onPasted(event.target.value) }}
+            onKeyDown={(event) => { if (event.key === 'Enter' && event.currentTarget.value) { event.preventDefault(); onPasted(event.currentTarget.value) } }}
+          />
+        )}
+      </Field>
+      <div id="paste-note" className="answer-note">{problem && <Trouble trigger={problem} {...problem} />}</div>
     </div>
   )
 }

@@ -6,8 +6,10 @@ import { useWide } from './hooks'
  * A dialog on wide screens and a bottom sheet with a drag handle on phones,
  * like Flutter's showDialog / showModalBottomSheet pair.
  */
-export function Sheet({ open, onClose, children, maxWidth = 460, label, dismissible = true }: {
+export function Sheet({ open, onClose, children, maxWidth = 460, label, bar, dismissible = true }: {
   open: boolean; onClose: () => void; children: ReactNode; maxWidth?: number; label: string
+  /** For a sheet with several pages: its own top, with the way back and the way out. All its pages are one height on phones. */
+  bar?: ReactNode
   /** False keeps it open on scrim taps and Escape (Flutter's barrierDismissible). */
   dismissible?: boolean
 }) {
@@ -48,8 +50,8 @@ export function Sheet({ open, onClose, children, maxWidth = 460, label, dismissi
   return createPortal(
     <div className={`sw-sheet-layer ${wide ? 'dialog' : 'bottom'} ${leaving ? 'leaving' : ''}`}>
       <div className="sw-sheet-scrim" onClick={dismissible ? onClose : undefined} />
-      <div ref={panel} className="sw-sheet" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} style={wide ? { maxWidth } : undefined}>
-        {!wide && dismissible && <span className="sw-sheet-handle" aria-hidden />}
+      <div ref={panel} className={`sw-sheet ${bar ? 'has-bar' : ''}`} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} style={wide ? { maxWidth } : undefined}>
+        {bar ?? (!wide && dismissible && <span className="sw-sheet-handle" aria-hidden />)}
         <div className="sw-sheet-body">{children}</div>
       </div>
     </div>,

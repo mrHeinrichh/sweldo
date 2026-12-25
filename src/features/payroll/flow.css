@@ -1,44 +1,25 @@
-/* Answers people type: large, on a ruled line, no box around them. */
+/* Answers people type, in a box they can't miss. The type gets smaller as an answer gets longer, so it can be read whole. */
 .answer { container-type: inline-size; display: flex; flex-direction: column; align-items: stretch; width: 100%; max-width: 560px; }
-/* A long name is set smaller, so it can be read whole. */
-.answer-line {
-  /* The answer is always a little larger than its question. */
-  --line: calc(var(--page-title) + 6px);
-  width: 100%; padding: 6px 0 10px; border: 0; border-bottom: 2px solid var(--rule); border-radius: 0; outline: none; background: none;
-  font: 800 clamp(16px, calc(100cqw / (var(--letters, 1) * .56)), var(--line))/1.1 var(--font); letter-spacing: -.04em; color: var(--ink); transition: border-color 160ms ease-out;
+.answer-box .answer-name { font: 700 clamp(17px, calc((100cqw - 118px) / (var(--letters, 8) * .56)), 27px)/1.2 var(--font); letter-spacing: -.02em; }
+.answer-box:has(> .answer-amount) { min-height: 84px; padding-right: 20px; }
+.answer-box .answer-amount { font: 800 min(52px, calc((100cqw - 116px) / (var(--digits) * .62)))/1 var(--font); letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+.answer-unit { flex: none; font: 700 22px/1 var(--font); letter-spacing: -.02em; color: var(--ink-muted); }
+.answer-box:has(> .answer-wallet) { padding-right: 7px; }
+.answer-box .answer-wallet {
+  display: block; align-self: center; height: auto; min-height: 30px; field-sizing: content; padding: 6px 0; resize: none; overflow: hidden;
+  font: 500 20px/1.45 var(--mono); letter-spacing: -.01em; word-break: break-all;
 }
-/* What nobody has typed is gray, and still easy to read: a sample name is a real answer until there's a better one. */
-.answer-line::placeholder, .answer-line input::placeholder, .answer-wallet textarea::placeholder { color: var(--ink-faint); opacity: 1; }
-.answer-line:focus, .answer-line:focus-within, .answer-wallet:focus-within { border-color: var(--stamp); }
-.answer-line.is-bad, .answer-wallet.is-bad { border-color: var(--danger); }
-
-/* The figure shrinks as it gets longer, so it always fits beside its currency. */
-.answer-amount { --figure: min(76px, calc((100cqw - 86px) / (var(--digits) * .62))); display: flex; align-items: baseline; gap: 12px; cursor: text; }
-.answer-amount input {
-  width: calc(var(--digits) * .62em + 4px); min-width: 0; padding: 0; border: 0; outline: none; background: none;
-  font: 800 var(--figure)/1 var(--font); letter-spacing: -.04em; color: var(--ink); font-variant-numeric: tabular-nums;
-}
-.answer-unit { font: 700 24px/1 var(--font); letter-spacing: -.02em; color: var(--ink-muted); }
-.answer > .segmented { margin-top: var(--s-sm); }
-
-.answer-wallet { border-bottom: 2px solid var(--rule); transition: border-color 160ms ease-out; }
-.answer-wallet.is-good { border-color: var(--payday); }
-.answer-wallet textarea {
-  display: block; width: 100%; height: auto; min-height: 42px; field-sizing: content; padding: 4px 0 8px; border: 0; outline: none; resize: none; overflow: hidden; background: none;
-  font: 500 20px/1.5 var(--mono); letter-spacing: -.01em; color: var(--ink); word-break: break-all;
-}
-.answer-tools { display: flex; gap: var(--s-sm); margin-top: var(--s-lg); }
-.answer-tools > .sw-button { flex: 1; min-width: max-content; }
-.answer-note { display: flex; align-items: flex-start; gap: 7px; min-height: 24px; margin: 12px 0 0; font: 400 16px/1.45 var(--font); color: var(--ink-muted); text-wrap: balance; }
-.answer-note svg { flex: none; margin-top: 3px; }
-.answer-note .good { color: var(--payday); }
-/* The second sentence starts its own line when it can't share the first one's. */
-.answer-note-more { display: inline-block; }
-.answer-note.is-bad { color: var(--danger); font-weight: 500; }
-/* A short phone's keyboard leaves little room. Closer together, Paste and Scan stay in view above the button. */
+/* Under the box, and always as high as a warning, so what comes after it stays where it is. */
+.answer-note { min-height: 28px; margin: 14px 0 0; font: 500 16px/1.4 var(--font); color: var(--ink-muted); text-wrap: pretty; }
+.answer-note > p { margin: 0; }
+.answer-note .trouble { max-width: none; }
+.answer-tools { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.answer-tools > .sw-button { flex: 1; min-width: max-content; padding: 0 14px; }
+.answer-asset { display: grid; gap: 8px; margin-top: 18px; }
+/* A short phone's keyboard leaves little room. Closer together, the box and its buttons stay in view above Next. */
 @media (max-width: 639px) and (max-height: 640px) {
   .question.is-plain .question-body:has(> .answer) { padding-top: 12px; }
-  .answer-note, .answer-tools { margin-top: 8px; }
+  .answer-note, .answer-tools { margin-top: 10px; }
 }
 
 /* The team: payroll paper whose lines can be tapped. */
@@ -111,12 +92,14 @@
 @keyframes print { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 
 @media (min-width: 1024px) {
-  .answer-amount { --figure: min(112px, calc((100cqw - 110px) / (var(--digits) * .62))); }
-  .answer-unit { font-size: 32px; }
-  .answer-wallet textarea { font-size: 22px; }
-  .answer-tools > .sw-button { flex: none; }
-  .answer-note { font-size: 18px; }
-  .answer-note svg { margin-top: 4px; }
+  .answer-box:has(> .answer-amount) { min-height: 104px; }
+  .answer-box .answer-name { font-size: clamp(19px, calc((100cqw - 130px) / (var(--letters, 8) * .56)), 32px); }
+  .answer-box .answer-amount { font-size: min(68px, calc((100cqw - 130px) / (var(--digits) * .62))); }
+  .answer-unit { font-size: 28px; }
+  .answer-box .answer-wallet { font-size: 21px; }
+  .answer-tools > .sw-button { flex: none; padding: 0 20px; }
+  .answer-note { min-height: 72px; font-size: 18px; }
+  .answer-tools { margin-top: 4px; }
   /* As wide as the column, so a name and an amount, a number of paydays and a date get a line each. */
   .terms-answer { container-type: inline-size; width: auto; margin: 4px 0 14px; }
   .terms { --terms: clamp(30px, 7.05cqw, 44px); }
@@ -130,11 +113,13 @@
 }
 /* Tablets: the same answers, set larger with their titles. */
 @media (min-width: 640px) and (max-width: 1023px) {
-  .answer-amount { --figure: min(112px, calc((100cqw - 110px) / (var(--digits) * .62))); }
-  .answer-unit { font-size: 32px; }
-  .answer-wallet textarea { font-size: 22px; }
-  .answer-note { font-size: 19px; }
-  .answer-note svg { margin-top: 5px; }
+  .answer-box:has(> .answer-amount) { min-height: 104px; }
+  .answer-box .answer-name { font-size: clamp(19px, calc((100cqw - 130px) / (var(--letters, 8) * .56)), 34px); }
+  .answer-box .answer-amount { font-size: min(68px, calc((100cqw - 130px) / (var(--digits) * .62))); }
+  .answer-unit { font-size: 28px; }
+  .answer-box .answer-wallet { font-size: 22px; }
+  .answer-note { min-height: 72px; font-size: 19px; }
+  .answer-tools { margin-top: 4px; }
   .terms-answer { max-width: 760px; }
   .terms { --terms: clamp(38px, 6.2vw, 52px); }
   .terms-into { margin-top: 24px; font-size: 19px; }

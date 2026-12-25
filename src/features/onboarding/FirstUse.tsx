@@ -5,41 +5,31 @@ import { ACTIVITY_PATH, navigate, useLocation } from '../../app/router'
 import { isReplayPath } from '../sharing/steps'
 import { useWallet } from '../../state/wallet'
 import { Button } from '../../ui/Button'
-import { Dial, useDialType } from '../../ui/Dial'
 import { useWide } from '../../ui/hooks'
 import { SweldoLogo } from '../../ui/Logo'
+import { PictureChoice, type PictureName } from '../../ui/Picture'
 import { Question } from '../../ui/Question'
 import { BlankPaper, Stage } from '../../ui/Stage'
-import { WalletTile } from '../../ui/WalletTile'
+import { saveRole, savedRole, type Role } from './role'
 import './onboarding.css'
 
-type Role = 'employer' | 'employee'
-const ROLE_KEY = 'sweldo-role-v1'
 const rolePath = (role: Role) => role === 'employer' ? '/employer' : '/pay'
 
-const ROLES: { role: Role; label: string; detail: string }[] = [
-  { role: 'employer', label: 'Paying my team', detail: 'Set up payroll and lock it with one signature.' },
-  { role: 'employee', label: 'Getting paid', detail: 'See your paydays and claim your pay.' },
+const ROLES: { role: Role; picture: PictureName; label: string; note: string }[] = [
+  { role: 'employer', picture: 'people', label: 'Pay my team', note: 'Set up a payroll and lock it.' },
+  { role: 'employee', picture: 'money', label: 'Get my pay', note: 'See your paydays and claim them.' },
 ]
 
-function savedRole(): Role | null {
-  try {
-    const value = localStorage.getItem(ROLE_KEY)
-    return value === 'employer' || value === 'employee' ? value : null
-  } catch { return null }
-}
-
 /**
- * A first visit, one question at a time: why you're here, then your wallet.
- * The wallet is asked for once. After that the app asks only when it needs it.
+ * A first visit, one question at a time: what you came to do, on two cards that
+ * go on by themselves, then your wallet. The wallet is asked for once. After
+ * that the app asks only when it needs it.
  */
 export function FirstUse({ children, enabled = true }: { children: ReactNode; enabled?: boolean }) {
   const wallet = useWallet()
   const wide = useWide()
-  const type = useDialType()
   const here = useLocation()
   const [role, setRole] = useState<Role | null>(savedRole)
-  const [picked, setPicked] = useState(0)
   const [askWallet, setAskWallet] = useState(false)
   const routed = useRef(false)
 
@@ -50,9 +40,8 @@ export function FirstUse({ children, enabled = true }: { children: ReactNode; en
     if (role && (!path || path === '/')) navigate(rolePath(role))
   }, [enabled, role])
 
-  const choose = () => {
-    const next = ROLES[picked].role
-    try { localStorage.setItem(ROLE_KEY, next) } catch { /* The choice still works for this visit. */ }
+  const choose = (next: Role) => {
+    saveRole(next)
     setRole(next)
     setAskWallet(!wallet.session)
     // An employer's next question is the payroll itself.
@@ -72,24 +61,18 @@ export function FirstUse({ children, enabled = true }: { children: ReactNode; en
         <div className="first-use" role="dialog" aria-modal="true" aria-labelledby="question-title">
           <div className="first-use-bar"><SweldoLogo /></div>
           {/* The paper this person will be working with: a payroll to fill in, or the paydays coming to them. */}
-          <div className="first-use-page"><Stage paper={<BlankPaper title={(role ?? ROLES[picked].role) === 'employee' ? 'Every payday' : undefined} />}><div className="stage-main">{asking === 'role' ? (
-            <Question
-              id="role"
-              title="What brings you here?"
-              help="Turn the wheel, or tap your answer."
-              detail={ROLES[picked].detail}
-              actions={<Button label="Continue" large onClick={choose} />}
-            >
-              <Dial label="What brings you here?" options={ROLES.map((item) => item.label)} index={picked} onChange={setPicked} {...type.pair} hint />
+          <div className="first-use-page"><Stage paper={<BlankPaper title={role === 'employee' ? 'Every payday' : undefined} />}><div className="stage-main">{asking === 'role' ? (
+            <Question id="role" plain picture="tap" title="What do you want to do?" help={`${wide ? 'Click' : 'Tap'} one to start.`} actions={null}>
+              <div className="picture-choices">
+                {ROLES.map(({ role: one, ...card }) => <PictureChoice key={one} {...card} onClick={() => choose(one)} />)}
+              </div>
             </Question>
           ) : (
             <Question
               id="wallet"
-              art={wide ? undefined : <WalletTile />}
+              picture="wallet"
               title="Connect your wallet."
-              help={role === 'employer'
-                ? 'You’ll sign payroll with it. Sweldo never holds your money or your keys.'
-                : 'Use the wallet your employer pays. Your paydays show up as soon as you connect.'}
+              help={`${role === 'employer' ? 'You need one to pay your team.' : 'Use the one your employer pays.'} We show you how, step by step.`}
               actions={(
                 <>
                   <Button label="Connect wallet" icon={<Wallet />} large onClick={wallet.openSheet} />

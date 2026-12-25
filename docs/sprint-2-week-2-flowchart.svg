@@ -22,7 +22,7 @@
   <path class="arrow" d="M680 194H765"/>
   <text x="692" y="184" class="sub">Covered</text>
   <rect class="box" x="770" y="146" width="310" height="96" rx="6"/>
-  <text x="790" y="177" class="label">Lock payroll on Stellar</text>
+  <text x="790" y="177" class="label">Lock payroll</text>
   <text x="790" y="203">Read once more, then approved</text>
   <text x="790" y="226" class="sub">Building and signing are unchanged</text>
   <path class="arrow" d="M600 242V295"/>

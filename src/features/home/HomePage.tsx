@@ -22,8 +22,8 @@ export function HomePage() {
           <h1 className="headline">Every payday, locked&nbsp;in.</h1>
           <p className="lede">Sign once to lock a team’s pay on Stellar. Everyone claims their own the moment payday comes.</p>
           <div className="hero-actions" data-tour="hero-actions">
-            <Button label="Set up payroll" large onClick={() => navigate(PAYROLL_PATH)} />
-            <Button label="See my pay" tone="quiet" large onClick={() => navigate('/pay')} />
+            <Button label="Pay my team" large onClick={() => navigate(PAYROLL_PATH)} />
+            <Button label="Get my pay" tone="quiet" large onClick={() => navigate('/pay')} />
           </div>
           <div className="hero-pulse"><LedgerPulse /></div>
         </div>
@@ -45,8 +45,8 @@ export function HomePage() {
       <section className="chapter last">
         <h2 className="headline chapter-title">Payday is coming.</h2>
         <div className="chapter-body hero-actions">
-          <Button label="Set up payroll" large onClick={() => navigate(PAYROLL_PATH)} />
-          <Button label="See my pay" tone="quiet" large onClick={() => navigate('/pay')} />
+          <Button label="Pay my team" large onClick={() => navigate(PAYROLL_PATH)} />
+          <Button label="Get my pay" tone="quiet" large onClick={() => navigate('/pay')} />
         </div>
         <p className="last-note">Sweldo runs on Stellar Testnet, with test money.</p>
       </section>

@@ -1,34 +1,20 @@
 /* Before connecting: what a shared test holds, on the paper it will be kept on. */
-.agree { display: flex; flex-direction: column; gap: var(--s-lg); }
-.agree-lede { margin-top: calc(var(--s-sm) * -1); }
-.agree-line { display: flex; align-items: center; gap: var(--s-md); min-height: 60px; padding: 8px var(--s-lg); }
+.agree-line { display: flex; align-items: center; gap: var(--s-md); min-height: 64px; padding: 8px var(--s-lg); }
+.agree-note { margin: 0; font: 600 16px/1.4 var(--font); color: var(--ink); }
 .agree-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.agree-actions { display: flex; flex-direction: column; gap: 4px; }
-.connect-shared { margin-top: var(--s-md) !important; padding-top: var(--s-md); border-top: 1px solid var(--rule); }
 
 .feedback-form-link { align-self: flex-start; margin-top: var(--s-md); }
 
 /* How it went: one question on the whole page, like a payroll. */
-.feedback-text {
-  display: block; width: 100%; padding: 6px 0 10px; border: 0; border-bottom: 2px solid var(--rule); border-radius: 0; outline: none; resize: none; background: none;
-  font: 700 24px/1.3 var(--font); letter-spacing: -.02em; color: var(--ink); transition: border-color 160ms ease-out;
-}
-.feedback-text::placeholder, .feedback-paste::placeholder { color: var(--ink-faint); opacity: 1; }
-.feedback-text:focus, .feedback-paste:focus { border-color: var(--stamp); }
+.answer-box .answer-text { padding: 10px 0; resize: none; font: 500 20px/1.4 var(--font); }
+.answer-box .answer-link { font: 500 18px/1.4 var(--font); }
 
 .feedback-links { display: flex; flex-direction: column; gap: var(--s-md); }
 .feedback-link { display: flex; align-items: center; gap: var(--s-md); min-height: 60px; padding: 8px var(--s-lg); }
 .feedback-link.is-new > * { animation: feedback-print 320ms steps(9) both; }
 @keyframes feedback-print { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 .feedback-link-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.feedback-paste {
-  width: 100%; min-height: 48px; padding: 6px 0 8px; border: 0; border-bottom: 2px solid var(--rule); border-radius: 0; outline: none; background: none;
-  font: 500 16px/1.4 var(--font); color: var(--ink); transition: border-color 160ms ease-out;
-}
-.feedback-paste.is-bad { border-color: var(--danger); }
-.feedback-stamp { display: flex; padding: 18px 6px; }
-.feedback-stamp > .sw-stamp { transform-origin: left center; zoom: 2.6; }
-@media (prefers-reduced-motion: reduce) { .feedback-link.is-new > *, .feedback-stamp > .sw-stamp { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .feedback-link.is-new > * { animation: none; } }
 
 /* A tester's recorded session, played back. */
 .replay { padding-top: var(--s-xxl); padding-bottom: var(--s-huge); }

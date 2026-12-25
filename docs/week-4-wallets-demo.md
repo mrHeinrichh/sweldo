@@ -67,7 +67,7 @@ Use the `localhost` hostname for the xBull extension. Its HTTP content-script pe
 1. Install/unlock [Varial](https://varialwallet.com/) and [xBull](https://xbull.app/). Use disposable **Testnet-only** accounts you control, not a real-funds wallet.
 2. Select Testnet in Varial. Select Testnet in xBull for the same demonstration context.
 3. Have an employer and a separate worker public G address. Never paste a seed phrase or password into Sweldo, CSV, screenshots or the receipt template.
-4. Fund both accounts with free Testnet XLM using the wallet's Testnet funding option or Sweldo's **Get free test XLM** prompt. The worker needs XLM for trustline reserves and fees.
+4. Fund both accounts with free Testnet XLM using the wallet's Testnet funding option or Sweldo's **Get free money** prompt. The worker needs XLM for trustline reserves and fees.
 
 **Important xBull detail:** its kit module does not implement `getNetwork`. Sweldo does not pretend to read xBull's selected network. It explicitly supplies the Testnet passphrase to every signing request and verifies the returned signature against that network and the expected public key. The wallet request must show Testnet. xBull can ask you to confirm the public account again immediately before signing.
 
@@ -138,7 +138,7 @@ This funding button is a local Week 4 development helper, not a production fauce
 3. Click **Preview roster** and **Use roster**. Amounts are total payroll amounts, not amounts per payout.
 4. Continue to Schedule. Choose **Live demo** and **3 payouts**, every minute, starting in one minute. Confirm the displayed values; presets may retain prior choices, so set them explicitly.
 5. Continue to Review. Check **2 employees x 3 payouts**, **15 test-USDC**, with Employee A receiving **3 x 2** and Employee B **3 x 3**.
-6. Click **Lock payroll on Stellar**. Approve in Varial. If the existing Soroban registry is configured and live, approve its existing proof transaction too.
+6. Click **Lock payroll**. Approve in Varial. If the existing Soroban registry is configured and live, approve its existing proof transaction too.
 7. Save the native batch funding hash, exact balance IDs and optional registry hash.
 8. After a worker claim or pre-deadline employer cancellation, reload Payroll history and verify the correct status and receipt.
 9. Repeat a small batch with an **xBull employer** that already holds the controlled test-USDC, to test the same signing flow with the second wallet. No paid/mainnet USDC is needed or accepted. The existing Week 1 sample accounts may supply test assets, but do not expose their secrets or give them to testers.

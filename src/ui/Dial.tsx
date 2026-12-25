@@ -541,8 +541,8 @@ export function Dial({ label, options, index, onChange, spoken, wheelKey = '', d
  */
 export function useDialType() {
   return useWide()
-    ? { words: { size: 84, pitch: 1.4 }, pair: { size: 84, pitch: 1.25, holes: 40 }, numbers: { size: 120, pitch: 1 }, dates: { size: 76, pitch: 1.8, lead: 44 } }
-    : { words: { size: 72, pitch: 1.5 }, pair: { size: 72, pitch: 1.3, holes: 36 }, numbers: { size: 104, pitch: 1.16 }, dates: { size: 64, pitch: 1.95, lead: 18 } }
+    ? { words: { size: 84, pitch: 1.4 }, numbers: { size: 120, pitch: 1 }, dates: { size: 76, pitch: 1.8, lead: 44 } }
+    : { words: { size: 72, pitch: 1.5 }, numbers: { size: 104, pitch: 1.16 }, dates: { size: 64, pitch: 1.95, lead: 18 } }
 }
 
 /** A small tick in the hand at each hole, on phones that have one. */

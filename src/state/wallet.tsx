@@ -37,6 +37,8 @@ type WalletContextValue = {
   openSheet: () => void
   closeSheet: () => void
   connect: (kind: WalletKind) => void
+  /** Reads the network of a wallet that was on another one again, and says whether it's on Testnet now. */
+  recheck: () => Promise<boolean>
   dismissPairing: () => void
   /** `forget` when somebody else is next: their phone is another one. */
   disconnect: (options?: { forget?: boolean }) => void
@@ -45,6 +47,8 @@ type WalletContextValue = {
 
 const WalletContext = createContext<WalletContextValue | null>(null)
 
+/** How often a wallet that's on another network is looked at again. */
+const RECHECK_MS = 1500
 /** A connected wallet isn't held up for longer than this to see what's in it. */
 const LOOK_MS = 2500
 const inTime = <T,>(work: Promise<T>) => Promise.race([work, new Promise<never>((_, reject) => { window.setTimeout(() => reject(new Error('Still looking.')), LOOK_MS) })])
@@ -65,6 +69,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [isNew, setIsNew] = useState(false)
   const newRef = useRef(false)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const sheetRef = useRef(sheetOpen)
+  sheetRef.current = sheetOpen
   const [offersMoney, setOffersMoney] = useState(false)
   const pairing = useRef<AbortController | null>(null)
   const statusRef = useRef(status)
@@ -113,6 +119,25 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setSheetOpen(true)
   }, [])
 
+  /** Connected, and on Testnet: a look at what it holds, then on to the free money or back to the page. */
+  const arrive = useCallback(async (connected: WalletSession, signal?: AbortSignal) => {
+    activityLog.walletConnected(connected.kind)
+    testSharing.connected(connected.kind)
+    let text = 'Connected.'
+    try {
+      text = `Connected. ${formatAmount(await inTime(getXlmBalance(connected.address)))} XLM available.`
+    } catch (error) {
+      if (isNotFound(error)) setNew(connected.address, true)
+    }
+    if (signal?.aborted) return
+    setConnectingKind(null)
+    setWays(null)
+    // Offered right there, before anything needs it.
+    if (newRef.current && sheetRef.current) { setOffersMoney(true); return }
+    setSheetOpen(false)
+    toast(text)
+  }, [toast, setNew])
+
   const connect = useCallback(async (kind: WalletKind) => {
     if (statusRef.current === 'connecting') return
     if (testSharing.needsAgreement()) { openSheet(); return }
@@ -139,25 +164,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       if (controller.signal.aborted) return
       enter(connected)
       setStatus('connected')
-      if (connected.onTestnet) {
-        activityLog.walletConnected(kind)
-        testSharing.connected(kind)
-      }
-      let text = 'Connected.'
-      if (connected.onTestnet) {
-        try {
-          text = `Connected. ${formatAmount(await inTime(getXlmBalance(connected.address)))} XLM available.`
-        } catch (error) {
-          if (isNotFound(error)) setNew(connected.address, true)
-        }
-      }
-      if (controller.signal.aborted) return
+      if (connected.onTestnet) { await arrive(connected, controller.signal); return }
+      // The sheet stays, to show how the network is changed.
       setConnectingKind(null)
       setWays(null)
-      // Offered right there, before anything needs it.
-      if (newRef.current) { setOffersMoney(true); return }
-      setSheetOpen(false)
-      toast(text)
     } catch (error) {
       if (controller.signal.aborted && controller.signal.reason?.name === 'AbortError') return
       setStatus(sessionRef.current ? 'connected' : 'disconnected')
@@ -171,7 +181,24 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     } finally {
       window.clearTimeout(timeout)
     }
-  }, [toast, enter, setNew, openSheet])
+  }, [arrive, enter, openSheet])
+
+  const recheck = useCallback(async () => {
+    const before = sessionRef.current
+    if (!before || before.onTestnet) return before !== null
+    const now = toSession({ ...await wallets.currentAccount(), kind: before.kind })
+    if (sessionRef.current !== before || !now.onTestnet) return false
+    enter(now)
+    await arrive(now)
+    return true
+  }, [arrive, enter])
+  // The extension says which network it's on without asking anybody anything, so nobody has to connect a second time.
+  const elsewhere = session !== null && !session.onTestnet && session.kind === 'freighter-extension'
+  useEffect(() => {
+    if (!elsewhere) return
+    const timer = window.setInterval(() => { recheck().catch(() => {}) }, RECHECK_MS)
+    return () => window.clearInterval(timer)
+  }, [elsewhere, recheck])
 
   const dismissPairing = useCallback(() => {
     if (statusRef.current !== 'connecting') return
@@ -203,10 +230,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     openSheet,
     closeSheet,
     connect: (kind) => { void connect(kind) },
+    recheck,
     dismissPairing,
     disconnect: (options) => { void disconnect(options) },
     forgetPhone: () => { wallets.forgetMobile().catch(() => {}) },
-  }), [status, session, connectingKind, ways, phone, problem, isNew, setNew, sheetOpen, offersMoney, openSheet, closeSheet, connect, dismissPairing, disconnect])
+  }), [status, session, connectingKind, ways, phone, problem, isNew, setNew, sheetOpen, offersMoney, openSheet, closeSheet, connect, recheck, dismissPairing, disconnect])
 
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>
 }

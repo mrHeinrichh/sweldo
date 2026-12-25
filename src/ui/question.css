@@ -4,8 +4,13 @@
 .stage-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; margin: 0; }
 .question {
   --gutter: var(--page-left);
+  /* The moving picture beside what to do, and the space over it. Every title on every size is followed by this much. */
+  --sign: 56px; --sign-gap: 14px;
   flex: 1; min-height: 0; display: flex; flex-direction: column;
 }
+@media (min-width: 640px) { .question { --sign: 68px; --sign-gap: 20px; } }
+@media (min-width: 1024px) and (max-height: 820px) { .question { --sign: 56px; --sign-gap: 12px; } }
+@media (max-width: 1023px) and (max-height: 700px) { .question { --sign: 46px; --sign-gap: 9px; } }
 .question-head { flex: none; padding: 12px var(--gutter) 0; animation: question-in 420ms var(--ease-enter) both; }
 /* The question rolls the way the wheel does: up for the next one, down for the last. */
 @keyframes question-in { from { opacity: 0; transform: translateY(calc(var(--roll, 1) * 28px)); } }
@@ -14,7 +19,10 @@
   font: 800 var(--page-title)/.98 var(--font); letter-spacing: -.045em; color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
-.question-help { margin: 12px 0 0; max-width: 32em; font: 400 16px/1.45 var(--font); color: var(--ink-muted); text-wrap: balance; }
+/* The one thing to do on this page: as plain to see as the question, with a picture that does it. */
+.question-ask { display: flex; align-items: center; gap: 14px; min-height: var(--sign); margin-top: var(--sign-gap); }
+.question-ask > .pic { width: var(--sign); height: var(--sign); }
+.question-help { margin: 0; max-width: 28em; font: 600 18px/1.34 var(--font); letter-spacing: -.01em; color: var(--ink); text-wrap: balance; }
 
 /* The ledger's countdown: each second rolls up into place, the way the wheel does. */
 .countdown { white-space: nowrap; }
@@ -38,12 +46,22 @@
   padding: 8px var(--gutter) calc(20px + env(safe-area-inset-bottom));
   background: linear-gradient(transparent, var(--paper) 18px);
 }
+/* A keyboard laid over the page leaves this much of it to be rolled up from under it. */
+.question::after { content: ''; flex: none; height: var(--keyboard, 0px); }
 .question-detail { display: flex; align-items: flex-end; margin: 0 0 14px; min-height: 22px; font: 600 16px/1.4 var(--font); color: var(--ink-muted); font-variant-numeric: tabular-nums; text-wrap: balance; }
 .question-detail > span { flex: 1; min-width: 0; }
 .question-detail strong { color: var(--ink); font-weight: 700; }
-.question-trouble { display: flex; align-items: flex-start; gap: 8px; max-width: 34em; color: var(--danger); text-wrap: balance; }
-.question-trouble > svg { flex: none; margin-top: 2px; }
-.question-trouble .sw-link { --fg: var(--danger); font-size: inherit; }
+.question-detail > span > .sw-link { font-size: inherit; font-weight: 700; }
+/* A warning looks like one: the moving sign, and its yellow round the words. Red is for what must never be done. */
+.trouble {
+  --edge: #E2A32B; --wash: #FFF3D6;
+  display: flex; align-items: center; gap: 12px; box-sizing: border-box; max-width: 34em; padding: 10px 14px 10px 10px;
+  border: 2px solid var(--edge); border-radius: var(--r-panel); background: var(--wash); color: var(--ink); font: 500 16px/1.35 var(--font); text-wrap: pretty;
+}
+.trouble.is-stop { --edge: var(--danger); --wash: var(--danger-wash); }
+.trouble-words { display: grid; gap: 2px; min-width: 0; }
+.trouble strong { font-weight: 750; font-size: 17px; line-height: 1.25; color: var(--ink); }
+.trouble .sw-link { --fg: var(--ink); font-size: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 /* An answer that can't be used shakes its head. */
 .shake { animation: answer-shake 420ms cubic-bezier(.36, .07, .19, .97) both; }
 @keyframes answer-shake {
@@ -54,33 +72,34 @@
 }
 .question-actions { display: flex; flex-direction: column; gap: 4px; }
 .question-actions > .sw-button { width: 100%; }
+/* The one button that goes on can't be missed. */
+.question-actions .sw-button.large:not(.tone-quiet) { height: 60px; font-size: 20px; font-weight: 750; }
+.question-actions .sw-button.large:not(.tone-quiet) .sw-button-icon svg { width: 21px; height: 21px; }
+@media (max-width: 359px) { .question-actions .sw-button.large:not(.tone-quiet) { padding: 0 14px; font-size: 18px; } }
 
 /* On phones the button stays under the thumb, and the wheel gets what's left. The words change as it turns, and while a
-   payment is on its way, so they always have their room: the wheel between them stays where it is. */
+   payment is on its way, so they always have their room: the wheel between them stays where it is, and so does the button,
+   with or without a line above it. */
 @media (max-width: 1023px) {
   .question.has-wheel .question-detail { min-height: 2.8em; }
-  .question:has(.dial.runs-on) .question-head { min-height: calc(var(--page-title) * .98 + 71px); }
+  .question:has(.dial.runs-on) .question-head { min-height: calc(var(--page-title) * .98 + 12px + var(--sign-gap) + 73px); }
   .question-body:has(> .dial.runs-on) { min-height: 130px; }
-  .question.is-steady .question-foot { min-height: 144px; }
+  .question.is-steady .question-foot { min-height: 144px; display: flex; flex-direction: column; justify-content: flex-end; }
 }
 @media (max-width: 639px) {
   /* The wallet's two buttons share a row, when they fit one. */
-  .question.is-steady .question-actions { flex-flow: row wrap; }
+  .question.is-steady .question-actions { flex-flow: row wrap; min-height: 60px; }
   .question.is-steady .question-actions > .sw-button { width: auto; flex: 1 0 auto; }
   .question.is-steady .question-actions > .sw-button:first-child { flex-grow: 100; }
 }
 
-.question-art { flex: 1; display: flex; align-items: flex-end; min-height: 120px; padding: 0 var(--gutter) 20px; animation: question-in 420ms var(--ease-enter) both; }
-.question.has-art .question-foot { padding-top: 28px; }
-.wallet-tile-tilt { width: 104px; height: 104px; }
-.wallet-tile {
-  position: relative; display: grid; place-items: center; width: 104px; height: 104px; border-radius: 28px;
-  background: linear-gradient(135deg, var(--violet-light), var(--violet-dark)); box-shadow: 0 18px 34px -10px rgba(91, 60, 196, .45);
+/* With nothing to choose, the picture is the answer: what to do is said first, then shown as large as the room allows. */
+@media (max-width: 1023px) {
+  .question.is-bare .question-head { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .question.is-bare .question-ask { flex: 1; flex-direction: column-reverse; align-items: flex-start; justify-content: flex-end; gap: 12px; }
+  /* It takes the room that is left, and never pushes the words behind the button. */
+  .question.is-bare .question-ask > .pic { flex: 1 1 0; width: 100%; min-height: 0; max-height: clamp(112px, 30dvh, 236px); margin: auto; }
 }
-.wallet-tile-ping { position: absolute; top: 16px; right: 16px; display: flex; }
-/* Paper waiting to be printed on. */
-.blank-slip { width: min(260px, 70vw); box-shadow: 0 18px 32px -14px rgba(20, 33, 58, .18); }
-.blank-slip .sw-paper-rows > span { display: block; height: 34px; }
 
 /* Back, progress, close */
 .question-bar { flex: none; display: flex; align-items: center; justify-content: space-between; height: 60px; padding: env(safe-area-inset-top) calc(var(--page-right) - 12px) 0 calc(var(--page-left) - 12px); box-sizing: content-box; }
@@ -95,6 +114,7 @@
 /* Without a way out, the slots are still in the middle. */
 .question-bar-gap { width: 44px; }
 /* The payroll paper's punch slots: empty ahead of you, ringed where you are, punched behind you. */
+.question-count { display: flex; flex-direction: column; align-items: center; gap: 7px; font: 700 16px/1 var(--font); letter-spacing: -.01em; color: var(--ink); font-variant-numeric: tabular-nums; }
 .question-slots { display: flex; align-items: center; gap: 7px; }
 .question-slot {
   width: 9px; height: 15px; border-radius: 5px; box-sizing: border-box; background: transparent; border: 1.5px solid #B9C4B6;
@@ -107,6 +127,7 @@
    thumb is waiting at the bottom, so a window with room to spare has it above and below them, and none in between. */
 @media (min-width: 640px) {
   .question-bar { justify-content: flex-start; gap: 8px; padding-left: calc(var(--page-left) - 14px); }
+  .question-count { flex-direction: row; gap: 16px; font-size: 18px; }
   .question-bar > .question-bar-button:last-child { margin-left: 4px; }
   /* Typed answers and lists follow the question, and the button follows them. */
   .question.is-plain .question-body { flex: none; }
@@ -125,18 +146,18 @@
   /* Under the app's own bar a page starts where the others do. */
   .shell:not(.is-asking) .page-transition > .stage { margin-top: 0; }
   .question.has-wheel .question-detail { min-height: 1.4em; }
-  .question-help, .question-detail { font-size: 19px; }
+  .question-ask { gap: 18px; }
+  .question-help { font-size: 22px; }
+  .question-detail { font-size: 19px; }
   .question-body > .dial { --dial-band: 54; max-height: 560px; }
   .question-body > .dial.is-left { padding-left: 72px; }
   .question-body:has(> .dial.runs-on) { max-height: 330px; }
-  /* With nothing said above it, the button is still where it was. */
-  .question.is-steady .question-foot { min-height: 125px; display: flex; flex-direction: column; justify-content: flex-end; }
-  .question.has-art { justify-content: center; }
-  .question-art { flex: none; }
+  .question.is-steady .question-foot { min-height: 125px; }
+  .question.is-bare .question-ask > .pic { width: clamp(112px, 30dvh, 236px); margin: auto 0; }
 }
 /* With room for it, a title of one line keeps the space of two: the wheel is in the same place on every question. */
 @media (min-width: 640px) and (max-width: 1023px) and (min-height: 701px) {
-  .question.has-wheel .question-head, .question:has(.dial.runs-on) .question-head { min-height: calc(var(--page-title) * 1.96 + 24px); }
+  .question.has-wheel .question-head, .question:has(.dial.runs-on) .question-head { min-height: calc(var(--page-title) * 1.96 + 12px + var(--sign-gap) + var(--sign)); }
 }
 
 /* From `lg` every question's page is the same page. Two columns: the question on the left, and on the right the paper it
@@ -171,7 +192,8 @@
   .stage-main > .question:first-child { margin-top: var(--page-bar); }
 
   .question-head { padding: var(--page-top) 0 0 var(--gutter); }
-  .question-help { margin-top: 16px; font-size: 18px; }
+  .question-ask { gap: 18px; }
+  .question-help { font-size: 21px; }
   .question-notice { padding-right: 0; }
   .question-foot { position: static; padding: 8px 0 var(--page-foot) var(--gutter); background: none; }
   .question-detail { font-size: 18px; margin-bottom: 18px; }
@@ -180,7 +202,7 @@
 
   /* A wheel gets everything between a title of two lines and the button, whichever question it is turning for. */
   .question.has-wheel .question-body { min-height: 260px; }
-  .question.has-wheel .question-head { min-height: calc(var(--page-top) + var(--page-title) * 1.96 + 12px); }
+  .question.has-wheel .question-head { min-height: calc(var(--page-top) + var(--page-title) * 1.96 + var(--sign-gap) + var(--sign)); }
   /* With nothing said above it, the button is still where it is on every other wheel. */
   .question.has-wheel .question-foot { min-height: calc(var(--page-foot) + 108px); display: flex; flex-direction: column; justify-content: flex-end; }
   .question-body > .dial { --dial-band: 58; --dial-holes: 30; --dial-overrun: 800; --dial-flush: 1; max-height: none; overflow: visible; }
@@ -193,11 +215,12 @@
 @media (min-width: 1024px) and (max-height: 820px) {
   :root { --page-bar: 56px; --page-top: 10px; --page-foot: 28px; }
   .question-title { max-width: 14em; }
-  .question.has-wheel .question-head { min-height: calc(var(--page-top) + var(--page-title) + 46px); }
+  .question-help { font-size: 19px; }
+  .question.has-wheel .question-head { min-height: calc(var(--page-top) + var(--page-title) * .98 + var(--sign-gap) + var(--sign)); }
   /* A flatter ring: its choices tilt less, so they can be set larger than the title even here. */
   .question-body > .dial { --dial-holes: 40; }
   /* What's said about a payday can take two lines while it's on its way. */
-  .question:has(.dial.runs-on) .question-head { min-height: calc(var(--page-top) + var(--page-title) * .98 + 69px); }
+  .question:has(.dial.runs-on) .question-head { min-height: calc(var(--page-top) + var(--page-title) * .98 + var(--sign-gap) + var(--sign)); }
 }
 
 /* The paper beside a question. */
@@ -220,23 +243,20 @@
 @media (max-width: 1023px) and (max-height: 700px) {
   .question-bar { height: 50px; }
   .question-head { padding-top: 4px; }
-  .question-help { margin-top: 8px; font-size: 15px; }
-  .question-body { min-height: 190px; }
-  .question:has(.dial.runs-on) .question-head { min-height: calc(var(--page-title) * .98 + 56px); }
+  .question-ask { gap: 11px; }
+  .question-help { font-size: 16px; }
+  .question-body { min-height: 176px; }
+  .question:has(.dial.runs-on) .question-head { min-height: calc(var(--page-title) * .98 + 4px + var(--sign-gap) + 65px); }
   .question.is-plain .question-body { padding-top: 16px; }
   .question.is-steady .question-foot { min-height: 124px; }
   .question-foot { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
   .question-detail { margin-bottom: 10px; font-size: 15px; }
-  .question-actions > .sw-button.large { height: 50px; }
-  .blank-slip .sw-paper-rows > span:nth-child(n + 3) { display: none; }
+  .question-actions .sw-button.large:not(.tone-quiet) { height: 54px; }
+  .question-actions .sw-button.large.tone-quiet { height: 46px; }
 }
-/* A phone on its side has room for the words and the button, and nothing to spare for a second line or a picture. */
+/* A phone on its side has room for the words and the button, and nothing to spare for a second line or a large picture. */
 @media (min-width: 640px) and (max-width: 1023px) and (max-height: 480px) {
   .question-title { max-width: none; }
-  .question.has-art > .question-art { display: none; }
-}
-@media (max-width: 1023px) and (max-height: 600px) {
-  /* The words get the blank paper's room. */
-  .question.has-art:has(.blank-slip) > .question-art { display: none; }
-  .question.has-art:has(.blank-slip) > .question-foot { margin-top: auto; }
+  .question.is-bare .question-ask { flex-direction: row; align-items: center; justify-content: flex-start; }
+  .question.is-bare .question-ask > .pic { flex: none; width: var(--sign); height: var(--sign); margin: 0; }
 }

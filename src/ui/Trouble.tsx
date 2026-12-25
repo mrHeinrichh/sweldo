@@ -1,24 +1,39 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { CircleAlert } from 'lucide-react'
+import { useReducedMotion } from './hooks'
+import { Picture } from './Picture'
+import { showAboveButton } from './scroll'
 import './question.css'
 
 /**
- * What went wrong and what to do about it, on the line above the button. In the same voice as a typed answer's: red,
- * and one shake each time it happens. Nothing on the page moves to make room for it.
+ * A warning, right beside the button that ran into it: the sign everybody knows, what's wrong in bold, and what to do
+ * about it. It shakes each time it happens, and is never left behind the button. `stop` is for what must never be done, like handing over a secret key.
  */
-export function Trouble({ text, trigger, children }: { text: string; trigger: unknown; children?: ReactNode }) {
-  const line = useRef<HTMLSpanElement>(null)
+export function Trouble({ title, text, trigger, stop = false, children }: {
+  /** What's wrong. Left out when `text` is all there is to say. */
+  title?: string
+  text: string
+  trigger: unknown
+  stop?: boolean
+  /** Something to press that helps. */
+  children?: ReactNode
+}) {
+  const box = useRef<HTMLSpanElement>(null)
+  const still = useReducedMotion()
   useEffect(() => {
-    const node = line.current
+    const node = box.current
     if (!node) return
     node.classList.remove('shake')
     void node.offsetWidth // restart the animation
     node.classList.add('shake')
-  }, [trigger])
+    showAboveButton(node, !still)
+  }, [trigger]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <span ref={line} className="question-trouble" role="alert">
-      <CircleAlert size={18} />
-      <span>{text}{children && <> {children}</>}</span>
+    <span ref={box} className={`trouble ${stop ? 'is-stop' : ''}`} role="alert">
+      <Picture name={stop ? 'stop' : 'warning'} size={38} />
+      <span className="trouble-words">
+        {title && <strong>{title}</strong>}
+        <span>{text}{children && <> {children}</>}</span>
+      </span>
     </span>
   )
 }

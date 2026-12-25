@@ -43,9 +43,10 @@
 
 @media (max-width: 359px) { .top-bar-row { gap: 4px; } }
 
-.wrong-network { background: var(--caution-wash); padding: 10px 0; }
-.wrong-network-row { display: flex; align-items: center; gap: var(--s-sm); }
-.wrong-network-row svg { color: var(--caution); flex: none; }
+.wrong-network { padding: 10px 0; border-bottom: 2px solid #E2A32B; background: #FFF3D6; }
+.wrong-network-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.wrong-network-row p { flex: 1 1 200px; margin: 0; font: 500 16px/1.35 var(--font); color: var(--ink); text-wrap: pretty; }
+.wrong-network-row strong { font-weight: 750; }
 
 /* Scrolling page area */
 .shell-main { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }

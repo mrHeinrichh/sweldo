@@ -8,7 +8,7 @@ import { useWallet } from './wallet'
 import { localTestFaucet, requestTestUsdc, type TestFaucet, type TestFundingReceipt } from '../lib/test-faucet'
 import type { TransactionPhase } from '../lib/transaction-progress'
 
-// Port of AccountSetupCubit: the "Get free test XLM" and "Enable USDC"
+// Port of AccountSetupCubit: the "Get free money" and "Enable USDC"
 // prompts, plus balances for the payroll coverage check.
 
 type AccountState = {
