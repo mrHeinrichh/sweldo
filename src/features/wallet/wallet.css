@@ -63,9 +63,13 @@
 .wallet-scan { display: flex; align-items: center; gap: 36px; }
 
 /* A new wallet: one line of paper, where the money is seen to land. */
-.new-wallet-line { display: flex; align-items: center; gap: var(--s-md); min-height: 68px; padding: 8px var(--s-lg); }
+.new-wallet-line { display: flex; align-items: center; gap: var(--s-md); min-height: 68px; padding: 8px var(--s-lg); white-space: nowrap; }
 .new-wallet-amount { margin-left: auto; font: 750 23px/1.2 var(--font); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .new-wallet-amount.is-in { color: var(--payday); animation: countdown-count 320ms var(--ease-enter); }
+@media (max-width: 359px) {
+  .new-wallet-line { gap: 8px; padding-inline: 12px; }
+  .new-wallet-amount { font-size: 19px; }
+}
 
 .connect-qr { flex: none; box-sizing: border-box; width: 268px; height: 268px; padding: 16px; background: #fff; border: 2px solid var(--ink); border-radius: 20px; }
 .connect-qr svg { display: block; width: 100%; height: 100%; }
