@@ -357,6 +357,18 @@ is never shown as it is ("Failed to fetch").
 **Toasts** are for something that finished and needs nothing. They never cover a button: from the top on
 phones and tablets, and at the foot of the paper's column from `lg`.
 
+**Never an empty screen** (`app/Lost.tsx`, `lib/again.ts`). A new version of Sweldo takes the files of the one
+before away, and slow internet can lose one too.
+
+- The pages everybody goes through (`EmployerPage`, `PayrollFlow`, `EmployeePage`, `FeedbackPage`) come with the
+  app, so nobody gets stuck between "Payroll locked." and the feedback. Only pages few people open load on their own.
+- A file that doesn't come is asked for twice. Then the site opens again by itself, once a minute at most.
+- What's left ends on "This page didn’t open.", with one button: "Try again". It checks that Sweldo answers
+  before it opens the page again. So does a mistake in the code.
+- `index.html` says the same in plain HTML, for when the app itself didn't come or the browser is too old for it.
+- Browsers are asked not to translate the page. They swap the text for their own, so amounts stop changing and
+  the next question breaks.
+
 **Sheets and dialogs.** Dialogs on wide screens, bottom sheets on phones. A sheet that is
 signing something can't be dismissed by tapping outside it. Their buttons are the app's own, with the one
 that does it first and what it does in its words: "Choose Feb 25", "Cancel 8 payouts", never "OK". On the
@@ -398,5 +410,6 @@ stock people, hands, multiple phones, distorted devices, garbled text, all-caps 
   is around them, not between them.
 - It reads cleanly without the accent colour.
 - The button that goes on is on screen without scrolling, with an error showing too.
+- It still says what to do when something it needs doesn't load.
 - It works at 320 x 568, 390pt, 768 x 1024, 1280 x 593, 1366 x 657 and 1440px, with the keyboard open, with keyboard only, and with
   reduced motion.

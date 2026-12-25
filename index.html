@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" translate="no" class="notranslate">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/favicon.png" />
@@ -9,6 +9,8 @@
     <meta name="theme-color" content="#F2F5F0" />
     <link rel="preload" href="/fonts/Archivo-800.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="preload" href="/fonts/Archivo-400.ttf" as="font" type="font/ttf" crossorigin />
+    <!-- A translated page keeps showing amounts that have changed since, and breaks at the next question. -->
+    <meta name="google" content="notranslate" />
     <title>Sweldo</title>
   </head>
   <body>
@@ -16,9 +18,22 @@
       <div role="status" style="min-height:100dvh;display:grid;place-content:center;gap:16px;text-align:center;background:#F2F5F0;color:#14213A;font:16px/1.5 system-ui;padding:24px;box-sizing:border-box">
         <svg width="44" height="44" viewBox="0 0 44 44" style="margin:auto;color:#5B3CC4" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="currentColor" stroke-width="3" opacity=".2"/><circle cx="22" cy="22" r="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="35 113"><animateTransform attributeName="transform" type="rotate" from="0 22 22" to="360 22 22" dur="1.2s" repeatCount="indefinite"/></circle></svg>
         <strong>Opening Sweldo</strong>
-        <span>Getting your payroll workspace ready.<br />Choose your role to get started.</span>
+        <span>One moment.</span>
+        <span style="opacity:0;animation:late 300ms 12s forwards">Your internet is slow. Keep this page open.</span>
       </div>
     </div>
+    <style>body { margin: 0 } @keyframes late { to { opacity: 1 } }</style>
+    <script>
+      // The app itself didn't come, or this browser is too old to run it. Nothing else on this page could say so.
+      addEventListener('error', function (event) {
+        var opening = document.querySelector('#root > [role=status]')
+        var missing = event.target && event.target.tagName === 'SCRIPT'
+        var broken = String(event.filename).indexOf(location.origin + '/assets/') === 0
+        if (!opening || !(missing || broken)) return
+        opening.innerHTML = '<strong style="font-size:26px;line-height:1.15">Sweldo didn’t open.</strong><span>' + (missing ? 'Check your internet' : 'Update your browser') + ', then press Try again.</span><button type="button" style="margin:8px auto 0;padding:0 32px;min-height:56px;border:0;border-radius:99px;background:#5B3CC4;color:#fff;font:700 18px/1 system-ui;cursor:pointer">Try again</button>'
+        opening.querySelector('button').onclick = function () { location.reload() }
+      }, true)
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

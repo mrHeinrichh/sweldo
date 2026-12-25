@@ -44,6 +44,8 @@ const stamp = (date: Date) => date.toISOString().slice(0, 19).replace('T', ' ').
 
 async function record(testId: string) {
   const [{ record: start }, { pack }] = await Promise.all([import('rrweb'), import('@rrweb/packer')])
+  // Here before the first picture is taken, in case a new version of Sweldo replaces the files until then.
+  void import('modern-screenshot').catch(() => {})
   // Agreeing or starting over may have happened while the code loaded.
   if (testSharing.state()?.testId !== testId || recording?.testId !== testId) return
   const started = stamp(new Date())

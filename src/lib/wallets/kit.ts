@@ -1,4 +1,5 @@
 import { Networks } from '@stellar/stellar-sdk'
+import { needed } from '../again'
 import { FreighterMissingError } from './freighter-extension'
 import { walletName } from './names'
 import { kitAccount, signWithKit, type KitTransport, type KitWalletKind } from './signing'
@@ -35,9 +36,9 @@ async function bounded<T>(request: Promise<T>, milliseconds: number, silence: st
 /** Load only the two scoped kit modules, and only when a wallet is used. */
 async function transport(): Promise<KitTransport> {
   kitPromise ??= (async () => {
-    const { StellarWalletsKit } = await import('@creit.tech/stellar-wallets-kit/sdk')
-    const { VarialModule } = await import('@creit.tech/stellar-wallets-kit/modules/varial')
-    const { xBullModule } = await import('@creit.tech/stellar-wallets-kit/modules/xbull')
+    const { StellarWalletsKit } = await needed(() => import('@creit.tech/stellar-wallets-kit/sdk'))
+    const { VarialModule } = await needed(() => import('@creit.tech/stellar-wallets-kit/modules/varial'))
+    const { xBullModule } = await needed(() => import('@creit.tech/stellar-wallets-kit/modules/xbull'))
     StellarWalletsKit.init({ modules: [new VarialModule(), new xBullModule()], network: Networks.TESTNET })
     const api: KitTransport = {
       async address(kind, requestAccess) {

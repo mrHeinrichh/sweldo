@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Camera, Check, ImageUp, ScanLine, ShieldCheck, X } from 'lucide-react'
+import { needed } from '../../lib/again'
 import { parseWalletQr } from '../../lib/wallet-qr'
 import { Button, IconButton } from '../../ui/Button'
 import { Sheet } from '../../ui/Sheet'
@@ -93,7 +94,7 @@ function Scanner({ active, onClose, onAddress, onManual }: {
       return
     }
     try {
-      const { default: decode } = await import('jsqr')
+      const { default: decode } = await needed(() => import('jsqr'))
       if (generation.current !== id) return
       const next = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } })
       if (generation.current !== id) { next.getTracks().forEach((track) => track.stop()); return }
@@ -163,7 +164,7 @@ function Scanner({ active, onClose, onAddress, onManual }: {
     let objectUrl: string | null = null
     try {
       if (!/^image\/(png|jpeg|webp|gif|bmp)$/.test(file.type) || file.size > 10_000_000) throw new Error('Choose a PNG, JPG, WebP, GIF or BMP image under 10 MB.')
-      const { default: decode } = await import('jsqr')
+      const { default: decode } = await needed(() => import('jsqr'))
       if (generation.current !== id) return
       objectUrl = URL.createObjectURL(file)
       const image = new Image()

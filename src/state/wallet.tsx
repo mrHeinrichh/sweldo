@@ -53,6 +53,8 @@ const WalletContext = createContext<WalletContextValue | null>(null)
 const RECHECK_MS = 1500
 /** How long a connected wallet is looked into before going on. Long enough for slow internet: an empty one is offered its free money right there. */
 const LOOK_MS = 8000
+/** Everything the page itself needs comes first. */
+const PRELOAD_MS = 4000
 /** Test Net is what people get stuck on, so that it worked stays in front of them for this long at least. */
 const SWITCHED_MS = 1200
 const inTime = <T,>(work: Promise<T>) => Promise.race([work, new Promise<never>((_, reject) => { window.setTimeout(() => reject(new Error('Still looking.')), LOOK_MS) })])
@@ -118,6 +120,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     })
     return () => { cancelled = true; controller.abort(); window.clearTimeout(timeout); off() }
   }, [enter])
+
+  // On a computer, the wallets' code comes along once the page has settled, so it's here when somebody connects.
+  useEffect(() => {
+    if (wallets.isMobileBrowser()) return
+    const timer = window.setTimeout(() => wallets.preloadWallet('freighter-extension'), PRELOAD_MS)
+    return () => window.clearTimeout(timer)
+  }, [])
 
   const openSheet = useCallback(() => {
     setProblem(null)
