@@ -11,10 +11,10 @@ type Cut = 'desktop' | 'phone'
  */
 const STEPS = [
   { at: 3, title: 'Connect your wallet' },
-  { at: 11.9, title: 'Say who you’re paying' },
-  { at: 20.95, title: 'Turn the wheel' },
-  { at: 26.55, title: 'Lock it with one signature' },
-  { at: 40, title: 'Claim it on payday' },
+  { at: 16, title: 'Say who you’re paying' },
+  { at: 23.85, title: 'Turn the wheel' },
+  { at: 29.45, title: 'Lock it in' },
+  { at: 42.35, title: 'Claim it on payday' },
 ]
 const VIDEO: Record<Cut, { src: string; poster: string; label: string }> = {
   desktop: { src: '/tutorial/sweldo-tutorial-desktop.mp4', poster: '/tutorial/sweldo-tutorial-desktop.jpg', label: 'On a computer' },

@@ -1,57 +1,61 @@
 WEBVTT
 
 1
-00:00:00.400 --> 00:00:03.050
+00:00:00.350 --> 00:00:02.950
 Here's how to use Sweldo, step by step.
 
 2
-00:00:03.050 --> 00:00:07.100
-Step one: pick Paying my team, then connect your Stellar wallet.
+00:00:02.950 --> 00:00:06.600
+Step one: pick Pay my team, and connect your Varial wallet.
 
 3
-00:00:07.100 --> 00:00:09.250
-Varial and xBull both work.
+00:00:06.600 --> 00:00:08.700
+Switch Varial to Test Net.
 
 4
-00:00:09.250 --> 00:00:11.950
-If yours is new, get free test money.
+00:00:08.700 --> 00:00:13.400
+Account 1, the gear, Network, then Test Net.
 
 5
-00:00:11.950 --> 00:00:17.130
-Step two: say who you're paying. Their name, their wallet address, and how much they get.
+00:00:13.750 --> 00:00:16.050
+New wallet? Get free test money.
 
 6
-00:00:17.400 --> 00:00:20.830
-Paying more people? Add them here, or import a list.
+00:00:16.050 --> 00:00:21.200
+Step two: say who you're paying. Their name, their wallet address, and how much they get.
 
 7
-00:00:21.100 --> 00:00:26.180
-Step three: turn the wheel. How often, how many paydays, and when the first one is.
+00:00:21.200 --> 00:00:23.580
+Press Next after each answer.
 
 8
-00:00:26.700 --> 00:00:28.780
-Step four: check it over.
+00:00:23.950 --> 00:00:29.030
+Step three: turn the wheel. How often, how many paydays, and when the first one is.
 
 9
-00:00:29.150 --> 00:00:31.530
-Then lock it with one signature.
+00:00:29.550 --> 00:00:31.630
+Step four: check it over.
 
 10
-00:00:31.600 --> 00:00:36.080
-Stellar closes a ledger every five seconds, so it's locked in moments.
+00:00:31.650 --> 00:00:34.380
+Then lock it, and approve it in Varial.
 
 11
-00:00:36.550 --> 00:00:39.770
-Now the pay waits on Stellar, not with Sweldo.
+00:00:34.750 --> 00:00:37.430
+Stellar locks it in about five seconds.
 
 12
-00:00:40.450 --> 00:00:45.500
-Step five: on payday, your worker opens My pay and claims it in one tap.
+00:00:38.150 --> 00:00:41.270
+One more step: answer four quick questions.
 
 13
-00:00:48.400 --> 00:00:50.450
-It goes straight to their wallet.
+00:00:42.800 --> 00:00:47.150
+Step five: on payday, your worker opens My pay, and claims it.
 
 14
-00:00:52.450 --> 00:00:56.000
+00:00:49.300 --> 00:00:51.350
+It goes straight to their wallet.
+
+15
+00:00:53.200 --> 00:00:56.750
 That's it. Sweldo: payroll that keeps its promise.
