@@ -81,7 +81,7 @@ export function payrollTerms(operation: LedgerOperation, employer: string) {
   return { employee: worker.destination, unlockAt: new Date(deadline).toISOString(), asset: operation.asset, amount: operation.amount }
 }
 
-async function mapLimited<T, U>(items: T[], work: (item: T) => Promise<U>): Promise<U[]> {
+export async function mapLimited<T, U>(items: T[], work: (item: T) => Promise<U>): Promise<U[]> {
   const result: U[] = new Array(items.length)
   let index = 0
   await Promise.all(Array.from({ length: Math.min(4, items.length) }, async () => {

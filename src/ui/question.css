@@ -212,6 +212,7 @@
 .slip.is-open { height: 100%; }
 .slip.is-open > .sw-paper { display: flex; flex-direction: column; height: auto; max-height: 100%; }
 .slip.is-open .sw-paper-body, .slip.is-open .sw-paper-rows { min-height: 0; }
+.slip.is-open .slip-head { flex: none; }
 .slip.is-open .sw-paper-rows { overflow-y: auto; }
 .stage.is-flowing .slip.is-open { height: auto; }
 

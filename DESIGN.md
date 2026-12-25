@@ -177,6 +177,10 @@ it out loud: "Liza Mendoza gets 120 XLM in 6 paydays of 20 XLM, every month from
   questions is finished: it feeds up level with the title and stays there through the lock and the stamp.
 - One line above the button, one thing at a time, the most urgent first: how the last try went, an
   answer that can't be used, a wallet that isn't set up, then whether the wallet covers it.
+- That last line opens into its numbers (`FundingBreakdown`): what it takes, what the wallet can spend, and
+  what is short or left over, with the pay and the XLM kept apart. One hole to a need, punched once it's
+  covered. It is open from the start when something is short. Numbers Stellar didn't confirm just now carry
+  their time and never say covered. The amounts are exact here, unlike everywhere else: it is a sum to check.
 - One button, and it does whatever comes next: connect, add the wallet that's missing, get test XLM,
   lock. Never a disabled button with the reason somewhere else.
 - It fits a laptop or a small phone without scrolling, with the button in view.

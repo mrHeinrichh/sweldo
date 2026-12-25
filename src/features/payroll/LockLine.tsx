@@ -1,21 +1,21 @@
+import { payrollNeeds } from '../../lib/wallet-funds'
 import { useAccount } from '../../state/account'
-import { formatUnits, roughUnits } from '../../state/amount'
 import { usePayrollForm } from '../../state/payroll-form'
+import { FundingBreakdown } from './FundingBreakdown'
 
-/** Whether this wallet can pay for it all, said in one line. */
+/** Whether this wallet can pay for it all: one line, and the numbers behind it. */
 export function Coverage() {
-  const { cover } = usePayrollForm()
-  const { assetCode } = useAccount()
-  if (!cover) return <>Checking this wallet’s Testnet balance.</>
-  if (!cover.short) return <>Your wallet covers it, with {roughUnits(cover.spare, 'less')} {assetCode} to spare.</>
-  const by = `Short by ${roughUnits(cover.short.units, 'more')} ${cover.short.of === 'xlm' ? 'XLM' : assetCode}`
+  const { cover, totalLockedUnits, balanceCount } = usePayrollForm()
+  const { balances, asset, assetCode, checkedAt, checking, unanswered, refresh } = useAccount()
   return (
-    <span className="is-short">
-      {cover.freeXlmCovers
-        ? `${by}. More test XLM is free, and has no real value.`
-        : cover.short.of === 'xlm'
-          ? `${by}, counting the ${formatUnits(cover.reserves)} XLM Stellar holds until each payday is claimed.`
-          : `${by}.`}
-    </span>
+    <FundingBreakdown
+      funds={balances && payrollNeeds(balances, { total: totalLockedUnits, paydays: balanceCount, native: asset.isNative() })}
+      cover={cover}
+      asset={assetCode}
+      checkedAt={checkedAt}
+      checking={checking}
+      unanswered={unanswered}
+      onRefresh={refresh}
+    />
   )
 }

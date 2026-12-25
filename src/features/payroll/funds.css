@@ -1,0 +1,71 @@
+/* The line about the wallet, and the subtraction behind it. */
+.funds-detail { container-type: inline-size; }
+.funds-line {
+  position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; max-width: 480px; padding: 0; border: 0; background: none;
+  color: inherit; font: inherit; font-variant-numeric: inherit; text-align: left; text-wrap: balance; cursor: pointer;
+}
+.funds-line::after { content: ''; position: absolute; inset: -11px -8px; }
+.funds-line > svg { flex: none; color: var(--ink-faint); transition: transform 240ms var(--ease-move); }
+.funds-line > svg.open { transform: rotate(180deg); }
+.funds-line.is-short { color: var(--caution); }
+.funds-line:focus-visible { outline: 2px solid var(--stamp); outline-offset: 4px; border-radius: 4px; }
+@media (hover: hover) { .funds-line:hover > svg { color: var(--stamp); } }
+.funds-again { padding: 0; border: 0; background: none; cursor: pointer; font-size: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+
+/* The wheel's strip laid flat, one hole to a need: punched once the wallet covers it. */
+.funds { --line: 22px; max-width: 480px; padding-top: 10px; }
+.funds-need { display: grid; grid-template-columns: 38px minmax(0, 1fr); column-gap: 14px; }
+.funds-strip { display: grid; place-items: center; background: #fff; border: 1px solid var(--rule); }
+.funds-need + .funds-need .funds-strip { border-top: 0; background: var(--greenbar); }
+.funds-need:first-child .funds-strip { border-radius: 8px 8px 0 0; }
+.funds-need:nth-last-child(2) .funds-strip { border-radius: 0 0 8px 8px; }
+.funds-need:first-child:nth-last-child(2) .funds-strip { border-radius: 8px; }
+.funds dl { margin: 0; padding: 6px 0; font: 500 15px/1.35 var(--font); }
+.funds-need + .funds-need dl { border-top: 1px solid var(--rule); }
+.funds dl > div { display: flex; align-items: baseline; gap: 6px; min-height: var(--line); }
+.funds dl > div::before { content: ''; order: 1; flex: 1; min-width: 4px; border-bottom: 2px dotted color-mix(in srgb, var(--ink) 18%, transparent); }
+.funds dt { flex: none; }
+.funds dd { order: 2; margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
+.funds .is-need { color: var(--ink); font-weight: 700; }
+.funds .is-total { min-height: calc(var(--line) + 4px); margin-top: 3px; padding-top: 3px; border-top: 1px solid var(--ink); }
+.funds .is-short { font-weight: 700; }
+.funds.is-old dl { opacity: .62; }
+.funds-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 8px; }
+.funds-foot p { margin: 0; font: 400 14px/1.45 var(--font); text-wrap: pretty; }
+.funds-foot p > span { white-space: nowrap; }
+.funds-foot .sw-icon-button { border-radius: 50%; }
+/* The fold cuts off what sticks out of it, so this button keeps its ring inside and lights up without a shadow. */
+.funds-foot .sw-icon-button:focus-visible { outline-offset: -2px; }
+.funds-foot .sw-icon-button:not(:disabled):hover { box-shadow: none; }
+
+/* With room for it, the two needs stand side by side, and so do what an XLM payroll takes and what there is. */
+@container (min-width: 580px) {
+  .funds-line { justify-content: flex-start; max-width: none; gap: 8px; }
+  .funds { display: grid; grid-template-columns: minmax(0, .86fr) minmax(0, 1fr); column-gap: 24px; max-width: 624px; }
+  .funds-need { column-gap: 12px; }
+  .funds-need .funds-strip, .funds-need:first-child .funds-strip, .funds-need:nth-last-child(2) .funds-strip { border: 1px solid var(--rule); border-radius: 8px; }
+  .funds-need + .funds-need dl { border-top: 0; }
+  .funds-need:first-child:nth-last-child(2), .funds-foot { grid-column: 1 / -1; }
+  .funds-need:first-child:nth-last-child(2) dl { display: grid; grid-auto-flow: column; grid-template: repeat(3, auto) / 1fr 1fr; column-gap: 24px; }
+}
+/* On the smallest phones the strip gives way, so an amount keeps its unit beside it. */
+@container (max-width: 300px) {
+  .funds-need { grid-template-columns: 30px minmax(0, 1fr); column-gap: 10px; }
+  .funds dl > div { gap: 4px; }
+  .funds dl > div::before { min-width: 0; }
+}
+
+@media (max-width: 1023px) and (max-height: 700px) {
+  .funds { --line: 20px; padding-top: 6px; }
+  .funds dl { padding: 4px 0; font-size: 14px; }
+  .funds-foot { padding-top: 6px; }
+  .funds-foot p { font-size: 13px; }
+}
+/* On a low screen the numbers and the button stay in reach, over the end of the sentence. None of it shows through them. */
+.question-foot:has(.funds-line[aria-expanded='true']) { background: linear-gradient(transparent, var(--paper) 10px); }
+@media (min-width: 1024px) {
+  .question-foot:has(.funds-line[aria-expanded='true']) { position: sticky; bottom: 0; background: var(--paper); box-shadow: 0 -8px 8px var(--paper); }
+}
+/* Too low for both the numbers and the payroll: the page scrolls as one piece. */
+@media (max-width: 1023px) and (max-height: 560px) { .question-foot:has(.funds-line[aria-expanded='true']) { position: static; } }
+@media (prefers-reduced-motion: reduce) { .funds-line > svg { transition: none; } }

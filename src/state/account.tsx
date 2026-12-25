@@ -14,6 +14,12 @@ import type { TransactionPhase } from '../lib/transaction-progress'
 type AccountState = {
   address: string | null
   balances: WalletBalances | null
+  /** When Stellar last said what this wallet holds. */
+  checkedAt: number | null
+  /** Asking Stellar right now. */
+  checking: boolean
+  /** The last time it was asked, no answer came: what's shown is from `checkedAt`. */
+  unanswered: boolean
   needsTrustline: boolean
   funding: boolean
   enabling: boolean
@@ -38,12 +44,14 @@ type AccountContextValue = AccountState & {
   fundAsset: () => void
 }
 
-const EMPTY: AccountState = { address: null, balances: null, needsTrustline: false, funding: false, enabling: false, error: null, faucet: null, fundingAsset: false, fundingReceipt: null }
+const EMPTY: AccountState = { address: null, balances: null, checkedAt: null, checking: false, unanswered: false, needsTrustline: false, funding: false, enabling: false, error: null, faucet: null, fundingAsset: false, fundingReceipt: null }
 const AccountContext = createContext<AccountContextValue | null>(null)
 type Scope = { address: string | null; asset: Asset }
 
 /** Coming back to the page looks again, but not at every click between windows. */
 const LOOK_AGAIN_MS = 5000
+/** After this, no answer is the answer. One that still comes is used. */
+const ANSWER_MS = 15_000
 
 export function AccountProvider({ children, assetOverride }: { children: ReactNode; assetOverride?: Asset }) {
   const { session, isNew, setNew } = useWallet()
@@ -65,16 +73,28 @@ export function AccountProvider({ children, assetOverride }: { children: ReactNo
   }, [])
 
   const lookedAt = useRef(0)
+  const looks = useRef(0)
   const check = useCallback(async (target: Scope) => {
     const { address, asset } = target
     if (!address) return
+    const look = looks.current += 1
     lookedAt.current = Date.now()
+    /** Only the last look says how looking went. */
+    const settle = (unanswered: boolean) => { if (looks.current === look) patch(target, { checking: false, ...(unanswered && { unanswered }) }) }
+    // Out of sight, the page is cut off from Stellar, and coming back asks again.
+    const patience = window.setTimeout(() => { if (!document.hidden) settle(true) }, ANSWER_MS)
+    patch(target, { checking: true })
     try {
       const balances = await readInSight(() => getBalances(address, asset))
       if (current.current !== target) return
       setNew(address, balances === null)
-      patch(target, { balances, needsTrustline: balances?.trusted === false })
-    } catch { /* a failed lookup must not block the page */ }
+      patch(target, { balances, checkedAt: Date.now(), unanswered: false, needsTrustline: balances?.trusted === false })
+      settle(false)
+    } catch {
+      settle(true) // it must not block the page
+    } finally {
+      window.clearTimeout(patience)
+    }
   }, [patch, setNew])
 
   useEffect(() => {

@@ -77,6 +77,30 @@ export const LOW_FUNDS_TIP = 'If Varial says “Insufficient funds”, press Got
 export const lowFundsTip = (kind: WalletKind | undefined, balances: WalletBalances | null) =>
   kind === 'freighter-extension' && mayBeBehind(balances) ? ` ${LOW_FUNDS_TIP}` : ''
 
+/** What a payroll takes of one asset, held against what the wallet can spend of it. In stroops. */
+export type PayrollNeed = { of: 'xlm' | 'asset'; required: bigint; available: bigint; shortfall: bigint }
+
+export type PayrollNeeds = {
+  /** What the employees get, in the payroll's own asset. */
+  payroll: bigint
+  /** The XLM Stellar holds until the paydays are claimed or cancelled. */
+  reserves: bigint
+  fees: bigint
+  /** One for each asset it's paid with, the payroll's own first. In an XLM payroll everything comes out of the same XLM. */
+  needs: PayrollNeed[]
+}
+
+type PayrollSize = { total: bigint; paydays: number; native: boolean }
+
+/** Everything a payroll takes from a wallet, one need at a time. `total` is in stroops. */
+export function payrollNeeds(balances: WalletBalances, { total, paydays, native }: PayrollSize): PayrollNeeds {
+  const reserves = BigInt(paydays) * PAYDAY_RESERVE
+  const fees = BigInt(paydays) * PAYDAY_FEE
+  const need = (of: PayrollNeed['of'], required: bigint, available: bigint) => ({ of, required, available, shortfall: required > available ? required - available : 0n })
+  const xlm = need('xlm', reserves + fees + (native ? total : 0n), spendable(balances))
+  return { payroll: total, reserves, fees, needs: native ? [xlm] : [need('asset', total, units(balances.asset)), xlm] }
+}
+
 export type PayrollCover = {
   covered: boolean
   /** How much more it takes, in stroops, and of what. */
@@ -90,17 +114,16 @@ export type PayrollCover = {
 }
 
 /** Whether a wallet can pay for a payroll, before anybody is asked to approve it. `total` is in stroops. */
-export function payrollCover(balances: WalletBalances, { total, paydays, native }: { total: bigint; paydays: number; native: boolean }): PayrollCover {
-  const reserves = BigInt(paydays) * PAYDAY_RESERVE
-  const xlmShort = reserves + BigInt(paydays) * PAYDAY_FEE + (native ? total : 0n) - spendable(balances)
-  const assetShort = native ? 0n : total - units(balances.asset)
-  const short = assetShort > 0n ? { units: assetShort, of: 'asset' as const } : xlmShort > 0n ? { units: xlmShort, of: 'xlm' as const } : null
+export function payrollCover(balances: WalletBalances, payroll: PayrollSize): PayrollCover {
+  const { reserves, needs } = payrollNeeds(balances, payroll)
+  const missing = needs.find((need) => need.shortfall > 0n)
+  const [own] = needs
   return {
-    covered: short === null,
-    short,
-    spare: native ? (xlmShort < 0n ? -xlmShort : 0n) : assetShort < 0n ? -assetShort : 0n,
+    covered: !missing,
+    short: missing ? { units: missing.shortfall, of: missing.of } : null,
+    spare: own.available > own.required ? own.available - own.required : 0n,
     reserves,
-    freeXlmCovers: short?.of === 'xlm' && balances.xlm < FREE_XLM && xlmShort <= units(FREE_XLM),
+    freeXlmCovers: missing?.of === 'xlm' && balances.xlm < FREE_XLM && missing.shortfall <= units(FREE_XLM),
   }
 }
 

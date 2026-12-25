@@ -3,6 +3,14 @@
 @media (max-width: 1023px) and (min-height: 640px) { .log-view .question-head { padding-top: 14px; } }
 @media (max-width: 1023px) and (min-height: 701px) { .log-view .question-head { padding-top: 24px; } }
 
+/* The line above the button changes while a file is saved. The button stays where it is. */
+.log-file { display: flex; align-items: flex-end; min-height: 2.8em; }
+/* Part of the sentence about the records, and as big as its words. A finger gets a bit more room. */
+.log-clear { position: relative; display: inline; padding: 0; border: 0; background: none; cursor: pointer; font-size: inherit; line-height: inherit; white-space: nowrap; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.log-clear::after { content: ''; position: absolute; inset: -10px -8px; }
+.log-clear:hover { text-decoration-thickness: 2px; }
+.log-clear:disabled { color: var(--ink-faint); text-decoration: none; cursor: default; }
+
 .sw-paper-rows > .log-lines { margin: 0; padding: 0; list-style: none; background: none; }
 .log-lines > li { background: #fff; }
 .log-lines > li:nth-child(odd) { background: var(--greenbar); }
@@ -18,6 +26,15 @@ button.log-line-row:focus-visible { outline: 2px solid var(--stamp); outline-off
 
 /* Ringed violet, as the questions mark where you are. Green stays for money that's ready. */
 .log-lines .sw-punch.is-ready { background: #fff; border-color: var(--stamp); }
+
+/* The totals, with dots to lead from a name to its number, as printed on a ledger. */
+.sw-paper-rows > .log-tally { padding: 14px var(--s-lg) 16px; border-bottom: 1px solid var(--rule); background: #fff; }
+.log-tally dl { margin: 0 0 10px; }
+.log-tally p { text-wrap: pretty; }
+.log-tally dl > div { display: flex; align-items: baseline; gap: 8px; min-height: 28px; }
+.log-tally dl > div::before { content: ''; order: 1; flex: 1; border-bottom: 2px dotted color-mix(in srgb, var(--ink) 20%, transparent); }
+.log-tally dt { font: 500 16px/1.4 var(--font); color: var(--ink); }
+.log-tally dd { order: 2; margin: 0; font: 700 17px/1.4 var(--font); color: var(--ink); font-variant-numeric: tabular-nums; }
 
 /* A record prints itself left to right, in jumps, the way a line printer lays type down. */
 .log-line.is-new .log-line-row > * { animation: log-print 320ms steps(9) both; }
