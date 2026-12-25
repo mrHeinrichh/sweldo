@@ -39,7 +39,11 @@ Google Form with the links already in it.
 
 Nothing is sent before someone agrees. After they disconnect, only a step that was still waiting from
 before is sent. Passwords, recovery phrases and names typed into a payroll are never sent: in the
-screenshots and the recording those names show as dots.
+screenshots and the recording those names show as dots, and so does anything in the wallet field that
+isn't an address, like a secret key pasted there by mistake.
+
+Recordings made before 25 December 2026 did keep the names people typed, because the recorder was asked
+about password fields only. Treat those recordings as holding names.
 
 Screenshots and the recording capture only the Sweldo page, never other tabs, other apps or the wallet's
 own window, so the browser asks no permission for them. They are listed in "Can we keep your test?",

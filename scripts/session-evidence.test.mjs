@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createTestSharing, SHARING_KEY } from '../src/lib/sharing/share.ts'
-import { createEvidence, hideText, MOST_WAITING, namesPattern } from '../src/lib/sharing/evidence.ts'
+import { createEvidence, hideText, hideTyped, isPrivate, MOST_WAITING, namesPattern } from '../src/lib/sharing/evidence.ts'
 
 // Screenshots and a recording of the Sweldo page go to a tester's folder, but
 // only once they have one, only ever as their own, and never with a name typed
@@ -82,4 +82,20 @@ test('names typed into a payroll never show, anywhere on the page', () => {
   assert.equal(hideText('  ', names, true), '  ')
   assert.equal(namesPattern(['', 'A']), null, 'a single letter would hide every word on the page')
   assert.equal(hideText('a.b (c)', namesPattern(['a.b (c)']), false), '•••••••', 'names are matched literally')
+})
+
+test('what is typed into a payroll is hidden while it is typed, too', () => {
+  const inside = (...marks) => ({ closest: (selector) => (marks.some((mark) => selector === `[${mark}]`) ? {} : null) })
+  const name = inside('data-private'), wallet = inside('data-address'), feedback = inside()
+  // The recorder leaves every field but a password as it was typed unless it's told to ask about all of them.
+  assert.equal(hideTyped.maskAllInputs, true)
+  assert.equal(hideTyped.maskInputFn('Zebedee', name), '•••••••')
+  assert.equal(hideTyped.maskInputFn('', name), '')
+  assert.equal(hideTyped.maskInputFn('I got lost at the wallet', feedback), 'I got lost at the wallet', 'an answer meant for the team')
+  // A wallet field keeps an address, whole or half typed. Anything else in it may be a secret.
+  const address = `G${'A'.repeat(55)}`
+  for (const text of [address, 'G', 'GABC', 'gabc']) assert.equal(hideTyped.maskInputFn(text, wallet), text)
+  for (const text of [`S${'A'.repeat(55)}`, 'SABC', 'APPLE RIVER STONE', 'ana@example.com', `${address}A`]) assert.match(hideTyped.maskInputFn(text, wallet), /^•+$/, text)
+  assert.equal(isPrivate('GABC', wallet), false)
+  assert.equal(isPrivate('anything', null), false)
 })

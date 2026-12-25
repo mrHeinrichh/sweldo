@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { createEvidence, dots, hideText, namesPattern, type EvidenceMessage } from '../lib/sharing/evidence'
+import { createEvidence, dots, hideText, hideTyped, isPrivate, namesPattern, type EvidenceMessage } from '../lib/sharing/evidence'
 import type { SaveResult } from '../lib/sharing/share'
 import { testSharing } from './sharing'
 
@@ -29,7 +29,7 @@ export function keepPrivate(names: string[]) {
 }
 
 /** Text as it may be kept: all of it hidden inside `[data-private]`, typed names hidden everywhere else. */
-const hidden = (text: string, element: Element | null) => hideText(text, privateNames, !!element?.closest('[data-private]'))
+const hidden = (text: string, element: Element | null) => hideText(text, privateNames, isPrivate(text, element))
 
 // ------------------------------------------------------------------- The recording
 
@@ -69,7 +69,7 @@ async function record(testId: string) {
     packFn: (event) => btoa(pack(event)),
     maskTextSelector: '*',
     maskTextFn: (text, element) => hidden(text, element),
-    maskInputFn: (text, element) => (element.closest('[data-private]') ? dots(text) : text),
+    ...hideTyped,
     sampling: { mousemove: 100, scroll: 200, input: 'last', media: 800 },
     recordCanvas: false,
     collectFonts: false,
@@ -126,7 +126,8 @@ async function screenshot(name: string) {
     onCreateForeignObjectSvg: (svg) => {
       const walker = document.createTreeWalker(svg, NodeFilter.SHOW_TEXT)
       for (let text = walker.nextNode(); text; text = walker.nextNode()) text.textContent = hidden(text.textContent ?? '', text.parentElement)
-      svg.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-private] input, input[data-private], [data-private] textarea').forEach((field) => {
+      svg.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea').forEach((field) => {
+        if (!field.value || !isPrivate(field.value, field)) return
         field.setAttribute('value', dots(field.value))
         field.value = dots(field.value)
       })

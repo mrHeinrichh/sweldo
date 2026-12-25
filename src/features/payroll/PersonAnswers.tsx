@@ -50,6 +50,7 @@ export function WalletAnswer({ person, attempts }: AnswerProps) {
         <textarea
           ref={input}
           data-answer
+          data-address
           aria-labelledby="question-title"
           aria-invalid={!!error}
           aria-describedby="answer-note"

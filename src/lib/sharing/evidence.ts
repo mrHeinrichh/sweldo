@@ -88,8 +88,21 @@ export function namesPattern(names: string[]): RegExp | null {
   return words.length ? new RegExp(words.sort((a, b) => b.length - a.length).map(escape).join('|'), 'g') : null
 }
 
+/**
+ * Nobody else's business: anything inside something private, and whatever is in a wallet field without being the start of
+ * an address. That can be a secret key, pasted there by mistake.
+ */
+export const isPrivate = (text: string, element: Element | null) =>
+  !!element?.closest('[data-private]') || (!!element?.closest('[data-address]') && !/^(G[A-Z2-7]{0,55})?$/i.test(text.trim()))
+
+/** What the recorder keeps of a field. Without `maskAllInputs` it asks about password fields only, and keeps the rest as typed. */
+export const hideTyped = {
+  maskAllInputs: true,
+  maskInputFn: (text: string, element: Element) => (text && isPrivate(text, element) ? dots(text) : text),
+}
+
 /** Text as it may be kept: all of it hidden inside something private, typed names hidden everywhere else. */
-export function hideText(text: string, names: RegExp | null, isPrivate: boolean) {
-  if (isPrivate) return text.trim() ? dots(text) : text
+export function hideText(text: string, names: RegExp | null, whole: boolean) {
+  if (whole) return text.trim() ? dots(text) : text
   return names ? text.replace(names, dots) : text
 }
