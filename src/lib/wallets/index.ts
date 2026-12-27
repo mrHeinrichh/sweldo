@@ -114,6 +114,14 @@ export async function currentAccount(): Promise<WalletAccount> {
   throw new Error('Connect a wallet to continue.')
 }
 
+/**
+ * The same, for looking only: nobody is ever asked for anything. xBull can't say which account it's on without opening
+ * itself, so there's no answer for it here. It's asked when it signs.
+ */
+export async function quietAccount(): Promise<WalletAccount | null> {
+  return active === 'xbull' ? null : currentAccount()
+}
+
 export async function signXdr(xdr: string, address: string, networkPassphrase: string = Networks.TESTNET) {
   const selected = active
   const version = connectionVersion

@@ -28,10 +28,31 @@ export type ConversionReceipt = {
   minimumAmount: string
 }
 
-type Account = Awaited<ReturnType<Horizon.Server['loadAccount']>>
+/** The best price on Stellar's own market for one payday, and when it was given. */
+export type ConversionRoute = { receives: string; path: Asset[]; at: number }
+
+export type Account = Awaited<ReturnType<Horizon.Server['loadAccount']>>
 const SCALE = 10_000_000n
 export const QUOTE_LIFETIME_MS = 60_000
 export const SLIPPAGE_BPS = 100
+
+/** Why a payday can't be converted, by a name a page can act on. */
+export type WhyNot =
+  | { is: 'network' | 'account' | 'gone' | 'not-yours' | 'empty' | 'no-route' | 'too-small' | 'expired' | 'unsupported' | 'unread' }
+  /** `opensIn` is how many milliseconds after the newest ledger, or null when there's no telling. */
+  | { is: 'locked'; opensIn: number | null }
+  | { is: 'unauthorized' | 'full'; asset: string }
+  /** How much is missing, in stroops, and whether one helping of free test XLM covers it. */
+  | { is: 'xlm'; short: bigint; freeXlmCovers: boolean }
+
+/** The same as an error. Its message says it in words. */
+export class ConversionProblem extends Error {
+  why: WhyNot
+  constructor(why: WhyNot, message: string) {
+    super(message)
+    this.why = why
+  }
+}
 
 export function amountUnits(value: string): bigint {
   if (!/^\d+(\.\d{1,7})?$/.test(value)) throw new Error('Invalid Stellar amount.')
@@ -48,7 +69,7 @@ export function amountString(units: bigint): string {
 
 export function minimumReceived(expected: string): string {
   const minimum = amountUnits(expected) * BigInt(10_000 - SLIPPAGE_BPS) / 10_000n
-  if (minimum <= 0n) throw new Error('The payout is too small to convert with slippage protection.')
+  if (minimum <= 0n) throw new ConversionProblem({ is: 'too-small' }, 'The payout is too small to convert with slippage protection.')
   return amountString(minimum)
 }
 
@@ -63,46 +84,54 @@ export function supportsConversion(payout: Payout, pair: ConversionPair | null):
   return !!pair && payout.asset === `${pair.source.code}:${pair.source.issuer}`
 }
 
+/** The moment a predicate names, in either of the two ways Horizon writes one. */
+function deadline(predicate: Record<string, unknown>): number | null {
+  const before = predicate.abs_before ?? predicate.before_absolute_time
+  if (typeof before !== 'string' && typeof before !== 'number') return null
+  const milliseconds = Number.isFinite(Number(before)) ? Number(before) * 1000 : Date.parse(String(before))
+  return Number.isFinite(milliseconds) ? milliseconds : null
+}
+
 function predicateAllows(predicate: Record<string, unknown>, ledgerTime: number): boolean {
   if (predicate.unconditional === true) return true
   if (predicate.not) return !predicateAllows(predicate.not as Record<string, unknown>, ledgerTime)
   if (Array.isArray(predicate.and)) return predicate.and.every((p) => predicateAllows(p, ledgerTime))
   if (Array.isArray(predicate.or)) return predicate.or.some((p) => predicateAllows(p, ledgerTime))
-  const before = predicate.abs_before ?? predicate.before_absolute_time
-  if (typeof before === 'string' || typeof before === 'number') {
-    const milliseconds = Number.isFinite(Number(before)) ? Number(before) * 1000 : Date.parse(String(before))
-    if (Number.isFinite(milliseconds)) return ledgerTime < milliseconds
-  }
-  throw new Error('This payout predicate is not supported by the conversion flow.')
+  const until = deadline(predicate)
+  if (until !== null) return ledgerTime < until
+  throw new ConversionProblem({ is: 'unsupported' }, 'This payout predicate is not supported by the conversion flow.')
 }
 
-function checkPayout(payout: Payout, address: string, ledgerTime: number) {
+/** Whether this wallet can claim it by the ledger's own clock. */
+export function checkPayout(payout: Payout, address: string, ledgerTime: number) {
   const claimant = payout.claimants.find((item) => item.destination === address)
-  if (!claimant) throw new Error('This wallet is not a claimant for this payout.')
+  if (!claimant) throw new ConversionProblem({ is: 'not-yours' }, 'This wallet is not a claimant for this payout.')
   if (!predicateAllows(claimant.predicate, ledgerTime)) {
-    throw new Error('This payout is still locked on the Stellar ledger. Wait for payday and refresh.')
+    const opens = claimant.predicate.not ? deadline(claimant.predicate.not as Record<string, unknown>) : null
+    throw new ConversionProblem({ is: 'locked', opensIn: opens && opens - ledgerTime }, 'This payout is still locked on the Stellar ledger. Wait for payday and refresh.')
   }
-  if (amountUnits(payout.amount) <= 0n) throw new Error('The payout amount must be positive.')
+  if (amountUnits(payout.amount) <= 0n) throw new ConversionProblem({ is: 'unsupported' }, 'The payout amount must be positive.')
 }
 
-function checkTrustlines(account: Account, source: Asset, destination: Asset, send: string, receive: string): Asset[] {
+/** The assets the wallet has to start holding first. One it holds already must have room, and its issuer's yes. */
+export function checkTrustlines(account: Account, source: Asset, destination: Asset, send: string, receive: string): Asset[] {
   const missing: Asset[] = []
   for (const [asset, incoming] of [[source, send], [destination, receive]] as const) {
-    if (account.account_id === asset.issuer) throw new Error('Use a worker wallet, not an asset issuer, for this demo.')
+    if (account.account_id === asset.issuer) throw new ConversionProblem({ is: 'unsupported' }, 'Use a worker wallet, not an asset issuer, for this demo.')
     const line = account.balances.find((item) => (
       item.asset_type !== 'native' && 'asset_code' in item
       && item.asset_code === asset.code && item.asset_issuer === asset.issuer
     ))
     if (!line) { missing.push(asset); continue }
-    if (!('asset_code' in line)) throw new Error('Unsupported trustline.')
-    if (!line.is_authorized) throw new Error(`${asset.code} trustline is not authorized by its issuer.`)
+    if (!('asset_code' in line)) throw new ConversionProblem({ is: 'unsupported' }, 'Unsupported trustline.')
+    if (!line.is_authorized) throw new ConversionProblem({ is: 'unauthorized', asset: asset.code }, `${asset.code} trustline is not authorized by its issuer.`)
     const capacity = amountUnits(line.limit) - amountUnits(line.balance) - amountUnits(line.buying_liabilities ?? '0')
-    if (capacity < amountUnits(incoming)) throw new Error(`${asset.code} trustline limit is too low. Increase its limit in your wallet.`)
+    if (capacity < amountUnits(incoming)) throw new ConversionProblem({ is: 'full', asset: asset.code }, `${asset.code} trustline limit is too low. Increase its limit in your wallet.`)
   }
   return missing
 }
 
-async function currentPayout(server: Horizon.Server, balanceId: string): Promise<Payout> {
+export async function currentPayout(server: Horizon.Server, balanceId: string): Promise<Payout> {
   try {
     const record = await server.claimableBalances().claimableBalance(balanceId).call()
     return {
@@ -111,41 +140,69 @@ async function currentPayout(server: Horizon.Server, balanceId: string): Promise
     }
   } catch (error) {
     if ((error as { response?: { status?: number } }).response?.status === 404) {
-      throw new Error('This payout is no longer available. Refresh your pay list.')
+      throw new ConversionProblem({ is: 'gone' }, 'This payout is no longer available. Refresh your pay list.')
     }
     throw error
   }
 }
 
-export async function quoteClaimConversion(server: Horizon.Server, address: string, balanceId: string, pair: ConversionPair): Promise<ConversionQuote> {
-  const [payout, account, ledgers] = await Promise.all([
-    currentPayout(server, balanceId), server.loadAccount(address), server.ledgers().order('desc').limit(1).call(),
-  ])
-  if (!supportsConversion(payout, pair)) throw new Error('Only the configured test-USDC issuer is supported for PHPT conversion.')
-  const ledgerTime = Date.parse(ledgers.records[0]?.closed_at ?? '')
-  if (!Number.isFinite(ledgerTime)) throw new Error('Could not verify the latest Stellar ledger. Please refresh.')
-  checkPayout(payout, address, ledgerTime)
-  const routes = await server.strictSendPaths(pair.source, payout.amount, [pair.destination]).call()
+/** When the newest ledger closed. Paydays open by this clock and no other. */
+export async function latestLedgerTime(server: Horizon.Server): Promise<number> {
+  const { records } = await server.ledgers().order('desc').limit(1).call()
+  const time = Date.parse(records[0]?.closed_at ?? '')
+  if (!Number.isFinite(time)) throw new ConversionProblem({ is: 'unread' }, 'Could not verify the latest Stellar ledger. Please refresh.')
+  return time
+}
+
+/** What the market gives for exactly this amount, between exactly these two issuers. */
+export async function bestRoute(server: Horizon.Server, amount: string, pair: ConversionPair): Promise<ConversionRoute> {
+  const routes = await server.strictSendPaths(pair.source, amount, [pair.destination]).call()
   const choices = routes.records.filter((route) => (
     route.destination_asset_code === pair.destination.code && route.destination_asset_issuer === pair.destination.issuer
     && route.source_asset_code === pair.source.code && route.source_asset_issuer === pair.source.issuer
-    && amountUnits(route.source_amount) === amountUnits(payout.amount)
+    && amountUnits(route.source_amount) === amountUnits(amount)
     && amountUnits(route.destination_amount) > 0n
   )).sort((a, b) => amountUnits(a.destination_amount) > amountUnits(b.destination_amount) ? -1 : 1)
   const best = choices[0]
-  if (!best) throw new Error('No USDC to PHPT liquidity is available for this payout. Nothing was claimed. Refresh the quote after liquidity is restored.')
-  const missingTrustlines = checkTrustlines(account, pair.source, pair.destination, payout.amount, best.destination_amount)
+  if (!best) throw new ConversionProblem({ is: 'no-route' }, 'No USDC to PHPT liquidity is available for this payout. Nothing was claimed. Refresh the quote after liquidity is restored.')
   return {
-    address, balanceId, source: pair.source, destination: pair.destination,
-    sendAmount: payout.amount, expectedAmount: best.destination_amount,
-    minimumAmount: minimumReceived(best.destination_amount), missingTrustlines,
+    receives: best.destination_amount,
     path: best.path.map((asset) => asset.asset_type === 'native' ? Asset.native() : new Asset(asset.asset_code!, asset.asset_issuer!)),
-    expiresAt: Date.now() + QUOTE_LIFETIME_MS,
+    at: Date.now(),
   }
 }
 
+export function requireSupported(payout: Payout, pair: ConversionPair) {
+  if (!supportsConversion(payout, pair)) throw new ConversionProblem({ is: 'unsupported' }, 'Only the configured test-USDC issuer is supported for PHPT conversion.')
+}
+
+/** What it comes to, and what signing holds the market to. It's good for a minute after the market named its price. */
+export function conversionQuote({ address, payout, account, route, pair }: {
+  address: string; payout: Payout; account: Account; route: ConversionRoute; pair: ConversionPair
+}): ConversionQuote {
+  const missingTrustlines = checkTrustlines(account, pair.source, pair.destination, payout.amount, route.receives)
+  return {
+    address, balanceId: payout.balance_id, source: pair.source, destination: pair.destination,
+    sendAmount: payout.amount, expectedAmount: route.receives,
+    minimumAmount: minimumReceived(route.receives), missingTrustlines,
+    path: route.path,
+    expiresAt: route.at + QUOTE_LIFETIME_MS,
+  }
+}
+
+/** All of it in one go, up to the first problem. `conversionReadiness` looks at each part on its own. */
+export async function quoteClaimConversion(server: Horizon.Server, address: string, balanceId: string, pair: ConversionPair): Promise<ConversionQuote> {
+  const [payout, account, ledgerTime] = await Promise.all([
+    currentPayout(server, balanceId), server.loadAccount(address), latestLedgerTime(server),
+  ])
+  requireSupported(payout, pair)
+  checkPayout(payout, address, ledgerTime)
+  const route = await bestRoute(server, payout.amount, pair)
+  return conversionQuote({ address, payout, account, route, pair })
+}
+
 export function buildClaimConversion(account: Account, payout: Payout, quote: ConversionQuote, fee: string, now = Date.now()) {
-  if (now >= quote.expiresAt) throw new Error('Your quote expired. Refresh it before signing.')
+  if (now >= quote.expiresAt) throw new ConversionProblem({ is: 'expired' }, 'Your quote expired. Refresh it before signing.')
   if (account.account_id !== quote.address || payout.balance_id !== quote.balanceId
       || payout.asset !== `${quote.source.code}:${quote.source.issuer}`
       || amountUnits(payout.amount) !== amountUnits(quote.sendAmount)) {

@@ -1,11 +1,11 @@
 import { Keypair, Networks, StrKey, Transaction, TransactionBuilder } from '@stellar/stellar-sdk'
 import type { WalletAccount } from './types.ts'
 
+export const isOnTestnet = ({ network, networkPassphrase }: WalletAccount) =>
+  networkPassphrase ? networkPassphrase === Networks.TESTNET : network === 'TESTNET'
+
 export function requireTestnetAccount(account: WalletAccount, address: string) {
-  const onTestnet = account.networkPassphrase
-    ? account.networkPassphrase === Networks.TESTNET
-    : account.network === 'TESTNET'
-  if (!onTestnet) throw new Error('Switch your wallet to Testnet before signing, then reconnect.')
+  if (!isOnTestnet(account)) throw new Error('Switch your wallet to Testnet before signing, then reconnect.')
   if (!StrKey.isValidEd25519PublicKey(address) || account.address !== address) {
     throw new Error('The selected wallet account changed. Reconnect the intended account.')
   }
