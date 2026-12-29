@@ -97,7 +97,7 @@ This exercises the existing Week 2 flow through the new second wallet. It is a m
    This existing command sends a **Testnet** funding transaction using the ignored disposable Week 1 demo account. It is not an xBull or Varial signing receipt. Do not count it as wallet-brand evidence.
 
 3. Save its funding hash and balance ID. In the browser click **My pay**, refresh, and wait for the 60-second unlock.
-4. Click **Claim as PHPT** on that 25 test-USDC payout. Verify the quoted PHPT amount, minimum received and exact test issuers.
+4. Click **Claim as PHPT** on that 25 test-USDC payout. Verify the quoted PHPT amount and **At least**. Tap **Ready to convert.** and verify the exact test issuers.
 5. Click **Claim and convert**. Approve the expected worker and Testnet transaction in xBull. Missing trustlines are included in the existing atomic transaction.
 6. Save the displayed claim/conversion hash and open **Verify on Stellar Expert**.
 7. In Terminal run:

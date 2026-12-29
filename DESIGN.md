@@ -105,8 +105,8 @@ Use these sparingly; each one means something.
   the same strip carries a menu.
 - **Greenbar paper** with tractor-feed holes: any list that *is* a pay schedule.
 - **Punch slots:** empty while ahead of you, ringed where you are or when payday comes, filled
-  violet once done. They mark progress through the questions and the state of each payday. The
-  punch on the wheel works the same way while money moves.
+  violet once done. They mark progress through the questions, the state of each payday, and each thing a
+  wallet needs before it's asked to approve. The punch on the wheel works the same way while money moves.
 - **The violet stamp:** only for something final (Claimed, Locked, Converted).
 - **The moving pictures** (`Picture`): ink outlines filled flat with the payroll's own colours. Each one makes
   the movement it asks for: a finger presses, a bill drops into a wallet, a lock closes. A turn takes 3.6
@@ -231,6 +231,18 @@ it out loud: "Liza Mendoza gets 120 XLM in 6 paydays of 20 XLM, every month from
 - One button, and it does whatever comes next: connect, switch the network, add the wallet that's missing,
   get free money, lock. Never a disabled button with the reason somewhere else.
 - It fits a laptop or a small phone without scrolling, with the button in view.
+
+**Claim as PHPT** (`ConversionReview`) needs four things to be right at once: the wallet, the payday, the XLM and
+the rate. They stand on the wheel's strip, one hole to each, punched once it's right.
+
+- Each line says what was found ("Varial, on Test Net", "0.81 short"), never only that it's fine.
+- When all four are right, the strip folds into one line and what the person gets takes its place: the amount
+  large, then at least how much, what is new in the wallet, and how long the rate lasts.
+- When one isn't, the strip stays open on it and the one button is the way out: show how to switch, get free
+  money, check again, get a new rate, or go back. What nobody can put right comes first.
+- Looking again keeps what was found in front, so nothing jumps, and nothing can be approved meanwhile.
+- It looks again by itself after whatever may have changed the answer: a wallet back on Test Net, somebody back
+  on the page, money that came, a try that didn't go through. Only a rate that ran out waits to be asked for.
 
 **Connecting is three small steps**, counted at the top of the sheet: do you have Varial, say yes in it, and is
 it on Test Net. Each is a page with a picture, and one that's already done never comes up.

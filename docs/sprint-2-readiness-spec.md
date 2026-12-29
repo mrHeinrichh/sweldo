@@ -5,7 +5,7 @@ Specification, December 2026. Both components sit on existing screens, reuse exi
 | Component | Screen | Build |
 | --- | --- | --- |
 | Funding breakdown | The last payroll question, **Ready to lock it?** | Week 2, done 25 December 2026 |
-| Conversion checklist | My pay, **Claim as PHPT** sheet | Week 3 |
+| Conversion checklist | My pay, **Claim as PHPT** sheet | Week 3, built |
 
 ## 1. Funding breakdown (employer)
 
@@ -80,41 +80,45 @@ The button calls the existing `account.refresh()`, is disabled while loading, an
 
 ## 2. Conversion checklist (worker)
 
-It opens the sheet, before the quote, and gives way to the progress card while signing. Today `quoteClaimConversion` stops at the first problem, so a worker sees one error with no sign of what else is ready.
+It is the first thing in the **Claim as PHPT** sheet. Before, `quoteClaimConversion` stopped at the first problem, so a worker saw one error with no sign of what else was ready, and nothing looked at the XLM: a worker with 0.2 XLM to spend was offered a conversion that Stellar would have refused. The view is `ConversionReview.tsx`, its words are in `words.ts`, and `useConversionReadiness.ts` gives it the answers.
 
 ### On screen
 
-- **Four lines, each with a punch slot:** empty while it is being checked, punched once it is ready. A line that needs attention keeps an empty slot and says what to do.
-- **When all four are ready they fold into one line**, "Ready to convert", and the quote takes their place in front. Tapping the line opens them again.
-- **When one needs attention the checklist stays in front**, that line is open, and its fix is the main button.
+- **Four lines, each with a punch slot:** empty while it is being checked, punched once it is ready. Each says what was found, such as "Varial, on Test Net" or "1 USDC is 57 PHPT", never only that it is fine.
+- **When all four are ready they fold into one line**, "Ready to convert.", and the quote takes their place: what they get, at least how much, what is new in the wallet, and how long the rate lasts. Tapping the line opens the four again, with the two test issuers under them.
+- **When one needs attention the four stay in front**, that slot stays empty, and the main button is the way out of it. What can't be put right comes first, then the order of the list.
+- **The round refresh button**, "Check the ledger again", is there whenever the main button does something else.
 
 ### The four checks
 
 | Check | Ready when | Source |
 | --- | --- | --- |
-| Testnet and account | The wallet is on Testnet and is the account that opened the sheet | `session.onTestnet`, `session.address` |
-| Payout ready to claim | It is still open, this wallet is its worker, and payday has come by ledger time | `currentPayout`, `checkPayout` in `lib/claim-convert.ts` |
-| Test assets | USDC and PHPT have the configured issuers; each trustline exists or can be added; the wallet has 0.5 spare XLM for each one to add, plus fees | `supportsConversion`, `checkTrustlines`, `getBalances` |
-| Route and quote | A USDC to PHPT route exists and its quote is under 60 seconds old | `quoteClaimConversion`, `QUOTE_LIFETIME_MS` |
+| Your wallet | It is on Testnet and on the account that opened the sheet. xBull can't say which network it is on, so its line says only "connected", and every request names Testnet | `requireTestnetAccount`, the rule signing uses |
+| Your payday | It is still open, this wallet is its worker and not the employer who can cancel it, and payday has come by ledger time | `currentPayout`, `checkPayout` in `lib/claim-convert.ts` |
+| Your XLM | USDC and PHPT have the configured issuers, each trustline has room or can be added, and the wallet can spend 0.5 XLM for each one to add plus a fee for every step | `checkTrustlines`, `conversionShortage` in `lib/wallet-funds.ts` |
+| The rate | A USDC to PHPT route exists and its quote is under 60 seconds old | `bestRoute`, `QUOTE_LIFETIME_MS` |
 
-Each check is **Checking**, **Ready** or **Needs attention**. One failing check does not hide the others.
-
-A new pure function, `conversionReadiness()`, runs these checks one by one and returns four results. It needs `currentPayout`, `checkPayout` and `checkTrustlines` exported; their logic stays as it is. `quoteClaimConversion`, `buildClaimConversion` and `claimAndConvert` are unchanged and still enforce every rule at signing.
+`conversionReadiness()` works out the four from what Stellar and the wallet answered. It is pure, and one failing check does not hide the others. `readConversion()` asks everything at once and only reads. After 15 seconds no answer counts as none, and one that still comes is used. `buildClaimConversion` and `claimAndConvert` still enforce every rule at signing.
 
 ### States
 
-| State | Check | What it shows | Main button |
-| --- | --- | --- | --- |
-| All ready | All | One folded line, then the quote | Claim and convert |
-| Wrong network or account | 1 | The existing "Switch your wallet to Testnet, then reconnect" | Reconnect |
-| Still locked, claimed or cancelled | 2 | The existing message for each | Refresh |
-| Trustline missing | 3 | Ready: "Sweldo adds PHPT in the same transaction" | Claim and convert |
-| Trustline full or not authorized | 3 | The existing message: change it in the wallet | Refresh |
-| Not enough XLM | 3 | The XLM still needed: add test XLM | Refresh |
-| **Unavailable route** | 4 | The existing "No USDC to PHPT liquidity" message | Refresh |
-| **Expired quote** | 4 | "Expired. Refresh it." | Refresh |
+| State | What it says | Main button |
+| --- | --- | --- |
+| All ready | "Ready to convert." and the quote | **Claim and convert** |
+| Checking | "Checking your pay." Each answer shows as it comes. When it looks again, what was found stays in front | **Checking**, off |
+| Wrong network | "Varial isn’t on Test Net." | **Show me how**, then it goes on by itself |
+| Wrong account, or a locked wallet | Which account to choose, by its last four characters | **Check again** |
+| Still locked | How long until it opens by Stellar's clock | **Check again** |
+| Claimed or cancelled, or not theirs | "This payday isn’t there anymore." | **Back to my pay** |
+| Trustline missing | Ready. The quote lists it under "New in your wallet" | **Claim and convert** |
+| Trustline full | Raise its limit in the wallet | **Check again** |
+| Trustline not authorized | Only the issuer can change that | **Back to my pay** |
+| Not enough XLM | How much more it needs, rounded up | **Get free money**, or **Check again** where that would not cover it |
+| **Unavailable route** | "Nobody is trading PHPT." It can still be claimed as USDC | **Check again** |
+| **Expired quote** | "The rate ran out." The numbers stay where they are | **Get a new rate** |
+| Stellar can't be reached | "Stellar didn’t answer." | **Check again** |
 
-Refresh is the existing **Refresh quote** action and reruns all four checks. **Claim USDC only** stays available on the payday itself.
+It looks again by itself once Varial is back on Test Net, when somebody comes back to the page, when the test money has come, and after a try that did not go through. Only a rate that ran out waits to be asked for. **Claim USDC only** stays available on the payday itself.
 
 ## 3. Acceptance
 

@@ -23,12 +23,18 @@ export type ConversionFacts = {
   route?: Answer<ConversionRoute>
 }
 
+/** Every question has its answer, whatever it was. */
+export const allAnswered = (facts: ConversionFacts) =>
+  (['wallet', 'payout', 'ledgerTime', 'account', 'route'] as const).every((question) => facts[question])
+
 export type ConversionCheckId = 'wallet' | 'payday' | 'assets' | 'rate'
 export type ConversionCheck = { state: 'checking' | 'ready' } | { state: 'attention'; why: WhyNot; message: string }
 export type ConversionReadiness = {
   /** Checking until all four are settled, then ready only if every one of them is. */
   state: 'checking' | 'ready' | 'attention'
   checks: Record<ConversionCheckId, ConversionCheck>
+  /** What comes out of it at the rate Stellar gave, whatever else is in the way. */
+  receives: string | null
   /** Only when it's ready. */
   quote: ConversionQuote | null
 }
@@ -92,6 +98,7 @@ export function conversionReadiness(facts: ConversionFacts, { address, amount, p
   return {
     state,
     checks,
+    receives: facts.route && 'is' in facts.route ? facts.route.is.receives : null,
     quote: state === 'ready' ? conversionQuote({ address, payout: known(facts.payout), account: known(facts.account), route: known(facts.route), pair }) : null,
   }
 }

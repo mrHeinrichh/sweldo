@@ -29,15 +29,15 @@ flowchart TD
     C -->|No| D[Show countdown; wait and refresh]
     D --> B
     C -->|Yes| E[Choose Claim as PHPT]
-    E --> F[Check issuers, trustline limits and path liquidity]
-    F -->|No route or invalid trustline| G[Show error; payout stays unclaimed]
-    F -->|Valid route| H[Preview expected PHPT and 1% slippage minimum]
+    E --> F[Check the wallet, the payday, the XLM and the rate]
+    F -->|Something is in the way| G[Say what, and offer the way out; payout stays unclaimed]
+    F -->|All four ready| H[Preview expected PHPT and 1% slippage minimum]
     H --> I{Quote still valid?}
     I -->|No| E
     I -->|Yes| J[Worker approves one transaction in Varial]
     J --> K[Add missing trustlines, claim payout, path-pay to worker]
     K -->|All operations succeed| L[Receive PHPT; show hash and explorer link]
-    K -->|Slippage or liquidity failure| M[Operations roll back; refresh quote]
+    K -->|Slippage or liquidity failure| M[Operations roll back; the sheet gets a new rate]
     K -->|Response unavailable| N[Show submitted hash; check explorer before retrying]
     L --> O[Record worker flow and verify on Stellar Expert Testnet]
 ```
@@ -91,16 +91,16 @@ Each run creates a new 25 test-USDC payout. Do not rerun just to refresh the pag
 1. Choose **For employees** and connect the same worker in Varial.
 2. Find **25 USDC** in the timeline. Before payday, it shows **LOCKED** and a countdown.
 3. After payday, allow a ledger to close, then select **Claim as PHPT**.
-4. Review the quote. At the Week 1 1:1 offer:
+4. Four checks run: your wallet, your payday, your XLM and the rate. When all four are ready they fold into **Ready to convert.** and the quote takes their place. At the Week 1 1:1 offer:
 
-| Field | Expected |
+| Line | Expected |
 | --- | --- |
-| Payout | 25 test-USDC |
-| Expected receipt | 25 PHPT |
-| Minimum receipt | 24.75 PHPT |
-| Slippage limit | 1% |
-| Quote lifetime | 60 seconds |
-| Trustlines | Missing USDC/PHPT listed, or "Trustlines ready" |
+| You get about | 25 PHPT |
+| At least | 24.75 PHPT, 1% less |
+| New in your wallet | The missing trustlines, USDC and PHPT. The line is left out when the wallet has both |
+| This rate lasts | 60 seconds, counting down |
+
+   Tap **Ready to convert.** to see the four checks again, with the exact test issuers.
 
 5. Select **Claim and convert** and approve in Varial before expiry. Missing trustlines are included in the same transaction.
 6. Expect **Payout claimed as PHPT**, the amount, full hash, copy button, and **Verify on Stellar Expert**. The receipt stays until you move on to another payday. That payout then shows as claimed, and **Claimed** lists it.
@@ -140,14 +140,14 @@ The read-only verifier binds the claim and conversion to your prepared payout, w
 
 | Check | How | Expected |
 | --- | --- | --- |
-| Missing trustlines | Use a fresh funded worker | Missing lines shown; added with approval |
-| Quote expiry | Wait over 60 seconds in the preview | Confirm disables; refresh available |
+| Missing trustlines | Use a fresh funded worker | Listed under **New in your wallet**; added with the same approval |
+| Quote expiry | Wait over 60 seconds in the preview | **The rate ran out.** The button turns into **Get a new rate** |
 | Rejected signature | Cancel Varial approval | Nothing submitted; payout remains |
-| Wrong network | Switch Varial after opening preview | Signing stops with a Testnet message |
-| Changed wallet | Switch Varial account before approval | Signing stops; reconnect intended worker |
-| No liquidity | Automated local no-route test | No signing; clear liquidity message |
-| Slippage | Automated local `op_under_dest_min` test | Error explains 1% limit and asks to refresh |
-| Low reserve | Automated local `op_low_reserve` test | Error asks for Testnet XLM |
+| Wrong network | Switch Varial after opening the sheet, then tap the refresh button | **Varial isn’t on Test Net.** **Show me how** plays how to switch back |
+| Changed wallet | Switch Varial account, then tap the refresh button | **Varial is on another account.** Names the one to choose |
+| No liquidity | Automated local no-route test | **Nobody is trading PHPT.** There is nothing to approve |
+| Slippage | Automated local `op_under_dest_min` test | Says that the rate moved more than 1% and nothing was claimed, and gets a new rate |
+| Low reserve | Use a worker with under 1 XLM to spend and no trustlines | Says how much XLM is missing, before anything is approved. **Get free money** adds it |
 | Uncertain submission | Local browser test interrupts response | Submitted hash displayed for verification |
 
 Controlled local fixtures test no-liquidity/slippage UI behavior without changing shared Testnet offers. They are QA evidence, not on-chain receipts.
@@ -156,7 +156,7 @@ Controlled local fixtures test no-liquidity/slippage UI behavior without changin
 
 1. Show the local URL and Varial Testnet account: "Week 2 connects our conversion setup to a worker's scheduled payout."
 2. Show the prepared payout and funding hash: "This 25 test-USDC payout unlocks at payday."
-3. Show the PHPT quote, minimum, and trustlines: "The worker reviews the conversion before approving it."
+3. Show **Ready to convert.**, the PHPT quote, the minimum and what is new in the wallet: "The worker reviews the conversion before approving it."
 4. Approve in Varial: "Trustline setup, claim, and conversion are submitted together." Do not record secret keys or recovery phrases.
 5. Show the success receipt and PHPT wallet balance: "The worker received PHPT, with the transaction hash here."
 6. Show explorer claim/path-payment operations and the four verifier PASS lines.

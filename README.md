@@ -81,7 +81,7 @@ See [`docs/week-1-testnet-demo.md`](docs/week-1-testnet-demo.md) for the flow ch
 
 ## Instaward Week 2: Worker claim-and-convert
 
-The worker UI can claim a scheduled payout as PHPT for the configured Week 1 test-USDC/PHPT pair. It previews a quote with a 1% slippage limit, adds missing trustlines, combines the claim and path payment in one Testnet transaction, and displays a transaction-hash receipt.
+The worker UI can claim a scheduled payout as PHPT for the configured Week 1 test-USDC/PHPT pair. It first checks the wallet, the payday, the XLM and the rate, and names whatever is in the way. Then it previews a quote with a 1% slippage limit, adds missing trustlines, combines the claim and path payment in one Testnet transaction, and displays a transaction-hash receipt.
 
 ```bash
 npm run week2:test

@@ -42,7 +42,7 @@
   <rect x="645" y="613" width="285" height="98" class="box"/>
   <text x="787" y="642">Slippage or liquidity failure</text>
   <text x="787" y="668" class="small">All payout operations roll back</text>
-  <text x="787" y="691" class="small">Refresh quote and retry</text>
+  <text x="787" y="691" class="small">Get a new rate and retry</text>
   <path d="M305 703 V738" class="arrow"/>
   <rect x="70" y="751" width="470" height="75" class="box"/>
   <text x="305" y="781" class="strong">Worker receives PHPT</text>
