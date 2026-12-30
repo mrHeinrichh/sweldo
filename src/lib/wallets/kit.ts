@@ -2,15 +2,9 @@ import { Networks } from '@stellar/stellar-sdk'
 import { needed } from '../again'
 import { FreighterMissingError } from './freighter-extension'
 import { walletName } from './names'
-import { kitAccount, signWithKit, type KitTransport, type KitWalletKind } from './signing'
+import { kitAccount, signWithKit, walletError, type KitTransport, type KitWalletKind } from './signing'
 
 let kitPromise: Promise<KitTransport> | null = null
-
-function walletError(error: unknown): Error {
-  if (error instanceof Error) return error
-  const message = (error as { message?: string })?.message
-  return new Error(message || 'The wallet request was cancelled or unavailable. Nothing was submitted.')
-}
 
 async function bounded<T>(request: Promise<T>, milliseconds: number, silence: string, signal?: AbortSignal): Promise<T> {
   if (signal?.aborted) throw new DOMException('Connection cancelled.', 'AbortError')

@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRightLeft, ChevronDown, PiggyBank, RefreshCw } from 'lucide-react'
-import { QUOTE_LIFETIME_MS, type ConversionPair, type ConversionQuote } from '../../lib/claim-convert'
+import type { ConversionPair, ConversionQuote } from '../../lib/claim-convert'
 import type { ConversionReadiness } from '../../lib/conversion-readiness'
 import { formatAmount } from '../../state/amount'
 import { Button, IconButton } from '../../ui/Button'
@@ -9,8 +9,9 @@ import { KeyText } from '../../ui/KeyText'
 import { Collapse } from '../../ui/Notice'
 import { PunchSlot, type PunchState } from '../../ui/Paper'
 import { Trouble } from '../../ui/Trouble'
+import { RateRing } from './RateRing'
 import type { Look } from './useConversionReadiness'
-import { CHECKS, checkLine, firstInTheWay, type About, type Outcome, type Remedy } from './words'
+import { CHECKS, checkLine, firstInTheWay, secondsLeft, type About, type Outcome, type Remedy } from './words'
 import './conversion.css'
 
 const HOLE: Record<ConversionReadiness['state'], PunchState> = { checking: 'working', ready: 'punched', attention: 'locked' }
@@ -116,33 +117,21 @@ export function ConversionReview({ readiness, shown, quote, count, now, about, p
 
 /** What they get, and for how long that holds. */
 function Quote({ quote, now, checking }: { quote: ConversionQuote; now: number; checking: boolean }) {
-  // The page's clock ticks once a second, so it can be a moment behind the quote.
-  const left = Math.min(QUOTE_LIFETIME_MS, Math.max(0, quote.expiresAt - now))
-  const seconds = Math.ceil(left / 1000)
+  const seconds = secondsLeft(quote.expiresAt, now)
   const added = quote.missingTrustlines.map((asset) => asset.code).join(' and ')
   return (
-    <div className={`quote ${checking || left === 0 ? 'is-old' : ''}`}>
+    <div className={`quote ${checking || seconds === 0 ? 'is-old' : ''}`}>
       <div className="quote-paper">
         <p className="quote-answer"><span>You get about</span> <strong>{formatAmount(quote.expectedAmount)} PHPT</strong></p>
         <dl>
           <div><dt>At least</dt><dd>{formatAmount(quote.minimumAmount)} PHPT</dd></div>
           {added && <div><dt>New in your wallet</dt><dd>{added}</dd></div>}
-          <div className={left === 0 ? 'is-over' : ''}>
-            <dt>{left === 0 ? 'This rate' : 'This rate lasts'}</dt>
-            <dd><Ring left={left / QUOTE_LIFETIME_MS} />{left === 0 ? 'Ran out' : `${seconds} ${plural(seconds, 'second')}`}</dd>
+          <div className={seconds === 0 ? 'is-over' : ''}>
+            <dt>{seconds === 0 ? 'This rate' : 'This rate lasts'}</dt>
+            <dd><RateRing seconds={seconds} />{seconds === 0 ? 'Ran out' : `${seconds} ${plural(seconds, 'second')}`}</dd>
           </div>
         </dl>
       </div>
     </div>
-  )
-}
-
-const RADIUS = 6.8, ROUND = 2 * Math.PI * RADIUS
-function Ring({ left }: { left: number }) {
-  return (
-    <svg width={16} height={16} viewBox="0 0 16 16" aria-hidden className="quote-ring">
-      <circle cx={8} cy={8} r={RADIUS} />
-      <circle cx={8} cy={8} r={RADIUS} strokeDasharray={ROUND} strokeDashoffset={ROUND * (1 - left)} transform="rotate(-90 8 8)" />
-    </svg>
   )
 }

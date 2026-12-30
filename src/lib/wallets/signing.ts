@@ -38,6 +38,16 @@ export function verifiedSignature(original: string, signed: string, address: str
   return signed
 }
 
+/** All that xBull's own window leaves behind when somebody closes it instead of answering. */
+const WINDOW_CLOSED = 'no elements in sequence'
+
+/** What went wrong in a wallet, as an error with words in it. A wallet that said nothing at all was closed. */
+export function walletError(error: unknown): Error {
+  const message = (error as { message?: string } | undefined)?.message
+  if (!message || message === WINDOW_CLOSED) return new Error('The wallet request was cancelled or unavailable. Nothing was submitted.')
+  return error instanceof Error ? error : new Error(message)
+}
+
 export type KitWalletKind = 'freighter-extension' | 'xbull'
 export type KitTransport = {
   address: (kind: KitWalletKind, requestAccess: boolean) => Promise<{ address: string }>

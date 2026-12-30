@@ -1,5 +1,6 @@
-import { amountUnits, ConversionProblem, type WhyNot } from '../../lib/claim-convert.ts'
+import { amountUnits, ConversionProblem, QUOTE_LIFETIME_MS, type WhyNot } from '../../lib/claim-convert.ts'
 import type { ConversionCheck, ConversionCheckId, ConversionReadiness } from '../../lib/conversion-readiness.ts'
+import { SubmissionExpired } from '../../lib/submission.ts'
 import type { TransactionPhase } from '../../lib/transaction-progress.ts'
 import { formatMoney, roughUnits } from '../../state/amount.ts'
 import { friendlyError, resultCodes, wasDeclined } from '../../state/errors.ts'
@@ -53,6 +54,9 @@ export function checkLine(id: ConversionCheckId, check: ConversionCheck, receive
     case 'unread': return line('No answer')
   }
 }
+
+/** How many seconds a rate still holds. The page's clock ticks once a second, so it can be a moment behind the quote. */
+export const secondsLeft = (expiresAt: number, now: number) => Math.ceil(Math.min(QUOTE_LIFETIME_MS, Math.max(0, expiresAt - now)) / 1000)
 
 /** What the button under it does about it. */
 export type Remedy = 'switch' | 'money' | 'look' | 'rate' | 'leave'
@@ -113,9 +117,15 @@ const REFUSALS: [string[], string][] = [
   [['tx_bad_seq'], 'Your wallet sent something else at the same time.'],
 ]
 
-/** What to say about a try that didn't go through. The checks run again either way, and say what is in the way now. */
-export function howItWent(error: unknown, phase: TransactionPhase): Outcome {
-  if (wasDeclined(error)) return { declined: true, text: 'You didn’t approve it, so nothing was claimed.' }
+/** Somebody changed their mind before they said yes. */
+export const CANCELLED: Outcome = { declined: true, text: 'You cancelled it, so nothing was claimed.' }
+
+/**
+ * What to say about a try that didn't go through. The checks run again either way, and say what is in the way now. `tip`
+ * is for a wallet that may have warned them off.
+ */
+export function howItWent(error: unknown, phase: TransactionPhase, tip = ''): Outcome {
+  if (wasDeclined(error)) return { declined: true, text: `You didn’t approve it, so nothing was claimed.${tip}` }
   const said = (what: string) => ({ declined: false, text: `${what} Nothing was claimed.` })
   const answer = resultCodes(error)
   if (answer) {
@@ -124,6 +134,7 @@ export function howItWent(error: unknown, phase: TransactionPhase): Outcome {
     return said(REFUSALS.find(([known]) => known.some((code) => codes.includes(code)))?.[1] ?? `Stellar turned it down (${codes.join(', ')}).`)
   }
   if (error instanceof ConversionProblem && error.why.is === 'expired') return said('The rate ran out while you were approving.')
+  if (error instanceof SubmissionExpired) return said('Stellar didn’t take it in time.')
   // The wallet hadn't been asked yet: something changed since the checks, and they're about to say what.
   if (phase === 'preparing') return said('We couldn’t start it.')
   return { declined: false, text: friendlyError(error) }

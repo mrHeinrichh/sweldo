@@ -243,6 +243,10 @@ the rate. They stand on the wheel's strip, one hole to each, punched once it's r
 - Looking again keeps what was found in front, so nothing jumps, and nothing can be approved meanwhile.
 - It looks again by itself after whatever may have changed the answer: a wallet back on Test Net, somebody back
   on the page, money that came, a try that didn't go through. Only a rate that ran out waits to be asked for.
+- Approving it (`ConversionRun`) is the claim's own waiting, in the sheet: what it does in one line, where to say
+  yes in moving pictures, how long the rate still lasts, "Open Varial" on a phone that has it, and "Cancel".
+  Closing the sheet is cancelling. Once it's sent there's nothing to press, and nothing to close.
+- "Cancel" comes up where the button was, so the second half of a double tap doesn't count.
 
 **Connecting is three small steps**, counted at the top of the sheet: do you have Varial, say yes in it, and is
 it on Test Net. Each is a page with a picture, and one that's already done never comes up.

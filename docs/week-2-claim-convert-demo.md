@@ -148,7 +148,8 @@ The read-only verifier binds the claim and conversion to your prepared payout, w
 | No liquidity | Automated local no-route test | **Nobody is trading PHPT.** There is nothing to approve |
 | Slippage | Automated local `op_under_dest_min` test | Says that the rate moved more than 1% and nothing was claimed, and gets a new rate |
 | Low reserve | Use a worker with under 1 XLM to spend and no trustlines | Says how much XLM is missing, before anything is approved. **Get free money** adds it |
-| Uncertain submission | Local browser test interrupts response | Submitted hash displayed for verification |
+| Cancelled | **Cancel** while Varial is waiting, then approve there anyway | Nothing submitted; payout remains |
+| Uncertain submission | Local browser test interrupts response | Looked up by its hash. If nobody can say, the hash is displayed for verification |
 
 Controlled local fixtures test no-liquidity/slippage UI behavior without changing shared Testnet offers. They are QA evidence, not on-chain receipts.
 

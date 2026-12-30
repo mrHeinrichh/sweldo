@@ -120,6 +120,22 @@ It is the first thing in the **Claim as PHPT** sheet. Before, `quoteClaimConvers
 
 It looks again by itself once Varial is back on Test Net, when somebody comes back to the page, when the test money has come, and after a try that did not go through. Only a rate that ran out waits to be asked for. **Claim USDC only** stays available on the payday itself.
 
+### Approving it
+
+**Claim and convert** asks the wallet once and follows the answer the way locking and claiming already do. The rules are in `approveConversion()` in `lib/conversion-approval.ts`, and the view is `ConversionRun.tsx`.
+
+| What happens | What the worker sees | What is sent |
+| --- | --- | --- |
+| The wallet is asked | "Approve it in Varial.", with moving pictures of where to say yes, how long the rate still lasts, **Open Varial** on a phone that has it, and **Cancel** | Nothing |
+| They say no, or close xBull's window | "You didn’t approve it, so nothing was claimed." | Nothing |
+| They cancel, or close the sheet | "You cancelled it, so nothing was claimed.", or the payday as it was | Nothing, also when the wallet says yes afterwards |
+| The rate runs out first | "The rate ran out while you were approving. Nothing was claimed.", with a new rate ready | Nothing, also when the wallet says yes afterwards |
+| They say yes | "It’s on its way to you.", with Stellar's own clock | The transaction they reviewed, once |
+| Stellar's answer gets lost | "Checking if it went in." It is looked up by its hash until it is found or can no longer land | The same transaction again, which can only land once |
+| Nobody can say if it landed | "We can’t tell yet if it went in.", with the hash to look up. Doing it again is not offered | Nothing more |
+
+The account and the network are checked before the wallet opens. xBull can't say which account it is on without opening, so it is opened for the approval only, and its answer goes through the same checks.
+
 ## 3. Acceptance
 
 The SOW asks for five states to be correct before signing. Each gets at least one automated test in Week 3, rendered from fixed balances and quotes with no wallet or network.

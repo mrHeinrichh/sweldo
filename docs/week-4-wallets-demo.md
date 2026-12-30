@@ -79,7 +79,7 @@ Use the `localhost` hostname for the xBull extension. Its HTTP content-script pe
 4. Click **Disconnect**, then **Connect wallet**, then **xBull**.
 5. Approve the xBull connection. Its menu identifies **xBull / Testnet**.
 
-If you use xBull's web wallet instead of its extension, allow the wallet popup opened from the local Sweldo page. Keep the wallet popup open until approval or explicitly reject it; a blocked popup cannot complete signing.
+If you use xBull's web wallet instead of its extension, allow the wallet popup opened from the local Sweldo page. Keep the wallet popup open until approval or explicitly reject it; a blocked popup cannot complete signing. The web wallet opens its window twice for each approval, once for the account and once to sign, and a browser that blocks popups stops the second one, so allow popups for the page or use the extension. Closing the window counts as saying no.
 
 **Result:** each brand connects through its kit module. Rejection leaves the app disconnected (or keeps a previous session). No funding or payout is sent merely by connecting. xBull does not silently reopen its wallet on page reload; reconnect it deliberately. Varial may restore an already-authorized session without an access prompt.
 
