@@ -138,7 +138,7 @@ The account and the network are checked before the wallet opens. xBull can't say
 
 ## 3. Acceptance
 
-The SOW asks for five states to be correct before signing. Each gets at least one automated test in Week 3, rendered from fixed balances and quotes with no wallet or network.
+The SOW asks for five states to be correct before signing. The [Sprint 2 acceptance suite](sprint-2-acceptance-tests.md) renders these states using a local Horizon fixture and simulated wallets.
 
 | SOW state | Component | Test input |
 | --- | --- | --- |
