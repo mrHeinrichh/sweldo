@@ -14,7 +14,14 @@ import type { NoticeData } from '../ui/Notice'
 // Wallet session and the optional mobile pairing request.
 
 export type WalletStatus = 'initial' | 'restoring' | 'disconnected' | 'connecting' | 'connected'
-export type WalletSession = { address: string; network: string; kind: WalletKind; onTestnet: boolean }
+export type WalletSession = {
+  address: string
+  network: string
+  kind: WalletKind
+  onTestnet: boolean
+  /** It was on Testnet, and somebody switched it since. Coming back isn't connecting again. */
+  left?: true
+}
 
 type WalletContextValue = {
   status: WalletStatus
@@ -41,6 +48,8 @@ type WalletContextValue = {
   connect: (kind: WalletKind) => void
   /** Reads the network of a wallet that was on another one again, and says whether it's on Testnet now. */
   recheck: () => Promise<boolean>
+  /** For whoever looked and found the wallet on another network than it connected on. Everything waits for Testnet from here on. */
+  leftTestnet: (network: string) => void
   dismissPairing: () => void
   /** `forget` when somebody else is next: their phone is another one. */
   disconnect: (options?: { forget?: boolean }) => void
@@ -135,9 +144,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [])
 
   /** Connected, and on Testnet: a look at what it holds, then on to the free money or back to the page. */
-  const arrive = useCallback(async (connected: WalletSession, signal?: AbortSignal, least = 0) => {
-    activityLog.walletConnected(connected.kind)
-    testSharing.connected(connected.kind)
+  const arrive = useCallback(async (connected: WalletSession, signal?: AbortSignal, least = 0, back = false) => {
+    if (!back) {
+      activityLog.walletConnected(connected.kind)
+      testSharing.connected(connected.kind)
+    }
     setLooking(true)
     const read = new Promise((resolve) => { window.setTimeout(resolve, sheetRef.current ? least : 0) })
     let text = 'Connected.'
@@ -209,9 +220,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     const now = toSession({ ...await wallets.currentAccount(), kind: before.kind })
     if (sessionRef.current !== before || !now.onTestnet) return false
     enter(now)
-    await arrive(now, undefined, SWITCHED_MS)
+    await arrive(now, undefined, SWITCHED_MS, before.left && now.address === before.address)
     return true
   }, [arrive, enter])
+  const leftTestnet = useCallback((network: string) => {
+    const before = sessionRef.current
+    if (before?.onTestnet) enter({ ...before, network, onTestnet: false, left: true })
+  }, [enter])
   // The extension says which network it's on without asking anybody anything, so nobody has to connect a second time.
   const elsewhere = session !== null && !session.onTestnet && session.kind === 'freighter-extension'
   useEffect(() => {
@@ -252,10 +267,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     closeSheet,
     connect: (kind) => { void connect(kind) },
     recheck,
+    leftTestnet,
     dismissPairing,
     disconnect: (options) => { void disconnect(options) },
     forgetPhone: () => { wallets.forgetMobile().catch(() => {}) },
-  }), [status, session, connectingKind, ways, phone, problem, isNew, setNew, sheetOpen, looking, offersMoney, openSheet, closeSheet, connect, recheck, dismissPairing, disconnect])
+  }), [status, session, connectingKind, ways, phone, problem, isNew, setNew, sheetOpen, looking, offersMoney, openSheet, closeSheet, connect, recheck, leftTestnet, dismissPairing, disconnect])
 
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>
 }

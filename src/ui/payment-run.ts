@@ -80,7 +80,7 @@ export function awaitingApproval(next: string, { late, lost }: Pick<PaymentRun, 
     ? 'Already approved it? Close the Varial app, then cancel and try again. Nothing has moved.'
     : `${extension ? `${LOW_FUNDS_TIP} ` : ''}Already approved it? Cancel and try again. Nothing has moved.`
   if (late) return kind === 'xbull'
-    ? 'Can’t see it? The xBull window may be behind this one.'
+    ? 'Can’t see it? The xBull window may be behind this one, or your browser blocked it.'
     : extension ? `Can’t see it? Open Varial from your browser’s toolbar. ${LOW_FUNDS_TIP}` : 'Can’t see it? Open Varial and look for the request.'
   return extension && mayBeBehind(balances) ? `${LOW_FUNDS_TIP} It may not have heard of your new wallet’s money yet.` : next
 }

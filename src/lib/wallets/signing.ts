@@ -1,11 +1,11 @@
 import { Keypair, Networks, StrKey, Transaction, TransactionBuilder } from '@stellar/stellar-sdk'
 import type { WalletAccount } from './types.ts'
 
+export const isOnTestnet = ({ network, networkPassphrase }: WalletAccount) =>
+  networkPassphrase ? networkPassphrase === Networks.TESTNET : network === 'TESTNET'
+
 export function requireTestnetAccount(account: WalletAccount, address: string) {
-  const onTestnet = account.networkPassphrase
-    ? account.networkPassphrase === Networks.TESTNET
-    : account.network === 'TESTNET'
-  if (!onTestnet) throw new Error('Switch your wallet to Testnet before signing, then reconnect.')
+  if (!isOnTestnet(account)) throw new Error('Switch your wallet to Testnet before signing, then reconnect.')
   if (!StrKey.isValidEd25519PublicKey(address) || account.address !== address) {
     throw new Error('The selected wallet account changed. Reconnect the intended account.')
   }
@@ -36,6 +36,16 @@ export function verifiedSignature(original: string, signed: string, address: str
     throw new Error('No valid Testnet signature from the selected wallet was returned. Nothing was submitted.')
   }
   return signed
+}
+
+/** All that xBull's own window leaves behind when somebody closes it instead of answering. */
+const WINDOW_CLOSED = 'no elements in sequence'
+
+/** What went wrong in a wallet, as an error with words in it. A wallet that said nothing at all was closed. */
+export function walletError(error: unknown): Error {
+  const message = (error as { message?: string } | undefined)?.message
+  if (!message || message === WINDOW_CLOSED) return new Error('The wallet request was cancelled or unavailable. Nothing was submitted.')
+  return error instanceof Error ? error : new Error(message)
 }
 
 export type KitWalletKind = 'freighter-extension' | 'xbull'

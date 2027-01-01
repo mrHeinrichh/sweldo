@@ -51,25 +51,3 @@ export function friendlyError(error: unknown): string {
   }
   return error instanceof Error ? error.message : String(error)
 }
-
-/** Mapping used by the claim-and-convert flow. */
-export function conversionError(error: unknown): string {
-  const codes = resultCodes(error)
-  if (codes) {
-    const ops = codes.operations ?? []
-    const tx = codes.transaction
-    if (ops.includes('op_under_dest_min')) return 'The PHPT rate moved beyond the 1% limit. Nothing was claimed or converted. Refresh the quote.'
-    if (ops.includes('op_too_few_offers')) return 'There is no longer enough liquidity. Nothing was claimed or converted. Refresh the quote.'
-    if (ops.includes('op_low_reserve') || tx === 'tx_insufficient_balance') return 'Not enough test XLM for trustline reserves and fees. Fund the worker wallet and retry.'
-    if (ops.some((code) => ['op_no_trust', 'op_src_no_trust', 'op_line_full', 'op_not_authorized', 'op_src_not_authorized'].includes(code))) {
-      return 'Check the test-USDC and PHPT trustline authorization and limits. Nothing was claimed or converted.'
-    }
-    if (ops.includes('op_cannot_claim')) return 'The payout is locked or this wallet cannot claim it. Refresh your pay list.'
-    if (ops.includes('op_does_not_exist')) return 'The payout was already claimed or cancelled. Refresh your pay list.'
-    if (tx === 'tx_too_late') return 'Your quote expired while signing. Nothing was claimed. Refresh the quote.'
-    if (tx === 'tx_bad_seq') return 'Your wallet changed while signing. Refresh the quote and try again.'
-    const all = [tx, ...ops.filter((code) => code !== 'op_success')].filter(Boolean)
-    return `Stellar rejected the transaction (${all.join(', ')}). No payout operations were applied.`
-  }
-  return friendlyError(error)
-}

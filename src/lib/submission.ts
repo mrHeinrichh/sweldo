@@ -40,7 +40,7 @@ const LOOKS = 4
 export type Landed = Pick<Horizon.HorizonApi.SubmitTransactionResponse, 'hash' | 'result_xdr'>
 type Seen = { status: 'landed'; record: Landed } | { status: 'failed' | 'absent' | 'unknown' }
 
-type Options = { onProgress?: TransactionProgress; now?: () => number; wait?: (milliseconds: number) => Promise<unknown> }
+export type SubmissionOptions = { onProgress?: TransactionProgress; now?: () => number; wait?: (milliseconds: number) => Promise<unknown> }
 
 /**
  * Sends a signed transaction and waits until Stellar has it. Sending the same
@@ -50,7 +50,7 @@ export async function submitSigned(server: Horizon.Server, transaction: Transact
   onProgress,
   now = Date.now,
   wait = (milliseconds) => new Promise((resolve) => { setTimeout(resolve, milliseconds) }),
-}: Options = {}): Promise<Landed> {
+}: SubmissionOptions = {}): Promise<Landed> {
   const hash = transaction.hash().toString('hex')
   const deadline = Number(transaction.timeBounds?.maxTime ?? 0) * 1000 + GRACE_MS
 

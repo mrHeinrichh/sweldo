@@ -39,34 +39,3 @@
   .pay-bar > .segmented { align-self: center; }
   .pay-connect > .sw-button { min-width: clamp(200px, 18vw, 240px); }
 }
-
-/* Conversion */
-.conversion { display: flex; flex-direction: column; }
-.conversion-head { display: flex; align-items: center; justify-content: space-between; }
-.conversion-close { display: grid; place-items: center; width: 40px; height: 40px; margin-right: -8px; border: 0; border-radius: 50%; background: none; color: var(--ink-muted); }
-.conversion-close:hover:not(:disabled) { background: rgba(20, 33, 58, .06); }
-.conversion-close:disabled { opacity: .38; cursor: default; }
-.conversion-checking { display: flex; align-items: center; gap: var(--s-md); color: var(--stamp); }
-.conversion-uncertain { display: flex; flex-direction: column; align-items: flex-start; margin-top: var(--s-md); }
-.conversion-note { margin-top: var(--s-lg) !important; }
-.conversion-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-sm); margin-top: var(--s-xl); }
-.quote { display: flex; flex-direction: column; }
-.quote-table { overflow: hidden; background: #fff; border: 1px solid var(--rule); border-radius: var(--r-panel); }
-.quote-row { display: flex; align-items: center; gap: var(--s-sm); padding: 10px var(--s-lg); }
-.quote-row > .t-body-sm { flex: 1; }
-.quote-row.banded { background: rgba(225, 235, 221, .5); }
-.quote-trust { display: flex; align-items: flex-start; gap: var(--s-md); margin-top: var(--s-lg); }
-.quote-trust-icon { flex: none; }
-.quote-trust-icon.ok { color: var(--payday); }
-.quote-trust-icon.add { color: var(--stamp); }
-.quote-issuers-toggle { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0; border: 0; background: none; color: var(--ink-muted); }
-/* Opens like a past payroll does: same weight, same arrow. */
-.quote-issuers-toggle .t-label { font-size: 16px; font-weight: 700; }
-.quote-issuers-toggle svg { width: 20px; height: 20px; color: var(--ink-faint); transition: transform 240ms var(--ease-move); }
-.quote-issuers-toggle svg.open { transform: rotate(180deg); }
-.quote-issuers { display: flex; flex-direction: column; align-items: flex-start; padding-bottom: var(--s-sm); }
-.receipt-card {
-  display: flex; flex-direction: column; align-items: flex-start; padding: var(--s-lg);
-  background: var(--payday-wash); border: 1px solid rgba(28, 116, 73, .3); border-radius: var(--r-panel);
-}
-.receipt-head { display: flex; align-items: center; justify-content: space-between; align-self: stretch; margin-bottom: var(--s-sm); }

@@ -81,7 +81,7 @@ See [`docs/week-1-testnet-demo.md`](docs/week-1-testnet-demo.md) for the flow ch
 
 ## Instaward Week 2: Worker claim-and-convert
 
-The worker UI can claim a scheduled payout as PHPT for the configured Week 1 test-USDC/PHPT pair. It previews a quote with a 1% slippage limit, adds missing trustlines, combines the claim and path payment in one Testnet transaction, and displays a transaction-hash receipt.
+The worker UI can claim a scheduled payout as PHPT for the configured Week 1 test-USDC/PHPT pair. It first checks the wallet, the payday, the XLM and the rate, and names whatever is in the way. Then it previews a quote with a 1% slippage limit, adds missing trustlines, combines the claim and path payment in one Testnet transaction, and displays a transaction-hash receipt.
 
 ```bash
 npm run week2:test
@@ -244,6 +244,15 @@ npm run sprint2:reconcile -- docs/sprint-2-week-2-qa-run.csv
 ```
 
 See the [step-by-step demo](docs/sprint-2-week-2-demo.md) and the [QA run on Testnet](docs/sprint-2-week-2-qa-run.md), whose file the second command checks.
+
+## Instaward Sprint 2, Week 3
+
+**Claim as PHPT** checks the wallet, payday, spendable XLM, and rate before asking for approval. Follow the [Week 3 demo](docs/sprint-2-week-3-demo.md), see the [flowchart](docs/sprint-2-week-3-demo.md#flowchart) and [before/after screenshots](docs/sprint-2-week-3-demo.md#before-and-after), or run the [ten acceptance tests](docs/sprint-2-acceptance-tests.md) and [Varial and xBull wallet matrix](docs/sprint-2-week-3-wallet-qa.md).
+
+```bash
+npm run sprint2:acceptance
+npm run sprint2:wallet-matrix
+```
 
 ## Sharing tests on Testnet
 

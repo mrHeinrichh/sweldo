@@ -10,6 +10,8 @@ const RESERVE_XLM = 0.5
 /** A payday is held for its worker and for its employer until it's claimed or cancelled. */
 const PAYDAY_RESERVE = 10_000_000n
 const PAYDAY_FEE = 100n
+const TRUSTLINE_RESERVE = 5_000_000n
+const STEP_FEE = 100n
 const LEDGER_MS = 5000
 
 /** What Friendbot gives at a time. A wallet that already holds this much gets nothing. */
@@ -125,6 +127,19 @@ export function payrollCover(balances: WalletBalances, payroll: PayrollSize): Pa
     reserves,
     freeXlmCovers: missing?.of === 'xlm' && balances.xlm < FREE_XLM && missing.shortfall <= units(FREE_XLM),
   }
+}
+
+/**
+ * What a conversion takes in XLM, in stroops. Stellar holds some for each asset the wallet has to start holding first,
+ * and charges for every step: each of those, the claim and the conversion.
+ */
+export const conversionXlm = (toAdd: number) => BigInt(toAdd) * TRUSTLINE_RESERVE + BigInt(toAdd + 2) * STEP_FEE
+
+/** How much of that the wallet can't spend, in stroops, and whether one more helping of free test XLM covers it. */
+export function conversionShortage(balances: WalletBalances, toAdd: number) {
+  const need = conversionXlm(toAdd)
+  const free = spendable(balances)
+  return { short: need > free ? need - free : 0n, freeXlmCovers: balances.xlm < FREE_XLM }
 }
 
 /** The wallet can't pay for this payroll. Found out before the wallet was asked for anything. */

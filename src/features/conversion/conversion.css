@@ -1,0 +1,100 @@
+/* Claim as PHPT: what it needs, what comes out of it, and one button. */
+.conversion { display: flex; flex-direction: column; outline: none; }
+.sw-sheet-layer.bottom .conversion { padding-top: 10px; }
+/* It takes the whole of a short screen before anything has to scroll. */
+.sw-sheet-layer.bottom .sw-sheet:has(> .sw-sheet-body > .conversion) { max-height: calc(100dvh - 12px); }
+.conversion-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-md); min-height: 44px; }
+.conversion-close { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-right: -10px; border: 0; border-radius: 50%; background: none; color: var(--ink-muted); cursor: pointer; }
+.conversion-close:hover:not(:disabled) { background: rgba(20, 33, 58, .06); }
+.conversion-close:focus-visible { outline: 2px solid var(--stamp); outline-offset: -2px; }
+.conversion-close:disabled { opacity: .38; cursor: default; }
+.conversion-lead { margin: 2px 0 0; font: 500 17px/1.4 var(--font); color: var(--ink); text-wrap: pretty; }
+.conversion-uncertain { display: flex; flex-direction: column; align-items: flex-start; margin-top: var(--s-md); }
+/* The button is never below the edge, however much is open above it. */
+.conversion-foot {
+  --edge: var(--s-xl);
+  position: sticky; bottom: 0; z-index: 2; display: grid; gap: 14px; margin: 0 0 calc(-1 * var(--edge)); padding: 16px 0 var(--edge);
+  background: linear-gradient(transparent, var(--sheet) 14px);
+}
+.sw-sheet-layer.bottom .conversion-foot { --edge: calc(var(--s-xl) + env(safe-area-inset-bottom)); }
+.conversion-foot .trouble { max-width: none; }
+.conversion-detail { margin: 0; font: 600 16px/1.4 var(--font); color: var(--ink); text-wrap: pretty; }
+
+/* The wheel's strip laid flat, one hole to a check. The line at its head is all of them together, and what's left when it folds. */
+.checks-head { display: flex; align-items: center; gap: var(--s-sm); margin-top: 14px; }
+.checks-line {
+  flex: 1; display: flex; align-items: center; min-width: 0; min-height: 48px; padding: 0; border: 0; border-radius: var(--r-field); background: none;
+  color: var(--ink); font: 750 18px/1.2 var(--font); letter-spacing: -.02em; text-align: left; cursor: pointer;
+}
+.checks-line.is-short { color: var(--caution); }
+.checks-line > svg { flex: none; margin-left: 6px; color: var(--ink-faint); transition: transform 240ms var(--ease-move); }
+.checks-line > svg.open { transform: rotate(180deg); }
+.checks-line:focus-visible { outline: 2px solid var(--stamp); outline-offset: 2px; }
+@media (hover: hover) { .checks-line:hover > svg { color: var(--stamp); } }
+.checks-mark { display: grid; place-items: center; flex: none; width: 38px; margin-right: 14px; }
+.checks-head .sw-icon-button { border-radius: 50%; }
+.checks-fold { padding: 4px 0 2px; }
+.checks { margin: 0; padding: 0; list-style: none; }
+.checks li { display: flex; align-items: stretch; min-height: 42px; }
+.checks li > .checks-mark { box-sizing: border-box; background: #fff; border: 1px solid var(--rule); border-top: 0; }
+.checks li:nth-child(even) > .checks-mark { background: var(--greenbar); }
+.checks li:first-child > .checks-mark { border-top: 1px solid var(--rule); border-radius: 8px 8px 0 0; }
+.checks li:last-child > .checks-mark { border-radius: 0 0 8px 8px; }
+.checks p { flex: 1; display: flex; align-items: baseline; align-self: center; gap: 7px; min-width: 0; margin: 0; font: 500 16px/1.3 var(--font); color: var(--ink); }
+.checks p::before { content: ''; order: 1; flex: 1; min-width: 6px; border-bottom: 2px dotted color-mix(in srgb, var(--ink) 18%, transparent); }
+.checks p > span:first-child { flex: none; }
+.checks-value { order: 2; min-width: 0; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; text-wrap: balance; transition: opacity 200ms ease-out; }
+.checks li.is-attention .checks-value { color: var(--caution); }
+/* The one that isn't punched is the one to look at. */
+.checks li.is-attention .sw-punch, .checks-line.is-short .sw-punch { border-color: var(--caution); }
+.checks li.is-checking .checks-value { opacity: .62; }
+.checks-issuers { margin: 10px 0 0 52px; font: 400 14px/1.4 var(--font); color: var(--ink-muted); }
+.checks-issuers > div { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; }
+.checks-issuers dd { margin: 0; }
+
+/* What they get, as large as it goes, and what goes with it. */
+.quote { padding-top: 6px; }
+.quote-answer, .quote dl > div { transition: opacity 200ms ease-out; }
+.quote.is-old .quote-answer, .quote.is-old dl > div:not(.is-over) { opacity: .62; }
+.quote-paper { overflow: hidden; background: #fff; border: 1px solid var(--rule); border-radius: var(--r-panel); font-variant-numeric: tabular-nums; }
+.quote-answer { margin: 0; padding: 14px var(--s-lg) 12px; font: 500 16px/1.3 var(--font); color: var(--ink); }
+.quote-answer strong { display: block; font: 800 clamp(28px, 9vw, 36px)/1.1 var(--font); letter-spacing: -.04em; color: var(--payday); overflow-wrap: anywhere; }
+.quote-paper dl { margin: 0; font: 500 16px/1.3 var(--font); color: var(--ink); }
+.quote-paper dl > div { display: flex; align-items: center; gap: var(--s-md); min-height: 42px; padding: 0 var(--s-lg); }
+.quote-paper dl > div:nth-child(odd) { background: color-mix(in srgb, var(--greenbar) 50%, transparent); }
+.quote-paper dt { flex: 1; }
+.quote-paper dd { display: flex; align-items: center; gap: var(--s-sm); margin: 0; font-weight: 700; text-align: right; }
+.quote-paper .is-over dd { color: var(--caution); }
+.quote-ring circle { fill: none; stroke: var(--greenbar); stroke-width: 2.4; }
+.quote-ring circle + circle { stroke: var(--stamp); transition: stroke-dashoffset 1s linear; }
+.quote-note { margin: 10px 0 0; font: 400 14px/1.45 var(--font); color: var(--ink-muted); text-wrap: pretty; }
+
+/* Saying yes to it. The picture takes what the words and the buttons leave, with room for the longer words of a long wait. A short screen shows only the tap that's playing. */
+.conversion .guide { --film: clamp(150px, 100dvh - 474px, 320px); flex-direction: column; align-items: stretch; gap: 12px; margin-top: var(--s-lg); }
+.conversion .guide-picture { flex: none; }
+.conversion .guide-steps { align-self: stretch; }
+@media (max-height: 719px) {
+  .conversion .guide { --film: clamp(120px, 100dvh - 418px, 320px); }
+  .conversion .guide-steps button:not(.is-now) { display: none; }
+}
+/* "Open Varial" is a button more. */
+.conversion:has(.conversion-foot .sw-button + .sw-button) .guide { --film: clamp(120px, 100dvh - 482px, 320px); }
+.conversion .run-strip-detail:empty { display: none; }
+.conversion-rate { display: flex; align-items: center; gap: var(--s-sm); margin: 4px 0 0; font: 500 15px/1.4 var(--font); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.conversion-rate .quote-ring { flex: none; }
+
+/* On the smallest phones the strip gives way, so that a line stays a line. */
+@media (max-width: 359px) {
+  .checks-line { font-size: 17px; }
+  .checks-mark { width: 30px; margin-right: 10px; }
+  .checks p { gap: 4px; font-size: 15px; }
+  .checks p::before { min-width: 0; }
+  .checks-issuers { margin-left: 40px; }
+  .quote-paper dl { font-size: 15px; }
+}
+
+.receipt-card {
+  display: flex; flex-direction: column; align-items: flex-start; padding: var(--s-lg);
+  background: var(--payday-wash); border: 1px solid rgba(28, 116, 73, .3); border-radius: var(--r-panel);
+}
+.receipt-head { display: flex; align-items: center; justify-content: space-between; align-self: stretch; margin-bottom: var(--s-sm); }
