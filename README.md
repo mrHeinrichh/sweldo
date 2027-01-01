@@ -247,10 +247,11 @@ See the [step-by-step demo](docs/sprint-2-week-2-demo.md) and the [QA run on Tes
 
 ## Instaward Sprint 2, Week 3
 
-Run the [ten Sprint 2 acceptance tests](docs/sprint-2-acceptance-tests.md) for the activity log and the checks before signing.
+**Claim as PHPT** checks the wallet, payday, spendable XLM, and rate before asking for approval. Follow the [Week 3 demo](docs/sprint-2-week-3-demo.md), see the [flowchart](docs/sprint-2-week-3-demo.md#flowchart) and [before/after screenshots](docs/sprint-2-week-3-demo.md#before-and-after), or run the [ten acceptance tests](docs/sprint-2-acceptance-tests.md) and [Varial and xBull wallet matrix](docs/sprint-2-week-3-wallet-qa.md).
 
 ```bash
 npm run sprint2:acceptance
+npm run sprint2:wallet-matrix
 ```
 
 ## Sharing tests on Testnet

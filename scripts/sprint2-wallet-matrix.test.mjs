@@ -105,18 +105,22 @@ async function scenario(t, { kind, moduleId }) {
   const employer = signer(keys(21))
   const worker = signer(keys(22))
   const page = browser()
+  const storage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
   const savedGlobals = {
     fetch: globalThis.fetch,
     document: globalThis.document,
     walletMatrix: globalThis.walletMatrix,
   }
   Object.assign(globalThis, { fetch: net.fetch, document: page.document })
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: page.localStorage })
   t.after(async () => {
     try {
       await wallets.disconnect()
       assert.ifError(net.trouble)
     } finally {
       Object.assign(globalThis, savedGlobals)
+      if (storage) Object.defineProperty(globalThis, 'localStorage', storage)
+      else delete globalThis.localStorage
     }
   })
 
