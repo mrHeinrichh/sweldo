@@ -7,19 +7,28 @@ import { createServer } from 'vite'
 import { browser, keys, signer, testnet } from './fixtures/sprint2-testnet.mjs'
 import { reconcileFile, report } from './sprint2-reconcile.mjs'
 
-// The ten acceptance tests Sprint 2 promised: five for the activity log, five for what is checked before anybody signs.
-// docs/sprint-2-acceptance-tests.md sets each one beside its line in the scope of work.
-//
-// Each goes the whole way through the app's own modules, from what Horizon answers over the web to the file people save
-// or the words in front of them. Stellar, the wallet and the browser are stand-ins, so no money moves and no user is
-// counted. None of the ten existed before Week 3, and the tests of the parts are apart from these.
-
+// The suite drives Sweldo through a simulated Horizon API, wallets, and browser
+// storage. See docs/sprint-2-acceptance-tests.md for the acceptance criteria.
+const walletModule = '\0acceptance-wallet'
 const vite = await createServer({
-  configFile: false, mode: 'test', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+  configFile: false,
+  mode: 'test',
+  logLevel: 'error',
+  optimizeDeps: { noDiscovery: true, include: [] },
+  server: { middlewareMode: true, hmr: false, ws: false, watch: null },
   plugins: [{
-    name: 'stand-in-wallet', enforce: 'pre',
-    resolveId: (source, importer) => (importer?.includes('/src/lib/') && source === './wallets' ? '\0stand-in-wallet' : undefined),
-    load: (id) => (id === '\0stand-in-wallet' ? 'export const quietAccount = () => globalThis.connected.account(); export const signXdr = (...request) => globalThis.connected.sign(...request)' : undefined),
+    name: 'acceptance-wallet',
+    enforce: 'pre',
+    resolveId(source, importer) {
+      if (source === './wallets' && importer?.includes('/src/lib/')) return walletModule
+    },
+    load(id) {
+      if (id !== walletModule) return
+      return `
+        export const quietAccount = () => globalThis.connected.account()
+        export const signXdr = (...request) => globalThis.connected.sign(...request)
+      `
+    },
   }],
 })
 const load = (path) => vite.ssrLoadModule(path)
@@ -31,7 +40,8 @@ const { summarize } = await load('/src/lib/activity/summary.ts')
 const { ConversionReview } = await load('/src/features/conversion/ConversionReview.tsx')
 const { FundingBreakdown } = await load('/src/features/payroll/FundingBreakdown.tsx')
 
-const EMPLOYER = keys(11), WORKER = keys(12)
+const EMPLOYER = keys(11)
+const WORKER = keys(12)
 const PAIR = { source: new Asset('USDC', keys(13).publicKey()), destination: new Asset('PHPT', keys(14).publicKey()) }
 const XLM = Asset.native()
 const units = (amount) => BigInt(Math.round(amount * 1e7))
@@ -40,7 +50,8 @@ const RATE = {
   destination_asset_type: 'credit_alphanum4', destination_asset_code: 'PHPT', destination_asset_issuer: PAIR.destination.issuer, destination_amount: '1425.0000000', path: [],
 }
 
-let net, page, employer, worker, tabs = 0
+let net, page, employer, worker
+let tabId = 0
 const real = { fetch: globalThis.fetch, window: globalThis.window, document: globalThis.document }
 beforeEach(() => {
   net = testnet()
@@ -61,30 +72,55 @@ after(() => vite.close())
 /** Opens Sweldo's activity log in a tab of its own, or again after a reload. */
 async function tab() {
   globalThis.window = page.tab()
-  const { activityLog: log, useActivityExport } = await load(`/src/state/activity.ts?tab=${tabs += 1}`)
+  tabId += 1
+  const { activityLog: log, useActivityExport } = await load(`/src/state/activity.ts?tab=${tabId}`)
   let file
-  renderToStaticMarkup(createElement(() => { file = useActivityExport(); return null }))
-  return { log, file, types: () => log.state().events.map(({ type }) => type), hashes: () => log.state().events.flatMap(({ transactionHash }) => transactionHash ?? []) }
+  function CaptureActivityExport() {
+    file = useActivityExport()
+    return null
+  }
+  renderToStaticMarkup(createElement(CaptureActivityExport))
+  return { log, file, types: () => log.state().events.map(({ type }) => type) }
 }
 /** "Download as CSV", until it's done: the file it saved, or null. */
 async function download({ file }) {
-  const before = page.saved.length, asked = net.asked.length
+  const nextDownload = page.saved.length
+  let lastRequestCount = net.asked.length
   file.save()
-  for (let quiet = 0, last = asked; quiet < 20; quiet += 1) {
-    await new Promise((done) => { setImmediate(done) })
-    if (net.asked.length !== last) { last = net.asked.length; quiet = 0 }
+  // The button starts reconciliation asynchronously. A successful export
+  // appears in saved. Failed or empty exports settle without creating a file.
+  for (let idleTurns = 0; idleTurns < 20;) {
+    await new Promise((done) => setImmediate(done))
+    if (page.saved[nextDownload]) return page.saved[nextDownload]
+
+    const requestCount = net.asked.length
+    idleTurns = requestCount === lastRequestCount ? idleTurns + 1 : 0
+    lastRequestCount = requestCount
   }
-  return page.saved.length > before ? page.saved.at(-1) : null
+  return null
 }
 
 // What the app does when somebody presses its buttons, and what it tells the log about it.
 const HOUR = 3_600_000
-const using = (wallet, work) => { globalThis.connected = wallet; return work() }
+async function withWallet(wallet, work) {
+  const previousWallet = globalThis.connected
+  globalThis.connected = wallet
+  try {
+    return await work()
+  } finally {
+    globalThis.connected = previousWallet
+  }
+}
 const connect = ({ log }, wallet) => log.walletConnected(wallet.kind)
-const lock = (wallet, { asset = PAIR.source, each = '100', payouts = 3, firstUnlock = new Date(Date.now() - HOUR) } = {}) => using(wallet, () => stellar.createBatchSchedule({
-  employer: wallet.address, recipients: [{ employee: WORKER.publicKey(), amountPerPayout: each }], payouts, firstUnlock, intervalSeconds: 60, asset,
+const lock = (wallet, { asset = PAIR.source, each = '100', payouts = 3, firstUnlock = new Date(Date.now() - HOUR) } = {}) => withWallet(wallet, () => stellar.createBatchSchedule({
+  employer: wallet.address,
+  recipients: [{ employee: WORKER.publicKey(), amountPerPayout: each }],
+  payouts,
+  firstUnlock,
+  intervalSeconds: 60,
+  asset,
 }))
-const claim = (wallet, balanceId) => using(wallet, () => stellar.claimBalance(wallet.address, balanceId))
+const claim = (wallet, balanceId) => withWallet(wallet, () => stellar.claimBalance(wallet.address, balanceId))
 const locked = async (tab, wallet, terms) => {
   const payroll = await lock(wallet, terms)
   await tab.log.transactionSubmitted('schedule_funding_confirmed', payroll.hash, wallet.kind)
@@ -126,7 +162,7 @@ test('2. Capture: with consent, a connection, a payroll and a claim are one reco
   const payroll = await locked(visit, employer)
   const plain = await claimed(visit, worker, payroll.balanceIds[0])
   const { quote } = await look(payroll.balanceIds[1])
-  const { hash: converted } = await using(worker, () => claimAndConvert(stellar.server, quote))
+  const { hash: converted } = await withWallet(worker, () => claimAndConvert(stellar.server, quote))
   await visit.log.transactionSubmitted('worker_claim_confirmed', converted, worker.kind)
 
   const [connection, ...payments] = visit.log.state().events
@@ -157,7 +193,7 @@ test('3. Capture: a no, a failed payment, a cancellation and a payment Stellar d
 
   // Stellar lists the failed claim, and an employer’s cancellation is the same operation as a claim.
   const failed = [...net.transactions.keys()].at(-1)
-  const { hash: cancelled } = await using(employer, () => stellar.cancelBalances(employer.address, balanceIds))
+  const { hash: cancelled } = await withWallet(employer, () => stellar.cancelBalances(employer.address, balanceIds))
   for (const hash of [failed, cancelled]) await visit.log.transactionSubmitted('worker_claim_confirmed', hash, worker.kind)
   assert.deepEqual(visit.log.state().events, [], 'and neither passes for a claim when it does')
 
@@ -239,18 +275,29 @@ const NOT_COVERED = 'This wallet doesn’t hold enough for this payroll.'
 /** Everything the worker's sheet asks Stellar and the wallet, and what it says about it `later` milliseconds on. */
 async function look(balanceId, { later = 0 } = {}) {
   const { amount } = net.balances.get(balanceId)
-  const facts = await using(worker, () => new Promise((done) => {
-    readConversion(stellar.server, { address: worker.address, balanceId, amount, opensAt: null, pair: PAIR, wallet: worker.account }, (known) => { if (allAnswered(known)) done(known) })
+  const facts = await withWallet(worker, () => new Promise((done) => {
+    readConversion(stellar.server, {
+      address: worker.address,
+      balanceId,
+      amount,
+      opensAt: null,
+      pair: PAIR,
+      wallet: worker.account,
+    }, (known) => {
+      if (allAnswered(known)) done(known)
+    })
   }))
-  const at = 'is' in facts.route ? facts.route.is.at : Date.now(), about = { address: worker.address, amount, pair: PAIR }
-  const readiness = conversionReadiness(facts, { ...about, now: at + later }), { quote } = conversionReadiness(facts, { ...about, now: 0 })
+  const fetchedAt = 'is' in facts.route ? facts.route.is.at : Date.now()
+  const about = { address: worker.address, amount, pair: PAIR }
+  const readiness = conversionReadiness(facts, { ...about, now: fetchedAt + later })
+  const { quote: originalQuote } = conversionReadiness(facts, { ...about, now: fetchedAt })
   const html = renderToStaticMarkup(createElement(ConversionReview, {
-    readiness, shown: readiness, quote, count: 1, now: at + later, about: { wallet: 'Varial', saysNetwork: true, address: worker.address, amount }, pair: PAIR,
+    readiness, shown: readiness, quote: originalQuote, count: 1, now: fetchedAt + later, about: { wallet: 'Varial', saysNetwork: true, address: worker.address, amount }, pair: PAIR,
     money: { coming: false, error: null }, outcome: null, onAgain: () => {}, onRemedy: () => {}, onConvert: () => assert.fail('Drawing must not sign'),
   }))
   const foot = html.slice(html.indexOf('conversion-foot'))
   return {
-    quote: readiness.quote ?? quote, state: readiness.state,
+    quote: readiness.quote ?? originalQuote, state: readiness.state,
     said: words(html.match(/<button[^>]*class="checks-line[^>]*>(.*?)<\/button>/)[1]),
     checks: Object.fromEntries([...html.matchAll(/<li class="is-(\w+)">.*?<p><span>(.*?)<\/span><span class="checks-value">(.*?)<\/span>/g)].map(([, state, what, value]) => [words(what), `${state}: ${words(value)}`])),
     // Only while it's unfolded.
@@ -272,7 +319,7 @@ test('6. Sufficient funds: the breakdown and the checklist both say so, and only
   const { quote, ...sheet } = await look(await openPayday())
   assert.deepEqual([sheet.state, sheet.said, sheet.offer, sheet.button], ['ready', 'Ready to convert.', 'You get about 1,425 PHPT', 'Claim and convert'])
   assert.deepEqual(sheet.checks, { 'Your wallet': 'ready: Varial, on Test Net', 'Your payday': 'ready: 25 USDC, unlocked', 'Your XLM': 'ready: Enough for this', 'The rate': 'ready: 1 USDC is 57 PHPT' })
-  await using(worker, () => claimAndConvert(stellar.server, quote))
+  await withWallet(worker, () => claimAndConvert(stellar.server, quote))
   assert.equal(worker.asked.length, 1)
 })
 
@@ -330,6 +377,6 @@ test('10. Expired quote: good for a minute to the millisecond, then the way on i
   assert.equal(sheet.checks['The rate'], 'attention: Ran out')
 
   t.mock.timers.enable({ apis: ['Date'], now: quote.expiresAt })
-  await assert.rejects(using(worker, () => claimAndConvert(stellar.server, quote)), /Your quote expired/)
+  await assert.rejects(withWallet(worker, () => claimAndConvert(stellar.server, quote)), /Your quote expired/)
   assert.deepEqual([worker.asked.length, net.balances.get(payday).open], [0, true])
 })

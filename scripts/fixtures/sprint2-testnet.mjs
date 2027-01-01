@@ -30,7 +30,9 @@ const listed = {
 }
 
 export function testnet() {
-  const accounts = new Map(), balances = new Map(), transactions = new Map()
+  const accounts = new Map()
+  const balances = new Map()
+  const transactions = new Map()
   const net = {
     /** Everything it was asked, such as "GET /accounts/G…". */
     asked: [],
@@ -57,7 +59,7 @@ export function testnet() {
         })), { asset_type: 'native', balance: decimal(native), buying_liabilities: '0.0000000', selling_liabilities: '0.0000000' }],
       })
     },
-    /** A Testnet reset takes everything with it. */
+    /** Simulate a transaction that Horizon no longer lists. */
     forget: (hash) => transactions.delete(hash),
   }
 
@@ -65,10 +67,22 @@ export function testnet() {
   const gone = [404, { status: 404, title: 'Resource Missing' }]
   function send(xdr) {
     const tx = TransactionBuilder.fromXDR(xdr, Networks.TESTNET)
-    const hash = tx.hash().toString('hex'), successful = !net.refuses, created_at = iso(net.now())
-    const operations = tx.operations.map((operation, index) => ({
-      id: `${transactions.size + 1}-${index}`, source_account: tx.source, transaction_hash: hash, transaction_successful: successful, created_at, ...listed[operation.type](operation, tx.source),
-    }))
+    const hash = tx.hash().toString('hex')
+    const successful = !net.refuses
+    const created_at = iso(net.now())
+    const operations = tx.operations.map((operation, index) => {
+      const listOperation = listed[operation.type]
+      if (!listOperation) throw new Error(`Unsupported fixture operation: ${operation.type}`)
+
+      return {
+        id: `${transactions.size + 1}-${index}`,
+        source_account: tx.source,
+        transaction_hash: hash,
+        transaction_successful: successful,
+        created_at,
+        ...listOperation(operation, tx.source),
+      }
+    })
     transactions.set(hash, { hash, successful, source_account: tx.source, created_at, operations })
     if (!successful) return [400, { status: 400, title: 'Transaction Failed', extras: { result_codes: net.refuses } }]
     operations.forEach((operation, index) => {
@@ -94,8 +108,9 @@ export function testnet() {
     if (what === 'paths' && id === 'strict-send') return [200, page(net.paths.map((path) => ({ ...path, source_amount: searchParams.get('source_amount') })))]
     if (what === 'claimable_balances') {
       const balance = balances.get(id)
+      if (!balance) return gone
       if (more === 'operations') return [200, page(balance.history)]
-      return balance?.open ? [200, { ...balance, history: undefined, open: undefined }] : gone
+      return balance.open ? [200, { ...balance, history: undefined, open: undefined }] : gone
     }
     if (what === 'transactions') {
       const found = transactions.get(id)
@@ -105,7 +120,8 @@ export function testnet() {
     return null
   }
   net.fetch = async (input, init = {}) => {
-    const url = new URL(input instanceof Request ? input.url : input), method = init.method?.toUpperCase() ?? 'GET'
+    const url = new URL(input instanceof Request ? input.url : input)
+    const method = init.method?.toUpperCase() ?? 'GET'
     net.asked.push(`${method} ${url.pathname}`)
     let found
     try {
