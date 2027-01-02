@@ -99,10 +99,11 @@ const vite = await createServer({
   }],
 })
 const realFetch = globalThis.fetch
-after(async () => { delete globalThis.__sweldoNewWallet; globalThis.fetch = realFetch; await vite.close() })
 const { createBatchSchedule, fundWithFriendbot, getBalances, server } = await vite.ssrLoadModule('/src/lib/stellar.ts')
 const { awaitingApproval } = await vite.ssrLoadModule('/src/ui/payment-run.ts')
 const { useFreeMoney } = await vite.ssrLoadModule('/src/features/account/useFreeMoney.tsx')
+// Only now: Node cleans up as soon as the tests above are done, even in the middle of loading.
+after(async () => { delete globalThis.__sweldoNewWallet; globalThis.fetch = realFetch; await vite.close() })
 
 const missing = () => Object.assign(new Error('Not found'), { response: { status: 404 } })
 const payroll = (employer, amountPerPayout) => ({

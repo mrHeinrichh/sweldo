@@ -155,8 +155,9 @@ const server = await createServer({
     },
   }],
 })
-after(() => server.close())
 const { TestMoney, RefillRun } = await server.ssrLoadModule('/src/features/account/RefillSheet.tsx')
+// Only now: Node cleans up as soon as the tests above are done, even in the middle of loading.
+after(() => server.close())
 const never = () => assert.fail('Drawing must not press anything')
 const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/[\s\u00a0]+/g, ' ').trim()
 function sheet(account, props = {}) {

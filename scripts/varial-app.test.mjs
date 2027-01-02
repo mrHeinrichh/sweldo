@@ -66,8 +66,9 @@ test('a link that couldn’t be prepared says nothing until somebody taps', asyn
 })
 
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true, include: [] }, appType: 'custom', logLevel: 'silent' })
-after(() => vite.close())
 const { insideVarial, openFreighter, properBrowser } = await vite.ssrLoadModule('/src/lib/wallets/walletconnect.ts')
+// Only now: Node cleans up as soon as the tests above are done, even in the middle of loading.
+after(() => vite.close())
 const PIXEL = 'Mozilla/5.0 (Linux; Android 17; Pixel 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Mobile Safari/537.36'
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1'
 /** Asks something as if the page were open in this browser. */

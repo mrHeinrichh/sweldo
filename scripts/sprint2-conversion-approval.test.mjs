@@ -176,8 +176,9 @@ const vite = await createServer({
     load: (id) => (id === '\0no-wallets' ? WALLETS : undefined),
   }],
 })
-after(() => vite.close())
 const { ConversionRun } = await vite.ssrLoadModule('/src/features/conversion/ConversionRun.tsx')
+// Only now: Node cleans up as soon as the tests above are done, even in the middle of loading.
+after(() => vite.close())
 
 function page(phase, { kind = 'freighter-extension', left = 41_000, ...more } = {}) {
   const now = Date.now(), html = renderToStaticMarkup(createElement(ConversionRun, {

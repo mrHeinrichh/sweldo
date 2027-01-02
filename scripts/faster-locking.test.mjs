@@ -99,8 +99,9 @@ const vite = await createServer({
     load(id) { if (id === '\0locking-wallet') return 'export const signXdr = (...args) => globalThis.__sweldoLockingSign(...args)' },
   }],
 })
-after(async () => { delete globalThis.__sweldoLockingSign; await vite.close() })
 const { createBatchSchedule, prepareScheduleProof, recordScheduleProof, rpcServer, server } = await vite.ssrLoadModule('/src/lib/stellar.ts')
+// Only now: Node cleans up as soon as the tests above are done, even in the middle of loading.
+after(async () => { delete globalThis.__sweldoLockingSign; await vite.close() })
 /** An account as Horizon hands it over, with enough in it to lock a payroll. */
 const funded = (keys, sequence) => Object.assign(new Account(keys.publicKey(), sequence), {
   balances: [{ asset_type: 'native', balance: '10000.0000000', selling_liabilities: '0.0000000' }],

@@ -124,10 +124,11 @@ const server = await createServer({
   // No app config, so no dependency cache is written and a dev server in this folder keeps working.
   configFile: false, mode: 'test', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true, hmr: false, ws: false, watch: null },
 })
-after(() => server.close())
 const { AgreeView } = await server.ssrLoadModule('/src/features/sharing/AgreeView.tsx')
 const { FeedbackView } = await server.ssrLoadModule('/src/features/sharing/FeedbackView.tsx')
 const { FEEDBACK_STEPS } = await server.ssrLoadModule('/src/features/sharing/steps.ts')
+// Only now: Node cleans up as soon as the tests above are done, even in the middle of loading.
+after(() => server.close())
 const count = (html, part) => html.split(part).length - 1
 const untouched = () => assert.fail('Rendering must not change anything')
 const receipts = [{ hash: A, kind: 'payroll', at: '2026-12-19T02:00:00.000Z' }, { hash: B, kind: 'claim', at: '2026-12-19T02:05:00.000Z' }]
