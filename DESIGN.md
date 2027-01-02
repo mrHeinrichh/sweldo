@@ -236,7 +236,7 @@ it out loud: "Liza Mendoza gets 120 XLM in 6 paydays of 20 XLM, every month from
   on most screens. Opened, it makes the page longer and lies over nothing. Numbers Stellar didn't confirm just now
   carry their time and never say covered. The amounts are exact here, unlike everywhere else: it is a sum to check.
 - One button, and it does whatever comes next: connect, switch the network, add the wallet that's missing,
-  get free money, lock. Never a disabled button with the reason somewhere else.
+  get free money, get free USDC, lock. Never a disabled button with the reason somewhere else.
 - It fits a laptop or a small phone without scrolling, with the button in view.
 
 **Claim as PHPT** (`ConversionReview`) needs four things to be right at once: the wallet, the payday, the XLM and
@@ -292,8 +292,14 @@ link, pastes one, or scans a code off the phone in their hand.
 offers that the moment one connects, in the same sheet. Whoever says "Not now" finds the offer again
 where the money is needed: on the start page, in place of the lock, and in place of the claim on payday.
 
-- Nobody is asked to approve a payroll their wallet can't pay for. Where free money covers it, that's
-  the button; where it doesn't, the button goes back to the amount.
+- Nobody is asked to approve a payroll their wallet can't pay for. Where free money covers it, in XLM or in
+  USDC, that's the button; where it doesn't, the button goes back to the amount.
+- USDC takes one approval: what a wallet needs to hold it comes along in the same one, and is never a step or a
+  word of its own. It comes from Stellar's own test market (`lib/refill.ts`), 10,000 at a time or as many times that
+  as the payroll needs, for about 1 test XLM. When the market has none, nobody is offered any.
+- **Refill my wallet** (`RefillSheet`) comes first in the wallet's menu. It shows XLM, USDC and PHPT, what the wallet can
+  spend of each and what it's for, with "Get 10,000" beside what can be had right now. What can't has no button, and a
+  few words about why. PHPT has none either, because nobody gives it: a worker gets it by claiming USDC as PHPT.
 - One offer on screen at a time. It says that the money is free and has no real value.
 - On a page it is the line above the button and the button itself, never a box (`useFreeMoney`). Whatever
   the page's button was turns quiet beside it.

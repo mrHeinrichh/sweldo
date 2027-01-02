@@ -16,6 +16,7 @@ import { fetched } from './lib/again'
 import { AccountProvider } from './state/account'
 import { PayoutsProvider } from './state/payouts'
 import { PayrollFormProvider } from './state/payroll-form'
+import { RefillProvider } from './state/refill'
 import { SchedulesProvider } from './state/schedules'
 import { ToastProvider } from './state/toast'
 import { WalletProvider } from './state/wallet'
@@ -62,19 +63,21 @@ export default function App() {
     <ToastProvider>
       <WalletProvider>
         <AccountProvider>
-          <PayrollFormProvider>
-            <SchedulesProvider>
-              <PayoutsProvider>
-                <TourProvider autoStart={false}>
-                  <FirstUse enabled={!presenting}>
-                    <Shell>
-                      <Pages />
-                    </Shell>
-                  </FirstUse>
-                </TourProvider>
-              </PayoutsProvider>
-            </SchedulesProvider>
-          </PayrollFormProvider>
+          <RefillProvider>
+            <PayrollFormProvider>
+              <SchedulesProvider>
+                <PayoutsProvider>
+                  <TourProvider autoStart={false}>
+                    <FirstUse enabled={!presenting}>
+                      <Shell>
+                        <Pages />
+                      </Shell>
+                    </FirstUse>
+                  </TourProvider>
+                </PayoutsProvider>
+              </SchedulesProvider>
+            </PayrollFormProvider>
+          </RefillProvider>
         </AccountProvider>
       </WalletProvider>
     </ToastProvider>

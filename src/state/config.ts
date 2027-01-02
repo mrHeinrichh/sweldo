@@ -13,6 +13,8 @@ export const config = {
 }
 
 export const payrollAssets = payrollAssetOptions(config.assetCode, config.assetIssuer)
+/** The one people can be paid in besides XLM, if this build has one. */
+export const TEST_ASSET = payrollAssets.find(({ asset }) => !asset.isNative())?.asset ?? null
 export const assetLabel = 'XLM'
 export const hasRegistry = config.registryContractId.length > 0
 export const conversionPair = configuredConversion(env)

@@ -259,8 +259,9 @@ test('5. Export: the file holds what Stellar confirms that day and nothing else,
 async function breakdown({ asset = PAIR.source, each = '100', payouts = 3 } = {}) {
   const payroll = { total: BigInt(payouts) * units(Number(each)), paydays: payouts, native: asset.isNative() }
   const balances = await stellar.getBalances(employer.address, asset)
+  const cover = payrollCover(balances, payroll)
   const html = renderToStaticMarkup(createElement(FundingBreakdown, {
-    funds: payrollNeeds(balances, payroll), cover: payrollCover(balances, payroll), asset: asset.getCode(), checkedAt: Date.now(), checking: false, unanswered: false, onRefresh: () => {},
+    funds: payrollNeeds(balances, payroll), cover, asset: asset.getCode(), isFree: cover.freeXlmCovers ? 'XLM' : null, checkedAt: Date.now(), checking: false, unanswered: false, onRefresh: () => {},
   }))
   const signed = await lock(employer, { asset, each, payouts }).then(() => true, (error) => error.message)
   return {

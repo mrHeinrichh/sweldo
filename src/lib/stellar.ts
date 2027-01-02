@@ -11,6 +11,7 @@ import {
   type Transaction,
   TransactionBuilder,
 } from '@stellar/stellar-sdk'
+import { buildRefill, NothingToGive, refillOffer, type RefillOffer } from './refill'
 import { submitSigned } from './submission'
 import { signXdr } from './wallets'
 import type { TransactionProgress } from './transaction-progress'
@@ -345,6 +346,27 @@ export async function addTrustline(address: string, asset: Asset, onProgress?: T
     .setTimeout(180)
     .build()
   return signAndSubmit(transaction, address, onProgress)
+}
+
+/** Fills a wallet with this much of a test asset from Stellar's own test market. Aborting stops it before it is sent. */
+export async function refillAsset(address: string, asset: Asset, units: bigint, { onProgress, onOffer, signal }: {
+  onProgress?: TransactionProgress
+  /** What it costs, before the wallet is asked. */
+  onOffer?: (offer: RefillOffer) => void
+  signal?: AbortSignal
+} = {}) {
+  onProgress?.('preparing')
+  const [account, offer] = await Promise.all([accountInTurn(address), refillOffer(server, asset, units)])
+  signal?.throwIfAborted()
+  if (!offer) throw new NothingToGive(asset.getCode())
+  const transaction = buildRefill(account, offer)
+  onOffer?.(offer)
+  await signAndSubmit(transaction, address, onProgress, signal)
+  // An account read before this would sign the next transaction with a number that's taken.
+  ahead = null
+  // The money counts once the wallet shows it, and whoever answers may be a moment behind.
+  const shown = () => loadAccount(address).then((now) => BigInt(now.sequence) >= BigInt(transaction.sequence), () => false)
+  for (let look = 0; look < 6 && !await shown(); look += 1) await wait(700)
 }
 
 /** Friendbot usually takes one ledger. After this, its answer isn't coming. */

@@ -8,3 +8,20 @@
 .account-prompt-text p { text-wrap: balance; }
 .account-prompt-icon { display: inline-flex; color: var(--stamp); flex: none; }
 .account-error { margin-top: var(--s-sm) !important; color: var(--danger); }
+
+/* What the wallet has to spend, one kind of money to a line, and more of it at the end of each. */
+.refill { margin: 16px 0 0; padding: 0; list-style: none; overflow: hidden; background: #fff; border: 1px solid var(--rule); border-radius: var(--r-panel); }
+.refill li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px 16px; }
+.refill li:nth-child(even) { background: color-mix(in srgb, var(--greenbar) 50%, transparent); }
+.refill li > div { flex: 1 1 164px; display: grid; gap: 3px; min-width: 0; }
+.refill li > div > strong { font: 800 24px/1.1 var(--font); letter-spacing: -.035em; color: var(--ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.refill li > div > span { font: 500 15px/1.4 var(--font); color: var(--ink-muted); text-wrap: pretty; }
+/* What came of it keeps its place, so nothing above it moves. */
+.refill-says { display: flex; align-items: center; min-height: 44px; margin-top: 12px; }
+.refill-says > p { margin: 0; font: 600 16px/1.4 var(--font); color: var(--ink); text-wrap: pretty; }
+.refill-says > .trouble { max-width: none; }
+@media (max-height: 600px) {
+  .refill { margin-top: 12px; }
+  .refill li { padding: 10px 14px; gap: 8px 16px; }
+  .refill-says { margin-top: 6px; }
+}

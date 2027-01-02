@@ -17,7 +17,7 @@ It replaces the one-line balance check above the main button. That line reported
 - **Tapping it opens the numbers**, the way a past payroll opens. It never opens by itself. Until 2 January 2027 it did when something was short or the numbers were old, and then it lay over the payroll on most screens.
 - **One need at a time**, each with a punch slot: punched once the wallet covers it, empty while it is short. Beside the slot is a subtraction: what it takes, then **You can spend**, then **Short** or **Left over**. Where there is room, two needs stand side by side.
 - **The round refresh button**, "Check the ledger again", is the one already used on My pay and Past payrolls. The time of the last answer stands beside it.
-- **The main button does not change.** It is already the next thing that can work: **Get free money** for a new wallet, or for one that a single helping would cover; **Change the amount** when it would not; then **Lock payroll**.
+- **The main button does not change.** It is already the next thing that can work: **Get free money** for a new wallet, or for one that a single helping would cover; **Get free USDC** when it is the USDC that is short, as long as Stellar's test market has some; **Change the amount** when neither would cover it; then **Lock payroll**.
 
 ### The numbers
 
@@ -68,7 +68,7 @@ Corrected on 22 December 2026 in `walletBalances` (`lib/wallet-funds.ts`), and c
 | New wallet | Testnet has never heard of it | "Your wallet is empty." The main button reads **Get free money** |
 | Checking | Balances are loading | "Checking this wallet's Testnet balance." |
 | **Sufficient funds** | No shortfall | "Your wallet covers it", with what is to spare. Every slot punched |
-| **Insufficient payout asset** | Payroll exceeds the asset balance | The shortfall on the payroll line. The existing **Enable USDC** prompt still appears if the trustline is missing |
+| **Insufficient payout asset** | Payroll exceeds the asset balance | The shortfall on the payroll line. **Get free USDC** fills the wallet in one approval, the trustline included. With none on the market, the existing **Enable USDC** prompt still appears if the trustline is missing |
 | **Insufficient XLM** | Reserves and fees exceed spendable XLM | The shortfall on the XLM line: add test XLM or use fewer paydays |
 | Not refreshed | Horizon could not be read | The last numbers with their time, faded, every slot empty. Never "covered". With no numbers yet, **Check again** |
 

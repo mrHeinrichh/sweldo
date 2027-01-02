@@ -8,12 +8,13 @@ import { createServer } from 'vite'
 // Somebody who has never seen a wallet is taken through one step at a time: the
 // pictures show the very thing the words say, and the button is whatever is next.
 
-const seen = { wallet: {}, account: {}, form: {}, test: null }
+const seen = { wallet: {}, account: {}, form: {}, refill: {}, test: null }
 globalThis.__sweldoGuided = seen
 const STAND_INS = {
   wallet: 'export const useWallet = () => globalThis.__sweldoGuided.wallet',
   account: 'export const useAccount = () => globalThis.__sweldoGuided.account',
   'payroll-form': 'export const usePayrollForm = () => globalThis.__sweldoGuided.form; export const hasValidAddress = (person) => /^G[A-Z2-7]{55}$/.test(person.employee)',
+  refill: 'export const useRefill = () => globalThis.__sweldoGuided.refill',
   sharing: 'export const useSharedTest = () => globalThis.__sweldoGuided.test; export const testSharing = { required: true }',
   toast: 'export const useToast = () => () => {}',
 }
@@ -137,15 +138,37 @@ test('a wrong address says what is wrong and what to do, before anybody presses 
 
 const Lock = () => { const { detail, button } = useLockStep(() => {}); return createElement('div', null, createElement('p', null, detail), button) }
 const covered = { covered: true, short: null, spare: 87950000000n, reserves: 0n, freeXlmCovers: false }
-const lock = ({ session = { address: ME, kind: 'freighter-extension', network: 'TESTNET', onTestnet: true }, account = {}, form = {}, due = false } = {}) => {
+const lock = ({ session = { address: ME, kind: 'freighter-extension', network: 'TESTNET', onTestnet: true }, account = {}, form = {}, due = false, gives = false } = {}) => {
   const native = { isNative: () => true }
   seen.wallet = { session, openSheet() {} }
   seen.account = { needsFunding: false, needsTrustline: false, assetCode: 'XLM', asset: native, faucet: null, balances: { xlm: 10000, asset: 10000, reservedXlm: 1 }, error: null, checkedAt: Date.now(), checking: false, unanswered: false, funding: false, fundingAsset: false, enabling: false, ...account }
   seen.form = { state: { notice: null, recipients: [person(G)], payouts: 3 }, problems: { missingAddresses: 0, ownWallet: 0, invalidAmounts: 0, overLimit: false }, cover: covered, totalLockedUnits: 1000000000n, balanceCount: 3, ...form }
+  seen.refill = { gives, getAsset() {} }
   seen.test = due ? { answeredAt: null, receipts: [{ hash: 'a'.repeat(64), kind: 'payroll' }] } : { answeredAt: '2026-12-25T00:00:00.000Z', receipts: [] }
   const page = html(Lock, {})
   return { label: words(page.match(/<button[^>]*data-tour="lock".*?<\/button>|<button[^>]*class="sw-button[^"]*tone-primary.*?<\/button>/)[0]), says: words(page), main: count(page, 'tone-primary') }
 }
+
+/** A payroll in test dollars, in a wallet that has none of them or too few. */
+const short = (amount, { xlm = 9000, trusted = false, of = 'asset' } = {}) => ({
+  account: { assetCode: 'USDC', asset: { isNative: () => false }, needsTrustline: !trusted, balances: { xlm, asset: 0, reservedXlm: 1, trusted } },
+  form: { cover: { ...covered, covered: false, short: { units: BigInt(amount * 1e7), of } } },
+})
+const inUsdc = [
+  // One button for all of it: the wallet's room for USDC comes in the same approval as the USDC.
+  [{ gives: true, ...short(1200) }, 'Get free USDC', /./],
+  [{ gives: true, ...short(1200, { trusted: true }) }, 'Get free USDC', /./],
+  [{ gives: true, ...short(1_000_000, { trusted: true }) }, 'Get free USDC', /./],
+  // Getting it takes a little XLM: 2 for the market at most, 0.5 held for the USDC, and the fees.
+  [{ gives: true, ...short(1200, { xlm: 3.4 }) }, 'Get free money', /needs a little XLM to get USDC\. It’s free, and has no real value\./],
+  // More than anybody tests with is a slip of the finger.
+  [{ gives: true, ...short(1_000_001, { trusted: true }) }, 'Change the amount', /./],
+  // Nobody gives any away: the way it was before there was a market.
+  [{ ...short(1200) }, 'Enable USDC', /can’t hold USDC yet\. Enabling it takes one approval\./],
+  [{ ...short(1200, { trusted: true }) }, 'Change the amount', /./],
+  // It's the XLM that is short, and USDC is no answer to that.
+  [{ gives: true, ...short(3, { xlm: 2, trusted: true, of: 'xlm' }) }, 'Change the amount', /./],
+]
 
 test('before a payroll is locked, the button is always the next thing to do', () => {
   const cases = [
@@ -154,6 +177,7 @@ test('before a payroll is locked, the button is always the next thing to do', ()
     [{ due: true }, 'Next', /One more step: 4 quick questions\./],
     [{ account: { needsFunding: true, balances: null } }, 'Get free money', /Your wallet is empty\./],
     [{ form: { cover: { ...covered, covered: false, short: { units: 1n, of: 'xlm' } } } }, 'Change the amount', /./],
+    ...inUsdc,
     [{}, 'Lock payroll', /./],
   ]
   for (const [state, label, says] of cases) {

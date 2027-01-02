@@ -40,7 +40,8 @@ type AccountContextValue = AccountState & {
   /** True once the test money can be seen on the ledger. */
   fund: () => Promise<boolean>
   enableAsset: () => void
-  refresh: () => void
+  /** Looks at the wallet again. Done when Stellar has answered, or didn't. */
+  refresh: () => Promise<void>
   fundAsset: () => void
 }
 
@@ -194,7 +195,7 @@ export function AccountProvider({ children, assetOverride }: { children: ReactNo
     selectAsset,
     fund,
     enableAsset: () => { void enableAsset() },
-    refresh: () => { void refresh() },
+    refresh,
     fundAsset: () => { void fundAsset() },
   }), [state, isNew, address, asset, selectAsset, fund, enableAsset, refresh, fundAsset])
 

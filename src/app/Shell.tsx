@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Compass } from 'lucide-react'
+import { RefillSheet } from '../features/account/RefillSheet'
 import { ActivityLogLink } from '../features/activity/ActivityLinks'
 import { isFeedbackFlow, isReplayPath } from '../features/sharing/steps'
 import { useTour } from '../features/tour/tour'
@@ -70,6 +71,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </main>
       {!wide && !flow && <BottomNav currentPath={current?.path} />}
       <ConnectWalletSheet />
+      <RefillSheet />
     </div>
   )
 }

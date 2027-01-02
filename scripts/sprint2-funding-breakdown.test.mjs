@@ -68,6 +68,14 @@ test('both shortages are said at once, and the numbers behind them never open by
   assert.deepEqual(slots(html), ['locked', 'locked'])
 })
 
+test('what the button under it gives away is said to be free, whichever asset it is', () => {
+  const says = (isFree) => render(wallet(2.7, 350), USDC, { isFree }).match(/Short by [^<]*/)[0]
+  assert.equal(says('USDC'), 'Short by 50 USDC and 1.80003 XLM. More test USDC is free, and has no real value.')
+  assert.equal(says('XLM'), 'Short by 50 USDC and 1.80003 XLM. More test XLM is free, and has no real value.')
+  assert.equal(says(null), 'Short by 50 USDC and 1.80003 XLM.')
+  assert.doesNotMatch(render(wallet(10_000, 1000), USDC, { isFree: 'USDC' }), /is free/, 'nothing is missing')
+})
+
 test('a wallet that covers it says so in one line, with the numbers a tap away', () => {
   const html = render(wallet(10_000, 10_000, 1), XLM)
   assert.match(html, /Your wallet covers it, with 9,595 XLM to spare\./)
@@ -77,11 +85,11 @@ test('a wallet that covers it says so in one line, with the numbers a tap away',
 })
 
 test('numbers Stellar didn’t confirm just now are old: they carry their time, and never say covered', () => {
-  const html = render(wallet(10_000, 1000), USDC, { unanswered: true })
+  const html = render(wallet(10_000, 1000), USDC, { unanswered: true, isFree: 'USDC' })
   assert.match(html, /Stellar didn’t answer just now\. Your balance is from \d+:14 [AP]M\./)
   assert.match(html, /Not checked since \d+:14 [AP]M\./)
   assert.equal(open(html), false)
-  assert.doesNotMatch(html, /covers it|is-punched/)
+  assert.doesNotMatch(html, /covers it|is-punched|is free/)
 })
 
 test('before the first answer there are no numbers, only a way to ask again if none came', () => {

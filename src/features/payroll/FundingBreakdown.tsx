@@ -15,6 +15,8 @@ type Props = {
   cover: PayrollCover | null
   /** The code of the asset the payroll is paid in. */
   asset: string
+  /** What is missing, when the button under it gives it away: "XLM" or the payroll's asset. */
+  isFree?: string | null
   checkedAt: number | null
   checking: boolean
   unanswered: boolean
@@ -29,7 +31,7 @@ const UNFOLD_MS = 280
  * opens into the subtraction behind it, pay and XLM apart: what it takes, what the wallet can spend, what is left or
  * missing. It never opens by itself: there's no room for it beside the payroll on most screens.
  */
-export function FundingBreakdown({ funds, cover, asset, checkedAt, checking, unanswered, onRefresh }: Props) {
+export function FundingBreakdown({ funds, cover, asset, isFree, checkedAt, checking, unanswered, onRefresh }: Props) {
   const numbers = useId()
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -57,7 +59,7 @@ export function FundingBreakdown({ funds, cover, asset, checkedAt, checking, una
           {unanswered
             ? `Stellar didn’t answer just now. Your balance is from ${time}.`
             : missing.length
-              ? `Short by ${missing.join(' and ')}.${cover.freeXlmCovers ? ' More test XLM is free, and has no real value.' : ''}`
+              ? `Short by ${missing.join(' and ')}.${isFree ? ` More test ${isFree} is free, and has no real value.` : ''}`
               : `Your wallet covers it, with ${roughUnits(cover.spare, 'less')} ${asset} to spare.`}
         </span>
         <ChevronDown size={20} className={open ? 'open' : ''} aria-hidden />

@@ -28,6 +28,8 @@ export type WalletBalances = {
   reservedXlm: number
   /** Whether it can hold the payroll's asset at all. */
   trusted?: boolean
+  /** What it can spend of everything besides XLM, by "CODE:ISSUER". */
+  held?: Record<string, number>
   /** When it was put on the ledger, to within a few seconds. */
   openedAt?: number
 }
@@ -45,15 +47,18 @@ export type LedgerAccount = {
 
 export function walletBalances(account: LedgerAccount, asset: Asset): WalletBalances {
   const native = account.balances.find((line) => line.asset_type === 'native')
-  const line = asset.isNative() ? native : account.balances.find((held) => held.asset_code === asset.getCode() && held.asset_issuer === asset.getIssuer())
+  const held: Record<string, number> = {}
+  for (const line of account.balances) if (line.asset_code) held[`${line.asset_code}:${line.asset_issuer}`] = Number(line.balance) - Number(line.selling_liabilities ?? 0)
+  const own = held[`${asset.getCode()}:${asset.getIssuer()}`]
   const xlm = Number(native?.balance ?? 0)
   // The first sequence number an account gets carries the ledger it was opened in.
   const ledgersSince = account.last_modified_ledger - Number(BigInt(account.sequence) >> 32n)
   return {
     xlm,
-    asset: asset.isNative() ? xlm : Number(line?.balance ?? 0) - Number(line?.selling_liabilities ?? 0),
+    asset: asset.isNative() ? xlm : own ?? 0,
     reservedXlm: (2 + account.subentry_count + account.num_sponsoring - account.num_sponsored) * RESERVE_XLM + Number(native?.selling_liabilities ?? 0),
-    trusted: asset.isNative() || line !== undefined,
+    trusted: asset.isNative() || own !== undefined,
+    held,
     openedAt: Date.parse(account.last_modified_time) - ledgersSince * LEDGER_MS,
   }
 }
@@ -134,6 +139,12 @@ export function payrollCover(balances: WalletBalances, payroll: PayrollSize): Pa
  * and charges for every step: each of those, the claim and the conversion.
  */
 export const conversionXlm = (toAdd: number) => BigInt(toAdd) * TRUSTLINE_RESERVE + BigInt(toAdd + 2) * STEP_FEE
+
+/** What claiming takes in XLM, in stroops: a fee. The first time an asset comes in, also its reserve and the fee for that. */
+export const claimXlm = (isNew: boolean) => (isNew ? TRUSTLINE_RESERVE + 2n * STEP_FEE : STEP_FEE)
+/** Refilling takes the same, and what the market asks. */
+export const refillXlm = (asks: bigint, isNew: boolean) => asks + claimXlm(isNew)
+export const canSpend = (balances: WalletBalances, xlm: bigint) => spendable(balances) >= xlm
 
 /** How much of that the wallet can't spend, in stroops, and whether one more helping of free test XLM covers it. */
 export function conversionShortage(balances: WalletBalances, toAdd: number) {

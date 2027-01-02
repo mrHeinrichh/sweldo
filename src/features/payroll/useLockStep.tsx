@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react'
 import { LockKeyhole, PiggyBank, Wallet } from 'lucide-react'
+import { MOST_AT_ONCE, refillFor, xlmForRefill } from '../../lib/refill'
+import { canSpend } from '../../lib/wallet-funds'
 import { walletName } from '../../lib/wallets/names'
 import { useAccount } from '../../state/account'
 import { explorer, MAX_OPERATIONS } from '../../state/config'
 import { usePayrollForm } from '../../state/payroll-form'
+import { useRefill } from '../../state/refill'
 import { useWallet } from '../../state/wallet'
 import { ActivityProgress, TransactionActivity } from '../../ui/ActivityProgress'
 import { Button } from '../../ui/Button'
@@ -27,6 +30,7 @@ export function useLockStep(onFix: Fix): { detail: ReactNode; button: ReactNode 
   const form = usePayrollForm()
   const wallet = useWallet()
   const account = useAccount()
+  const refill = useRefill()
   const { state, cover } = form
   const { session } = wallet
   const asset = account.assetCode
@@ -61,6 +65,12 @@ export function useLockStep(onFix: Fix): { detail: ReactNode; button: ReactNode 
   }
   const freeMoney = <Button data-tour="lock" label="Get free money" icon={<PiggyBank />} large onClick={() => { form.dismissNotice(); account.fund() }} />
   if (setup === 'fund') return step(freeMoney, unsettled || 'Your wallet is empty. Test money is free, and has no real value.')
+  // The wallet gets the payroll's own asset in one approval, its room for it included. That takes a little XLM.
+  const missing = cover?.short?.of === 'asset' ? cover.short.units : 0n
+  if (account.balances && refill.gives && missing > 0n && missing <= MOST_AT_ONCE) {
+    if (!canSpend(account.balances, xlmForRefill(refillFor(missing)))) return step(freeMoney, unsettled || `Your wallet needs a little XLM to get ${asset}. It’s free, and has no real value.`)
+    return step(<Button data-tour="lock" label={`Get free ${asset}`} icon={<PiggyBank />} large onClick={() => { form.dismissNotice(); refill.getAsset(missing) }} />, unsettled || <Coverage />)
+  }
   if (setup === 'trustline') {
     return step(
       <Button data-tour="lock" label={`Enable ${asset}`} large onClick={account.enableAsset} />,

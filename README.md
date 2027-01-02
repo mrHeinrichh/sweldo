@@ -27,6 +27,19 @@ npm run dev
 
 The app uses XLM by default. The switch inside **Total pay** on **Pay your team** offers XLM and, when configured, USDC (the controlled Test-USDC asset). It selects the asset for the whole payroll. Choose USDC explicitly for the USDC-to-PHPT flow: a worker who is paid USDC can claim it as USDC or as PHPT. Use the existing Week 1/2 configuration helpers for the controlled issuer. No real funds are supported. Historical payouts keep their actual ledger asset when the draft selection changes.
 
+### Free test money
+
+**Refill my wallet**, first in the wallet's menu, shows the wallet's XLM, USDC and PHPT and refills the first two, 10,000 at a time. XLM comes from Friendbot. USDC comes from Stellar's own Testnet market in one wallet approval, for about 1 test XLM. The last page of a payroll offers the same as **Get free USDC** when the wallet is short. There is no server and no secret key behind it, so it works the same locally, on previews and on the live site.
+
+It needs two standing offers by the issuers of the test assets. Without them the website leaves the offer out.
+
+```bash
+npm run market:check   # what the market gives right now; changes nothing
+npm run market:open    # puts up what is missing, signed with the Testnet keys of `npm run week1:setup`
+```
+
+Stellar resets Testnet now and then. Afterwards run `npm run week1:setup` and `npm run market:open` again. The issuers keep their addresses.
+
 ## Soroban contract
 
 The Soroban contract lives in `contracts/payroll_registry`.

@@ -3,6 +3,7 @@ import { Wallet } from 'lucide-react'
 import { ACTIVITY_PATH, navigate } from '../../app/router'
 import { useActivityLog } from '../../state/activity'
 import { explorer } from '../../state/config'
+import { useRefill } from '../../state/refill'
 import { useToast } from '../../state/toast'
 import { useWallet } from '../../state/wallet'
 import { WALLET_KINDS } from '../../lib/wallets'
@@ -17,6 +18,7 @@ import './wallet.css'
 export function WalletButton() {
   const wallet = useWallet()
   const toast = useToast()
+  const { openRefill } = useRefill()
   const compact = !useWide()
   const recording = useActivityLog().consentedAt !== null
   const [qrOpen, setQrOpen] = useState(false)
@@ -53,6 +55,7 @@ export function WalletButton() {
           </div>
         )}
         items={[
+          ...(session.onTestnet ? [{ label: 'Refill my wallet', onSelect: openRefill }] : []),
           { label: 'Copy address', onSelect: () => { void copy() }, atOnce: true },
           { label: 'Show my wallet code', onSelect: () => setQrOpen(true) },
           { label: 'See it on Stellar', href: explorer.account(session.address) },
