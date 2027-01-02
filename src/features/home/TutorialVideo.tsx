@@ -86,7 +86,7 @@ export function TutorialVideo() {
         onChange={switchCut}
       />
       <div className="tutorial-stage">
-        <div className="tutorial-screen">
+        <div className="tutorial-screen on-paper">
           <video
             key={cut}
             ref={video}

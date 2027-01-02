@@ -15,7 +15,7 @@
 /* The wheel's strip laid flat, one hole to a need: punched once the wallet covers it. */
 .funds { --line: 22px; max-width: 480px; padding-top: 10px; }
 .funds-need { display: grid; grid-template-columns: 38px minmax(0, 1fr); column-gap: 14px; }
-.funds-strip { display: grid; place-items: center; background: #fff; border: 1px solid var(--rule); }
+.funds-strip { display: grid; place-items: center; background: var(--card); border: 1px solid var(--rule); }
 .funds-need + .funds-need .funds-strip { border-top: 0; background: var(--greenbar); }
 .funds-need:first-child .funds-strip { border-radius: 8px 8px 0 0; }
 .funds-need:nth-last-child(2) .funds-strip { border-radius: 0 0 8px 8px; }

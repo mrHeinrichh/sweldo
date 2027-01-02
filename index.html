@@ -12,17 +12,31 @@
     <!-- A translated page keeps showing amounts that have changed since, and breaks at the next question. -->
     <meta name="google" content="notranslate" />
     <title>Sweldo</title>
+    <style>
+      body { margin: 0 } @keyframes late { to { opacity: 1 } }
+      #root > [role=status] { min-height: 100dvh; display: grid; place-content: center; gap: 16px; text-align: center; background: #F2F5F0; color: #14213A; font: 16px/1.5 system-ui; padding: 24px; box-sizing: border-box }
+      #root > [role=status] svg { margin: auto; color: #5B3CC4 }
+      [data-theme=dark] #root > [role=status] { background: #0F1A2E; color: #F2F5F0 } [data-theme=dark] #root > [role=status] svg { color: #B2A3FF }
+    </style>
+    <script>
+      // Dark mode was left on in the wallet menu: dark before anything is drawn, or it would open with a white flash.
+      try {
+        if (localStorage.getItem('sweldo-dark-v1') === 'on') {
+          document.documentElement.dataset.theme = 'dark'
+          document.querySelector('meta[name=theme-color]').content = '#0F1A2E'
+        }
+      } catch (error) { /* No storage in this window. */ }
+    </script>
   </head>
   <body>
     <div id="root">
-      <div role="status" style="min-height:100dvh;display:grid;place-content:center;gap:16px;text-align:center;background:#F2F5F0;color:#14213A;font:16px/1.5 system-ui;padding:24px;box-sizing:border-box">
-        <svg width="44" height="44" viewBox="0 0 44 44" style="margin:auto;color:#5B3CC4" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="currentColor" stroke-width="3" opacity=".2"/><circle cx="22" cy="22" r="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="35 113"><animateTransform attributeName="transform" type="rotate" from="0 22 22" to="360 22 22" dur="1.2s" repeatCount="indefinite"/></circle></svg>
+      <div role="status">
+        <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="currentColor" stroke-width="3" opacity=".2"/><circle cx="22" cy="22" r="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="35 113"><animateTransform attributeName="transform" type="rotate" from="0 22 22" to="360 22 22" dur="1.2s" repeatCount="indefinite"/></circle></svg>
         <strong>Opening Sweldo</strong>
         <span>One moment.</span>
         <span style="opacity:0;animation:late 300ms 12s forwards">Your internet is slow. Keep this page open.</span>
       </div>
     </div>
-    <style>body { margin: 0 } @keyframes late { to { opacity: 1 } }</style>
     <script>
       // The app itself didn't come, or this browser is too old to run it. Nothing else on this page could say so.
       addEventListener('error', function (event) {

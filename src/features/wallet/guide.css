@@ -5,7 +5,7 @@
   .question-body > .guide { --film: clamp(150px, 100dvh - 528px, 330px); }
   .stage-main:has(.question-body > .guide) > .pay-bar, .shell:has(.question-body > .guide) .bottom-nav { display: none; }
 }
-.guide-picture { position: relative; height: var(--film); overflow: hidden; border-radius: var(--r-panel); background: #DCD4F8; }
+.guide-picture { position: relative; height: var(--film); overflow: hidden; border-radius: var(--r-panel); background: var(--guide-wall); }
 /* On a phone the picture takes what the words and the buttons leave, so that none of them ever touch. */
 @media (max-width: 639px), (max-width: 1023px) and (max-height: 480px) {
   .question-body > .guide { flex: 1 1 auto; }
@@ -44,14 +44,14 @@
 .guide-steps b { font-weight: 700; color: var(--ink); }
 .guide-number {
   display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; box-sizing: border-box;
-  border: 2px solid #B9C4B6; background: #fff; color: var(--ink-muted); font: 700 13px/1 var(--font);
+  border: 2px solid var(--slot); background: var(--card); color: var(--ink-muted); font: 700 13px/1 var(--font);
 }
 .guide-number svg { width: 13px; height: 13px; stroke-width: 3.4; }
 .guide-steps .is-now { background: var(--stamp-wash); color: var(--ink); }
 /* A short screen says the one that's showing, and keeps the rest to itself. */
 @media (max-width: 1023px) and (max-height: 700px) { .question-body > .guide .guide-steps button:not(.is-now) { display: none; } }
-.guide-steps .is-now .guide-number { background: var(--stamp); border-color: var(--stamp); color: #fff; }
-.guide-steps .is-done .guide-number { background: var(--payday); border-color: var(--payday); color: #fff; }
+.guide-steps .is-now .guide-number { background: var(--stamp-fill); border-color: var(--stamp-fill); color: #fff; }
+.guide-steps .is-done .guide-number { background: var(--payday-fill); border-color: var(--payday-fill); color: #fff; }
 
 /* Varial's screens */
 .vs {

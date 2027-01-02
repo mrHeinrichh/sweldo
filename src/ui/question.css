@@ -54,7 +54,7 @@
 .question-detail > span > .sw-link { font-size: inherit; font-weight: 700; }
 /* A warning looks like one: the moving sign, and its yellow round the words. Red is for what must never be done. */
 .trouble {
-  --edge: #E2A32B; --wash: #FFF3D6;
+  --edge: var(--sun-edge); --wash: var(--sun-wash);
   display: flex; align-items: center; gap: 12px; box-sizing: border-box; max-width: 34em; padding: 10px 14px 10px 10px;
   border: 2px solid var(--edge); border-radius: var(--r-panel); background: var(--wash); color: var(--ink); font: 500 16px/1.35 var(--font); text-wrap: pretty;
 }
@@ -107,7 +107,7 @@
   display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
   background: transparent; color: var(--ink); transition: background-color 160ms ease-out, transform 160ms ease-out;
 }
-.question-bar-button:hover:not(:disabled) { background: rgba(20, 33, 58, .06); }
+.question-bar-button:hover:not(:disabled) { background: rgb(var(--ink-rgb) / .06); }
 .question-bar-button:active:not(:disabled) { transform: scale(.92); }
 .question-bar-button:disabled { opacity: .35; cursor: default; }
 .question-bar-button:focus-visible { outline: 2px solid var(--stamp); outline-offset: -2px; }
@@ -117,7 +117,7 @@
 .question-count { display: flex; flex-direction: column; align-items: center; gap: 7px; font: 700 16px/1 var(--font); letter-spacing: -.01em; color: var(--ink); font-variant-numeric: tabular-nums; }
 .question-slots { display: flex; align-items: center; gap: 7px; }
 .question-slot {
-  width: 9px; height: 15px; border-radius: 5px; box-sizing: border-box; background: transparent; border: 1.5px solid #B9C4B6;
+  width: 9px; height: 15px; border-radius: 5px; box-sizing: border-box; background: transparent; border: 1.5px solid var(--slot);
   transition: background-color 260ms var(--ease-enter), border-color 260ms var(--ease-enter), transform 320ms cubic-bezier(.34, 1.56, .64, 1);
 }
 .question-slot.is-ready { border-color: var(--stamp); transform: scale(1.25); }
@@ -231,8 +231,8 @@
 }
 
 /* The paper beside a question. */
-.slip > .sw-paper { box-shadow: 0 22px 44px -26px rgba(20, 33, 58, .32); height: calc(var(--lines) * 46px + 87px); transition: height 320ms var(--ease-enter); }
-.slip-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-md); height: 85px; padding: 0 var(--s-lg); border-bottom: 1px solid var(--rule); background: #fff; }
+.slip > .sw-paper { box-shadow: 0 22px 44px -26px rgb(var(--shade) / .32); height: calc(var(--lines) * 46px + 87px); transition: height 320ms var(--ease-enter); }
+.slip-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-md); height: 85px; padding: 0 var(--s-lg); border-bottom: 1px solid var(--rule); background: var(--card); }
 .slip-line { display: flex; align-items: center; gap: var(--s-md); width: 100%; height: 46px; padding: 0 var(--s-lg); }
 .slip-line .t-figures { font-size: 16px; }
 .slip-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }

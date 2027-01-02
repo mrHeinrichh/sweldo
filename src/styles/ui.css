@@ -4,7 +4,7 @@
    hover:shadow-lg active:scale-[.97] focus-visible:ring-2 ring-offset-2`. */
 .sw-interactive {
   --lift: 2px;
-  --glow: rgba(20, 33, 58, .16);
+  --glow: rgb(var(--shade) / .16);
   cursor: pointer;
   transition: transform 200ms ease-out, box-shadow 200ms ease-out, background-color 200ms ease-out, border-color 200ms ease-out, color 200ms ease-out;
 }
@@ -17,7 +17,7 @@
 
 /* Button */
 .sw-button {
-  --bg: var(--stamp); --bg-hover: var(--stamp-deep); --fg: #fff; --border: var(--stamp); --glow: rgba(91, 60, 196, .16);
+  --bg: var(--stamp-fill); --bg-hover: var(--stamp-fill-deep); --fg: #fff; --border: var(--stamp-fill); --glow: rgb(var(--stamp-rgb) / .16);
   display: inline-flex; align-items: center; justify-content: center;
   height: 44px; padding: 0 20px; min-width: 0;
   border: 1px solid var(--border); border-radius: 999px;
@@ -34,22 +34,22 @@
 .sw-button-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sw-button-icon { display: inline-flex; transition: transform 200ms cubic-bezier(.34, 1.56, .64, 1); }
 .sw-button-icon svg { width: 18px; height: 18px; }
-.sw-button.tone-payday { --bg: var(--payday); --bg-hover: var(--payday-deep); --border: var(--payday); --glow: rgba(28, 116, 73, .16); }
-.sw-button.tone-secondary { --bg: #fff; --bg-hover: #fff; --fg: var(--ink); --border: var(--rule); --glow: rgba(20, 33, 58, .16); }
+.sw-button.tone-payday { --bg: var(--payday-fill); --bg-hover: var(--payday-fill-deep); --border: var(--payday-fill); --glow: rgb(var(--payday-rgb) / .16); }
+.sw-button.tone-secondary { --bg: var(--card); --bg-hover: var(--card); --fg: var(--ink); --border: var(--rule); --glow: rgb(var(--shade) / .16); }
 .sw-button.tone-quiet { --bg: transparent; --bg-hover: var(--stamp-wash); --fg: var(--stamp); --border: transparent; padding: 0 10px; }
-.sw-button.tone-danger { --bg: #fff; --bg-hover: var(--danger-wash); --fg: var(--danger); --border: rgba(179, 38, 30, .35); --glow: rgba(179, 38, 30, .16); }
+.sw-button.tone-danger { --bg: var(--card); --bg-hover: var(--danger-wash); --fg: var(--danger); --border: rgb(var(--danger-rgb) / .35); --glow: rgb(var(--danger-rgb) / .16); }
 /* Where pressing it is the yes. */
-.sw-button.tone-danger.is-filled { --bg: var(--danger); --bg-hover: #8E1D17; --fg: #fff; --border: var(--danger); }
+.sw-button.tone-danger.is-filled { --bg: var(--danger-fill); --bg-hover: var(--danger-fill-deep); --fg: #fff; --border: var(--danger-fill); }
 
 .sw-icon-button {
   display: inline-grid; place-items: center; flex: none;
-  background: #fff; border: 1px solid var(--rule); border-radius: var(--r-field); color: var(--ink);
+  background: var(--card); border: 1px solid var(--rule); border-radius: var(--r-field); color: var(--ink);
   cursor: pointer;
   transition: transform 200ms ease-out, box-shadow 200ms ease-out, background-color 200ms ease-out, border-color 200ms ease-out, color 200ms ease-out;
 }
 .sw-icon-button svg { width: 18px; height: 18px; }
 .sw-icon-button-glyph { display: inline-flex; transition: transform 200ms ease-out; }
-.sw-icon-button:not(:disabled):hover { background: var(--stamp-wash); border-color: var(--stamp); color: var(--stamp); transform: translateY(-1px); box-shadow: 0 10px 22px -6px rgba(20, 33, 58, .16); }
+.sw-icon-button:not(:disabled):hover { background: var(--stamp-wash); border-color: var(--stamp); color: var(--stamp); transform: translateY(-1px); box-shadow: 0 10px 22px -6px rgb(var(--shade) / .16); }
 .sw-icon-button:not(:disabled):hover .sw-icon-button-glyph { transform: rotate(43deg); }
 .sw-icon-button:not(:disabled):active { transform: scale(.97); }
 
@@ -58,7 +58,7 @@
   .sw-interactive:hover { transform: translateY(calc(var(--lift) * -1)); box-shadow: 0 10px 22px -6px var(--glow); }
   .sw-button:not(:disabled):hover { background: var(--bg-hover); transform: translateY(-1.5px); box-shadow: 0 10px 22px -6px var(--glow); }
   .sw-button:not(:disabled):hover .sw-button-icon { transform: scale(1.14); }
-  .sw-button.tone-secondary:not(:disabled):hover { border-color: rgba(20, 33, 58, .35); }
+  .sw-button.tone-secondary:not(:disabled):hover { border-color: rgb(var(--ink-rgb) / .35); }
   .sw-button.tone-quiet:not(:disabled):hover { transform: none; box-shadow: none; }
 }
 /* Pressing answers everywhere, and wins over hover. */
@@ -110,7 +110,7 @@
   border: 0; border-radius: 50%; background: transparent; color: var(--ink-muted); cursor: pointer;
   transition: background-color 160ms ease-out;
 }
-.sw-key-copy:hover { background: rgba(20, 33, 58, .06); }
+.sw-key-copy:hover { background: rgb(var(--ink-rgb) / .06); }
 .sw-key-copy.copied { color: var(--payday); }
 .sw-key-glyph { display: inline-flex; animation: sw-pop 180ms ease-out; }
 @keyframes sw-pop { from { transform: scale(0); } }
@@ -121,7 +121,7 @@
 
 /* Payroll paper */
 .sw-paper {
-  position: relative; background: #fff; border: 1px solid var(--rule); border-radius: var(--r-card); overflow: hidden;
+  position: relative; background: var(--card); border: 1px solid var(--rule); border-radius: var(--r-card); overflow: hidden;
   /* Sprocket holes on an 18px pitch and the perforation line at 22px. */
   background-image:
     radial-gradient(circle at 11px 9px, var(--paper) 3.1px, var(--rule) 3.6px, var(--rule) 4.1px, transparent 4.2px),
@@ -130,14 +130,14 @@
   background-repeat: repeat-y, repeat-y;
   background-position: 0 0, 22px 0;
 }
-.sw-paper.elevated { box-shadow: 0 18px 32px -12px rgba(20, 33, 58, .1); }
+.sw-paper.elevated { box-shadow: 0 18px 32px -12px rgb(var(--shade) / .1); }
 .sw-paper-body { margin-left: 23px; display: flex; flex-direction: column; }
 .sw-paper-rows { display: flex; flex-direction: column; }
-.sw-paper-rows > * { background: #fff; }
+.sw-paper-rows > * { background: var(--card); }
 .sw-paper-rows > *:nth-child(odd) { background: var(--greenbar); }
 .sw-paper-header {
   display: flex; align-items: center; gap: var(--s-md);
-  padding: var(--s-md) var(--s-lg); border-bottom: 1px solid var(--rule); background: #fff;
+  padding: var(--s-md) var(--s-lg); border-bottom: 1px solid var(--rule); background: var(--card);
 }
 .sw-paper-header > .t-subtitle { flex: 1; min-width: 0; }
 
@@ -162,7 +162,7 @@
 /* Punch slot */
 .sw-punch {
   display: inline-block; width: 14px; height: 22px; flex: none; border-radius: 7px;
-  background: #fff; border: 1.5px solid rgba(102, 112, 138, .45);
+  background: var(--card); border: 1.5px solid rgb(var(--locked-rgb) / .45);
   transition: background-color 280ms var(--ease-enter), border-color 280ms var(--ease-enter);
 }
 .sw-punch.is-ready { background: var(--payday-wash); border-color: var(--payday); }
@@ -206,7 +206,7 @@
 .sw-sheet {
   position: relative; width: 100%; max-height: calc(100dvh - 48px); overflow: auto; outline: none;
   background: var(--sheet); border-radius: var(--r-sheet);
-  box-shadow: 0 24px 38px rgba(20, 33, 58, .14), 0 9px 46px rgba(20, 33, 58, .12);
+  box-shadow: 0 24px 38px rgb(var(--shade) / .14), 0 9px 46px rgb(var(--shade) / .12);
 }
 .sw-sheet-layer.dialog .sw-sheet { animation: sw-dialog-in 220ms var(--ease-enter); }
 .sw-sheet-layer.bottom .sw-sheet { border-radius: var(--r-sheet) var(--r-sheet) 0 0; max-height: 90dvh; animation: sw-sheet-up 280ms var(--ease-enter); }
@@ -227,13 +227,13 @@ body:has(.shell.is-asking) .sw-toast-host { min-height: 60px; padding-left: 58px
 .sw-toast {
   pointer-events: auto; display: flex; align-items: center; gap: var(--s-lg); box-sizing: border-box; width: 100%;
   min-height: 52px; padding: 4px 16px; border-radius: var(--r-field); text-wrap: balance;
-  background: var(--ink); color: #fff; font: 600 14px/1.3 var(--font);
+  background: var(--ink); color: var(--on-ink); font: 600 14px/1.3 var(--font);
   box-shadow: 0 6px 10px rgba(0, 0, 0, .14), 0 1px 18px rgba(0, 0, 0, .12);
   animation: sw-toast-in 250ms var(--ease-enter); --from: -12px;
 }
 .sw-toast span { flex: 1; }
 .sw-toast.leaving { opacity: 0; transition: opacity 200ms ease-in; }
-.sw-toast-action { color: #C9BBFF; font-weight: 600; text-decoration: none; text-transform: none; white-space: nowrap; }
+.sw-toast-action { color: var(--on-ink-stamp); font-weight: 600; text-decoration: none; text-transform: none; white-space: nowrap; }
 .sw-toast-action:hover { text-decoration: underline; }
 @keyframes sw-toast-in { from { opacity: 0; transform: translateY(var(--from)); } }
 body:has(.shell.is-asking) .sw-toast-host > .sw-toast { width: auto; min-width: 150px; max-width: 480px; min-height: 44px; padding: 4px 12px; text-align: center; }
@@ -254,7 +254,7 @@ body:has(.shell.is-asking) .sw-toast-host > .sw-toast { width: auto; min-width: 
 .sw-dialog {
   position: relative; max-width: 560px; min-width: 280px; max-height: calc(100dvh - 48px); overflow: auto; outline: none;
   background: var(--sheet); border-radius: var(--r-sheet);
-  box-shadow: 0 24px 38px rgba(20, 33, 58, .14), 0 9px 46px rgba(20, 33, 58, .12);
+  box-shadow: 0 24px 38px rgb(var(--shade) / .14), 0 9px 46px rgb(var(--shade) / .12);
   animation: sw-dialog-in 220ms var(--ease-enter);
 }
 .sw-alert { padding: 24px; width: 100%; max-width: 468px; }
@@ -265,7 +265,7 @@ body:has(.shell.is-asking) .sw-toast-host > .sw-toast { width: auto; min-width: 
   height: 40px; padding: 0 12px; border: 0; border-radius: 20px; background: none; cursor: pointer;
   color: var(--stamp); font: 600 14px/1.3 var(--font);
 }
-.text-button:hover { background: rgba(91, 60, 196, .08); }
+.text-button:hover { background: rgb(var(--stamp-rgb) / .08); }
 .text-button:focus-visible { outline: 2px solid var(--stamp); outline-offset: 2px; }
 
 /* Everything on the calendar starts on the same margin, the first column's days too. */
@@ -276,7 +276,7 @@ body:has(.shell.is-asking) .sw-toast-host > .sw-toast { width: auto; min-width: 
 .sw-date-month { font: 700 16px/1.3 var(--font); color: var(--ink); }
 .sw-date-arrows { display: flex; margin-right: -12px; }
 .sw-date-arrows button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; transition: background-color 160ms ease-out; }
-.sw-date-arrows button:hover:not(:disabled) { background: rgba(20, 33, 58, .06); }
+.sw-date-arrows button:hover:not(:disabled) { background: rgb(var(--ink-rgb) / .06); }
 .sw-date-arrows button:disabled { opacity: .3; cursor: default; }
 .sw-date-arrows button:focus-visible, .sw-date-day:focus-visible { outline: 2px solid var(--stamp); outline-offset: 2px; }
 .sw-date-grid { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; margin: 0 -1px; }
@@ -285,10 +285,10 @@ body:has(.shell.is-asking) .sw-toast-host > .sw-toast { width: auto; min-width: 
   width: min(44px, 100%); aspect-ratio: 1; padding: 0; border: 1.5px solid transparent; border-radius: 50%; background: none; cursor: pointer;
   font: 600 16px/1 var(--font); color: var(--ink); font-variant-numeric: tabular-nums; transition: background-color 120ms ease-out;
 }
-.sw-date-day:hover:not(:disabled) { background: rgba(91, 60, 196, .08); }
+.sw-date-day:hover:not(:disabled) { background: rgb(var(--stamp-rgb) / .08); }
 .sw-date-day.today { border-color: var(--rule); }
-.sw-date-day.selected, .sw-date-day.selected:hover { background: var(--stamp); border-color: var(--stamp); color: #fff; font-weight: 700; }
-.sw-date-day:disabled { color: #A9B3A8; font-weight: 500; cursor: default; }
+.sw-date-day.selected, .sw-date-day.selected:hover { background: var(--stamp-fill); border-color: var(--stamp-fill); color: #fff; font-weight: 700; }
+.sw-date-day:disabled { color: var(--ink-off); font-weight: 500; cursor: default; }
 .sw-date-actions { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
 .sw-date-actions > .sw-button:first-child { flex: 1; }
 @media (max-width: 359px) { .sw-date { padding: 16px; } .sw-date-headline { font-size: 34px; } .sw-date-actions > .sw-button { padding: 0 14px; } }

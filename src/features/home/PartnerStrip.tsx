@@ -73,13 +73,15 @@ export function PartnerStrip() {
           </button>
         )}
       </div>
-      <div
-        ref={view}
-        className={`partners-view ${still ? 'is-still' : ''}`}
-        {...(still ? { tabIndex: 0, role: 'region', 'aria-label': 'Who Sweldo is built with' } : {})}
-      >
-        <div className="partners-track" ref={track}>
-          {Array.from({ length: still ? 1 : copies }, (_, copy) => <PartnerList key={copy} copy={copy} />)}
+      <div className="partners-band on-paper">
+        <div
+          ref={view}
+          className={`partners-view ${still ? 'is-still' : ''}`}
+          {...(still ? { tabIndex: 0, role: 'region', 'aria-label': 'Who Sweldo is built with' } : {})}
+        >
+          <div className="partners-track" ref={track}>
+            {Array.from({ length: still ? 1 : copies }, (_, copy) => <PartnerList key={copy} copy={copy} />)}
+          </div>
         </div>
       </div>
     </section>

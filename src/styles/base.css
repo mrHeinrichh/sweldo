@@ -15,6 +15,9 @@ img { display: block; max-width: 100%; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .spin { animation: spin 1s linear infinite; }
 
+/* While dark mode goes on or off, for a moment. Only the switch is seen to move, in the menu it's in. */
+.is-turning *:not(.menu-list *), .is-turning *::before, .is-turning *::after { transition: none !important; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; scroll-behavior: auto !important; }
 }

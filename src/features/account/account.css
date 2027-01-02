@@ -2,7 +2,7 @@
 .account-prompts { padding-bottom: var(--s-lg); }
 .account-prompt {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-md) var(--s-lg);
-  padding: var(--s-lg); border-radius: var(--r-panel); background: var(--stamp-wash); border: 1px solid rgba(91, 60, 196, .18);
+  padding: var(--s-lg); border-radius: var(--r-panel); background: var(--stamp-wash); border: 1px solid rgb(var(--stamp-rgb) / .18);
 }
 .account-prompt-text { flex: 1 1 280px; display: flex; align-items: flex-start; gap: var(--s-md); max-width: 400px; }
 .account-prompt-text p { text-wrap: balance; }
@@ -10,7 +10,7 @@
 .account-error { margin-top: var(--s-sm) !important; color: var(--danger); }
 
 /* What the wallet has to spend, one kind of money to a line, and more of it at the end of each. */
-.refill { margin: 16px 0 0; padding: 0; list-style: none; overflow: hidden; background: #fff; border: 1px solid var(--rule); border-radius: var(--r-panel); }
+.refill { margin: 16px 0 0; padding: 0; list-style: none; overflow: hidden; background: var(--card); border: 1px solid var(--rule); border-radius: var(--r-panel); }
 .refill li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px 16px; }
 .refill li:nth-child(even) { background: color-mix(in srgb, var(--greenbar) 50%, transparent); }
 .refill li > div { flex: 1 1 164px; display: grid; gap: 3px; min-width: 0; }

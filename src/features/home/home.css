@@ -22,10 +22,10 @@
 .hero-mark { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; font: 700 18px/1 var(--font); letter-spacing: -.01em; color: var(--ink-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hero-mark .sw-stamp { margin-left: 4px; }
 .hero-claim {
-  height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: var(--payday); color: #fff; font: 700 16px/1 var(--font);
+  height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: var(--payday-fill); color: #fff; font: 700 16px/1 var(--font);
   transition: background-color 160ms ease-out, transform 160ms ease-out;
 }
-.hero-claim:hover { background: var(--payday-deep); }
+.hero-claim:hover { background: var(--payday-fill-deep); }
 .hero-claim:active { transform: scale(.96); }
 .hero-claim:focus-visible { outline: 2px solid var(--stamp); outline-offset: 3px; }
 
@@ -76,7 +76,7 @@
 .tutorial-stage { display: flex; flex-direction: column; gap: 18px; }
 .tutorial-screen {
   position: relative; overflow: hidden; border-radius: var(--r-panel); background: var(--paper);
-  box-shadow: 0 0 0 1px var(--rule), 0 28px 60px -34px rgba(20, 33, 58, .45);
+  box-shadow: 0 0 0 1px var(--rule), 0 28px 60px -34px rgb(var(--shade) / .45);
 }
 .tutorial.is-desktop .tutorial-screen { aspect-ratio: 16 / 9; }
 .tutorial.is-phone .tutorial-screen { aspect-ratio: 9 / 16; width: min(100%, calc(76svh * 9 / 16)); align-self: center; }
@@ -87,12 +87,12 @@
 }
 .tutorial-play-disc {
   display: grid; place-items: center; width: 76px; height: 76px; padding-left: 4px; border-radius: 50%;
-  background: var(--stamp); color: #fff; box-shadow: 0 14px 34px -10px rgba(91, 60, 196, .65);
+  background: var(--stamp-fill); color: #fff; box-shadow: 0 14px 34px -10px rgb(var(--stamp-rgb) / .65);
   transition: transform var(--quick) var(--ease-out), background-color var(--quick) ease-out;
 }
-.tutorial-play:hover .tutorial-play-disc { background: var(--stamp-deep); transform: scale(1.05); }
+.tutorial-play:hover .tutorial-play-disc { background: var(--stamp-fill-deep); transform: scale(1.05); }
 .tutorial-play:active .tutorial-play-disc { transform: scale(.95); }
-.tutorial-play-label { padding: 7px 13px; border-radius: 999px; background: rgba(252, 253, 251, .94); font: 600 14px/1 var(--font); box-shadow: 0 0 0 1px var(--rule); }
+.tutorial-play-label { padding: 7px 13px; border-radius: 999px; background: color-mix(in srgb, var(--sheet) 94%, transparent); font: 600 14px/1 var(--font); box-shadow: 0 0 0 1px var(--rule); }
 .tutorial-play:focus-visible { outline: 3px solid var(--stamp); outline-offset: -3px; border-radius: var(--r-panel); }
 .tutorial-steps { margin: 0; padding: 0; list-style: none; }
 .tutorial-step button {
@@ -133,7 +133,7 @@
 @media (prefers-reduced-motion: reduce) { .hero-words > * { animation: none; } }
 
 /* Who Sweldo is built with: one quiet line, then the logos drifting left under it.
-   Logos keep their owners' colours; Stellar's are never recoloured or faded. */
+   Logos keep their owners' colours; Stellar's are never recoloured or faded. So they stay on light paper in dark mode. */
 .partners { padding: 12px 0 0; }
 .partners-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-lg); padding: 0 var(--gutter); }
 .partners-grant { margin: 0; max-width: 34em; font: 400 15px/1.45 var(--font); color: var(--ink-muted); text-wrap: pretty; }
@@ -145,8 +145,9 @@
 }
 .partners-pause:hover { background: var(--greenbar); color: var(--ink); }
 .partners-pause:focus-visible { outline: 2px solid var(--stamp); outline-offset: 2px; }
+.partners-band { margin-top: 14px; background: var(--paper); }
 .partners-view {
-  margin-top: 14px; overflow: hidden;
+  overflow: hidden;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
 }
@@ -164,7 +165,7 @@
 .partner img { -webkit-user-drag: none; user-select: none; }
 @media (min-width: 1024px) {
   .partners { padding-top: 44px; }
-  .partners-view { margin-top: 20px; }
+  .partners-band { margin-top: 20px; }
   .partners-list { gap: 64px; padding-right: 64px; }
   .partner { gap: 12px; }
   .partner-role { font-size: 15px; }

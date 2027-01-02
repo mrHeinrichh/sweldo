@@ -93,7 +93,7 @@ export function StoryPlayer({ onFinishedAction, finishedLabel, autoplay = false 
   return (
     <div
       ref={root}
-      className="story-player"
+      className="story-player on-paper"
       style={{ aspectRatio: `${stage.width} / ${stage.height}` }}
       tabIndex={0}
       onKeyDown={(event) => {

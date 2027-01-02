@@ -34,7 +34,7 @@
 .guide-button {
   --lift: 2px;
   display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px;
-  background: #fff; border: 1px solid var(--rule); border-radius: 999px; color: var(--ink); font: 600 13px/1.3 var(--font);
+  background: var(--card); border: 1px solid var(--rule); border-radius: 999px; color: var(--ink); font: 600 13px/1.3 var(--font);
 }
 .guide-button.compact { padding: 0 9px; }
 .guide-button svg { color: var(--ink-muted); transition: transform 200ms ease-out, color 200ms ease-out; }
@@ -43,7 +43,7 @@
 
 @media (max-width: 359px) { .top-bar-row { gap: 4px; } }
 
-.wrong-network { padding: 10px 0; border-bottom: 2px solid #E2A32B; background: #FFF3D6; }
+.wrong-network { padding: 10px 0; border-bottom: 2px solid var(--sun-edge); background: var(--sun-wash); }
 .wrong-network-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .wrong-network-row p { flex: 1 1 200px; margin: 0; font: 500 16px/1.35 var(--font); color: var(--ink); text-wrap: pretty; }
 .wrong-network-row strong { font-weight: 750; }
@@ -88,6 +88,7 @@
 .footer { border-top: 1px solid var(--rule); padding: var(--s-xl) 0; }
 .footer-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-xl); row-gap: var(--s-md); }
 .footer-link { font: 400 14px/1.45 var(--font); }
+button.footer-link { padding: 0; border: 0; background: none; cursor: pointer; }
 .footer-legal { margin-top: var(--s-lg); }
 .footer-legal p { margin: 0; max-width: 62em; font: 400 12px/1.5 var(--font); color: var(--ink-muted); text-wrap: pretty; }
 .footer-legal p + p { margin-top: 2px; }

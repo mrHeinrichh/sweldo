@@ -31,7 +31,7 @@
 /* A labelled field, for looking up an employer and pasting a roster */
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .input-box {
-  display: flex; align-items: center; min-height: 44px; background: #fff;
+  display: flex; align-items: center; min-height: 44px; background: var(--card);
   border: 1px solid var(--rule); border-radius: var(--r-field); transition: border-color 120ms ease-out, box-shadow 120ms ease-out;
 }
 .input-box:focus-within { border-color: var(--stamp); box-shadow: inset 0 0 0 .6px var(--stamp); }
@@ -53,7 +53,7 @@
   display: flex; align-items: center; gap: var(--s-md); width: 100%; min-height: 64px; padding: 10px var(--s-lg);
   border: 0; background: transparent; color: var(--ink); text-align: left; transition: background-color 160ms ease-out;
 }
-.past-line-button:hover, .past-more:hover { background: rgba(91, 60, 196, .06); }
+.past-line-button:hover, .past-more:hover { background: rgb(var(--stamp-rgb) / .06); }
 .past-line-button:focus-visible, .past-more:focus-visible { outline: 2px solid var(--stamp); outline-offset: -2px; }
 .past-line-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .past-line-text .t-subtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -106,7 +106,7 @@
 .roster-sample th:last-child, .roster-sample td:last-child { border-right: 0; }
 .roster-sample thead th { padding: 4px 10px; background: var(--paper); color: var(--ink-faint); font: 600 10px/1.4 var(--font); letter-spacing: .06em; text-align: center; border-bottom: 1px solid var(--rule); }
 .roster-sample tbody th[scope="row"] { width: 1%; padding: 8px; background: var(--paper); color: var(--ink-faint); font: 600 11px/1.4 var(--font); text-align: center; }
-.roster-sample tr.is-header th[scope="col"] { color: var(--ink); font: 500 12px/1.4 var(--mono); background: #fff; border-bottom: 1px solid var(--rule); }
+.roster-sample tr.is-header th[scope="col"] { color: var(--ink); font: 500 12px/1.4 var(--mono); background: var(--card); border-bottom: 1px solid var(--rule); }
 .roster-sample tbody tr:nth-child(even) td { background: var(--greenbar); }
 .roster-sample td.is-placeholder { color: var(--stamp); }
 .roster-sample td:nth-child(4) { font-variant-numeric: tabular-nums; }
@@ -134,7 +134,7 @@
 @media (max-width: 479px) {
   .roster-template-actions { align-items: stretch; flex-direction: column; }
 }
-.roster-text { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid var(--rule); border-radius: var(--r-field); background: #fff; color: var(--ink); font: 400 13px/1.6 var(--mono); resize: vertical; }
+.roster-text { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid var(--rule); border-radius: var(--r-field); background: var(--card); color: var(--ink); font: 400 13px/1.6 var(--mono); resize: vertical; }
 .roster-text:focus { outline: 2px solid var(--stamp); outline-offset: 2px; }
 .roster-preview { margin-top: var(--s-xs); }
 .roster-table-wrap { max-height: 260px; overflow: auto; margin-top: var(--s-sm); }

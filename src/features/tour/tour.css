@@ -1,24 +1,24 @@
 .tour { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
 .tour-shade {
-  position: absolute; background: rgba(20, 33, 58, .6); pointer-events: auto;
+  position: absolute; background: rgb(var(--shade) / .6); pointer-events: auto;
   transition: top 350ms var(--ease-move), left 350ms var(--ease-move), width 350ms var(--ease-move), height 350ms var(--ease-move);
 }
 .tour-shade.full { inset: 0; }
 .tour-ring {
-  position: absolute; border: 2px solid #A996FF; border-radius: var(--r-panel); pointer-events: none;
+  position: absolute; border: 2px solid rgb(var(--spot-rgb)); border-radius: var(--r-panel); pointer-events: none;
   transition: top 350ms var(--ease-move), left 350ms var(--ease-move), width 350ms var(--ease-move), height 350ms var(--ease-move);
   animation: tour-ring 1.8s linear infinite;
 }
 /* Flutter paints a BoxShadow under the whole box, so the pulse tints the
    spotlight itself as well as the halo around it. */
 @keyframes tour-ring {
-  0%, 100% { box-shadow: 0 0 0 4px rgba(169, 150, 255, .3); background: rgba(169, 150, 255, .3); }
-  50% { box-shadow: 0 0 0 10px rgba(169, 150, 255, .1); background: rgba(169, 150, 255, .1); }
+  0%, 100% { box-shadow: 0 0 0 4px rgb(var(--spot-rgb) / .3); background: rgb(var(--spot-rgb) / .3); }
+  50% { box-shadow: 0 0 0 10px rgb(var(--spot-rgb) / .1); background: rgb(var(--spot-rgb) / .1); }
 }
 .tour-card {
   position: absolute; pointer-events: auto; display: flex; flex-direction: column;
-  padding: 16px 18px; background: #fff; border-radius: var(--r-sheet);
-  box-shadow: 0 12px 28px rgba(20, 33, 58, .28), 0 4px 10px rgba(20, 33, 58, .12);
+  padding: 16px 18px; background: var(--card); border-radius: var(--r-sheet);
+  box-shadow: 0 12px 28px rgb(var(--shade) / .28), 0 4px 10px rgb(var(--shade) / .12);
   opacity: 0; translate: 0 8px;
   transition: opacity 220ms ease-out, translate 220ms ease-out, top 350ms var(--ease-move), left 350ms var(--ease-move);
 }
@@ -28,7 +28,7 @@
   margin-left: auto; display: grid; place-items: center; width: 32px; height: 32px; margin-right: -6px;
   border: 0; border-radius: 50%; background: none; color: var(--ink-muted); cursor: pointer;
 }
-.tour-close:hover { background: rgba(20, 33, 58, .06); }
+.tour-close:hover { background: rgb(var(--ink-rgb) / .06); }
 .tour-progress { height: 4px; margin-top: 6px; border-radius: 4px; background: var(--stamp-wash); overflow: hidden; }
 .tour-progress span { display: block; height: 100%; background: var(--stamp); transition: width 280ms ease-out; }
 .tour-title { margin: 14px 0 6px; font: 800 23px/1.15 var(--font); letter-spacing: -.03em; color: var(--ink); }

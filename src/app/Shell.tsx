@@ -7,6 +7,7 @@ import { useTour } from '../features/tour/tour'
 import { ConnectWalletSheet } from '../features/wallet/ConnectWalletSheet'
 import { WalletButton } from '../features/wallet/WalletButton'
 import { config, explorer, hasRegistry } from '../state/config'
+import { setDarkMode, useDarkMode } from '../state/theme'
 import { useWallet } from '../state/wallet'
 import { Button } from '../ui/Button'
 import { ExternalLink } from '../ui/ExternalLink'
@@ -149,6 +150,8 @@ export function PageFrame({ title, description, bleed, children }: { title?: str
 }
 
 function Footer() {
+  const { session } = useWallet()
+  const dark = useDarkMode()
   return (
     <footer className="footer">
       <ContentWidth className="footer-row">
@@ -159,6 +162,8 @@ function Footer() {
           <ExternalLink href={explorer.contract(config.registryContractId)} label={`Payroll registry ${shortKey(config.registryContractId, 4)}`} className="footer-link" />
         )}
         <ActivityLogLink />
+        {/* The switch is in the wallet menu, which goes with the wallet. Nobody is left in the dark without a way out. */}
+        {dark && !session && <button type="button" className="sw-link footer-link" onClick={() => setDarkMode(false)}><span>Turn off dark mode</span></button>}
       </ContentWidth>
       {/* Required wherever Stellar's name or logo is used: stellar.org/brand-policy */}
       <ContentWidth className="footer-legal">

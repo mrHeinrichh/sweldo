@@ -4,6 +4,7 @@ import { ACTIVITY_PATH, navigate } from '../../app/router'
 import { useActivityLog } from '../../state/activity'
 import { explorer } from '../../state/config'
 import { useRefill } from '../../state/refill'
+import { setDarkMode, useDarkMode } from '../../state/theme'
 import { useToast } from '../../state/toast'
 import { useWallet } from '../../state/wallet'
 import { WALLET_KINDS } from '../../lib/wallets'
@@ -21,6 +22,7 @@ export function WalletButton() {
   const { openRefill } = useRefill()
   const compact = !useWide()
   const recording = useActivityLog().consentedAt !== null
+  const dark = useDarkMode()
   const [qrOpen, setQrOpen] = useState(false)
   const session = wallet.session
 
@@ -60,6 +62,7 @@ export function WalletButton() {
           { label: 'Show my wallet code', onSelect: () => setQrOpen(true) },
           { label: 'See it on Stellar', href: explorer.account(session.address) },
           { label: recording ? 'Activity log is on' : 'Activity log', onSelect: () => navigate(ACTIVITY_PATH) },
+          { label: 'Dark mode', on: dark, onSelect: () => setDarkMode(!dark) },
           { label: 'Disconnect', onSelect: wallet.disconnect },
           ...(session.kind === 'freighter-mobile' && wallet.phone ? [{ label: 'Forget this phone', onSelect: () => wallet.disconnect({ forget: true }) }] : []),
         ]}

@@ -16,6 +16,10 @@
 .wallet-heading-address { padding-left: 14px; font: 500 17px/1.2 var(--mono); color: var(--ink); }
 .wallet-heading-note { padding-left: 14px; font: 400 15px/1.35 var(--font); color: var(--ink-muted); }
 .is-wrong .wallet-heading-note { color: var(--caution); font-weight: 600; }
+@media (max-width: 1023px) and (max-height: 480px) {
+  .menu-sheet .wallet-heading { grid-template-columns: 46px auto 1fr; align-items: baseline; padding: 8px 18px 8px 0; }
+  .menu-sheet .wallet-heading .wallet-dot { grid-row: auto; align-self: center; }
+}
 
 /* Connecting a wallet: one thing to do on a page, and every page the same height on a phone, so the button stays under the
    thumb from one to the next. */
@@ -57,9 +61,9 @@
 /* Steps without a picture of their own: numbered the way the guides are. */
 .wallet-list { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
 .wallet-list li { position: relative; padding-left: 42px; min-height: 30px; font: 500 18px/1.6 var(--font); color: var(--ink); counter-increment: step; }
-.wallet-list li::before { content: counter(step); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 29px; height: 29px; border-radius: 50%; background: var(--stamp); color: #fff; font: 700 15px/1 var(--font); }
+.wallet-list li::before { content: counter(step); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 29px; height: 29px; border-radius: 50%; background: var(--stamp-fill); color: #fff; font: 700 15px/1 var(--font); }
 .wallet-list b { font-weight: 750; }
-.wallet-list svg { width: 24px; height: 24px; margin: 0 1px; padding: 3px; vertical-align: -7px; border-radius: 7px; background: var(--ink); color: #fff; box-sizing: border-box; }
+.wallet-list svg { width: 24px; height: 24px; margin: 0 1px; padding: 3px; vertical-align: -7px; border-radius: 7px; background: var(--ink); color: var(--on-ink); box-sizing: border-box; }
 .wallet-scan { display: flex; align-items: center; gap: 36px; }
 
 /* A new wallet: one line of paper, where the money is seen to land. */
@@ -71,10 +75,10 @@
   .new-wallet-amount { font-size: 19px; }
 }
 
-.connect-qr { flex: none; box-sizing: border-box; width: 268px; height: 268px; padding: 16px; background: #fff; border: 2px solid var(--ink); border-radius: 20px; }
+.connect-qr { flex: none; box-sizing: border-box; width: 268px; height: 268px; padding: 16px; background: var(--card); border: 2px solid var(--ink); border-radius: 20px; }
 .connect-qr svg { display: block; width: 100%; height: 100%; }
 /* The code beside what comes first: this phone, or the one that was asked. Still large enough to scan from a hand's width away. */
-.connect-code { display: flex; align-items: center; gap: var(--s-lg); padding: var(--s-md); background: #fff; border: 1px solid var(--rule); border-radius: var(--r-panel); animation: sw-fade-in 200ms ease-out; }
+.connect-code { display: flex; align-items: center; gap: var(--s-lg); padding: var(--s-md); background: var(--card); border: 1px solid var(--rule); border-radius: var(--r-panel); animation: sw-fade-in 200ms ease-out; }
 .connect-code .connect-qr { width: 150px; height: 150px; padding: 0; border: 0; border-radius: 0; }
 .connect-code-text { display: grid; justify-items: start; gap: 2px; min-width: 0; font: 500 16px/1.4 var(--font); }
 

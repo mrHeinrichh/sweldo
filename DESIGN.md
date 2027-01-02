@@ -66,16 +66,30 @@ These read as templated or "AI-made" and are off-brand for Sweldo:
 
 Defined in `src/styles/tokens.css`.
 
-| Role | Token | Value |
-| --- | --- | --- |
-| Page | `paper` | `#F2F5F0` |
-| Alternate rows | `greenbar` | `#E1EBDD` |
-| Surfaces | `sheet` | `#FCFDFB` |
-| Rules and borders | `rule` | `#D2DBCF` |
-| Text | `ink` / `ink-muted` / `ink-faint` | `#14213A` / `#52607A` / `#7D8799` |
-| Actions, stamps | `stamp` / `stamp-deep` / `stamp-wash` | `#5B3CC4` / `#452C9E` / `#EDE8FB` |
-| Money that's ready | `payday` / `payday-wash` | `#1C7449` / `#DCEFE2` |
-| Problems | `danger` / `caution` | `#B3261E` / `#8F5207` |
+| Role | Token | Light | Dark |
+| --- | --- | --- | --- |
+| Page | `paper` | `#F2F5F0` | `#0F1A2E` |
+| Alternate rows | `greenbar` | `#E1EBDD` | `#1C3339` |
+| Surfaces | `sheet` | `#FCFDFB` | `#152138` |
+| Boxes, and the white band of the paper | `card` | `#FFFFFF` | `#1A2742` |
+| Rules and borders | `rule` | `#D2DBCF` | `#2E3D58` |
+| Text | `ink` / `ink-muted` / `ink-faint` | `#14213A` / `#52607A` / `#7D8799` | `#F2F5F0` / `#B0BACB` / `#8F9CB3` |
+| Links, marks, stamps | `stamp` / `stamp-deep` / `stamp-wash` | `#5B3CC4` / `#452C9E` / `#EDE8FB` | `#B2A3FF` / `#CBC1FF` / `#2C2658` |
+| Buttons with white words | `stamp-fill` / `payday-fill` / `danger-fill` | `#5B3CC4` / `#1C7449` / `#B3261E` | `#6B4FDB` / `#1F8050` / `#C2332A` |
+| Money that's ready | `payday` / `payday-wash` | `#1C7449` / `#DCEFE2` | `#74D3A0` / `#173B33` |
+| Problems | `danger` / `caution` | `#B3261E` / `#8F5207` | `#FF9C93` / `#F0B95A` |
+
+**Dark mode.** The paper and the ink change places: the page is the ink blue the words have in the light, and the
+words are the colour of the paper. Violet stays the one accent. Sweldo is light until somebody turns the switch in
+the wallet's menu, and stays as they left it in that browser.
+
+- No page names a colour. It uses a token, or a tint of one (`rgb(var(--ink-rgb) / .06)`), so both modes are right
+  at once. A test fails on a colour written anywhere else.
+- White words need a `-fill`. The violet and green for words on a dark page are too light to carry them.
+- Shadows use `--shade`, which is black in the dark. Light never glows round a box.
+- `.on-paper` keeps its part light, and is only for what is light by nature: the tutorial and the story, partners'
+  logos, a tester's recording, a code a camera has to read, and the wallet's own screens.
+- Without a wallet there is no menu, so the footer carries "Turn off dark mode" while it's on.
 
 **Type.** Archivo for the interface, IBM Plex Mono only for keys and hashes people compare
 character by character, Manrope ExtraBold only in the "sweldo." wordmark.
@@ -162,6 +176,10 @@ same page, so nothing moves from one to the next.
 - The front follows the pointer, a sliding finger or the arrow keys. One tap is still enough.
 - It drops from its button on wide screens and comes up from the bottom on phones.
 - Choices are verbs in large type, with no icons except the arrow on one that leaves the app.
+- A setting is a switch in the same row (`on`). It says "On" or "Off" and is never at half strength. It turns right
+  there, and the menu stays open to turn it back.
+- Every choice is on screen at once: the rows get lower on a short screen, and a phone on its side gives the list
+  its whole height.
 - Not for picking a value; that's the wheel. Not for moving between pages; that's the navigation.
 
 **Questions** (`Question`, `QuestionBar`).
@@ -446,7 +464,7 @@ stock people, hands, multiple phones, distorted devices, garbled text, all-caps 
 - What can be chosen next is already in view.
 - Its title, answer and button start on the margin, the paper is level with the title, and any empty space
   is around them, not between them.
-- It reads cleanly without the accent colour.
+- It reads cleanly without the accent colour, and in dark mode.
 - The button that goes on is on screen without scrolling, with an error showing too.
 - It still says what to do when something it needs doesn't load.
 - It works at 320 x 568, 390pt, 768 x 1024, 1280 x 593, 1366 x 657 and 1440px, with the keyboard open, with keyboard only, and with

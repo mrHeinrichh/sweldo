@@ -11,34 +11,151 @@
 @font-face { font-family: 'Manrope'; src: url('/fonts/Manrope-700.ttf') format('truetype'); font-weight: 700; font-display: swap; }
 @font-face { font-family: 'Manrope'; src: url('/fonts/Manrope-800.ttf') format('truetype'); font-weight: 800; font-display: swap; }
 
-:root {
+/* The colours. `.on-paper` keeps the light ones in dark mode too, for what is light by nature: the tutorial film, a code a
+   camera has to read, other companies' logos. */
+:root, .on-paper {
   /* Greenbar payroll paper, ballpoint ink, violet stamp-pad ink. */
   --paper: #F2F5F0;
   --greenbar: #E1EBDD;
   --sheet: #FCFDFB;
+  /* The white band of the paper, and whatever lies on the page: boxes, cards, buttons that can wait. */
+  --card: #fff;
   --rule: #D2DBCF;
   --ink: #14213A;
   --ink-muted: #52607A;
   --ink-faint: #7D8799;
+  --ink-off: #A9B3A8;
+  /* Written on ink: the open wallet button, the chosen half of a switch, the small message. */
+  --on-ink: #fff;
+  --on-ink-stamp: #C9BBFF;
+  /* For words, links and marks on the page. What has white words in it is filled with the `-fill` one. */
   --stamp: #5B3CC4;
   --stamp-deep: #452C9E;
   --stamp-wash: #EDE8FB;
+  --stamp-track: #D9D0F5;
+  --stamp-fill: #5B3CC4;
+  --stamp-fill-deep: #452C9E;
   --payday: #1C7449;
-  --payday-deep: #155C3A;
   --payday-wash: #DCEFE2;
-  --locked: #66708A;
+  --payday-fill: #1C7449;
+  --payday-fill-deep: #155C3A;
   --danger: #B3261E;
   --danger-wash: #FBE8E6;
+  --danger-fill: #B3261E;
+  --danger-fill-deep: #8E1D17;
   --caution: #8F5207;
   --caution-wash: #FCEFD9;
   /* The yellow of a warning sign, and of the clip on a name badge. Only in pictures, never behind text. */
   --sun: #F6BE3C;
+  --sun-edge: #E2A32B;
+  --sun-wash: #FFF3D6;
+  /* The edge of what's still empty: a hole not punched yet, a box, a tick to come, the card of an answer. */
+  --slot: #B9C4B6;
+  --tick-edge: #A9B5A6;
+  --field-edge: #6C7A91;
+  --card-side: #D5DED2;
+  --card-side-stamp: #C9BDF2;
+  --chad-edge: #8D998A;
+  /* To tint with: `rgb(var(--ink-rgb) / .06)`. Shadows have their own, which stays dark in dark mode. */
+  --ink-rgb: 20 33 58;
+  --stamp-rgb: 91 60 196;
+  --payday-rgb: 28 116 73;
+  --danger-rgb: 179 38 30;
+  --locked-rgb: 102 112 138;
+  --shade: 20 33 58;
+
+  /* The small pictures: their lines, and what they're filled with. */
+  --pic-line: #14213A;
+  --pic-white: #fff;
+  --pic-violet: #5B3CC4;
+  --pic-lilac: #C3B6F6;
+  --pic-green: #1C7449;
+  --pic-green-light: #7CCB9C;
+  --pic-mint: #A5DDBC;
+  --pic-green-pale: #DCEFE2;
+  --pic-red: #B3261E;
+  --pic-red-line: #D8453B;
+  --pic-off: #CBD3CB;
 
   /* Brand mark */
   --violet-light: #8069EE;
   --violet-dark: #5C43CF;
   --violet: #7157E8;
   --wordmark: #1D1A26;
+
+  color-scheme: light;
+}
+.on-paper { color: var(--ink); }
+
+/* Dark mode, switched on in the wallet menu: the paper and the ink change places. */
+:root[data-theme='dark'] {
+  --paper: #0F1A2E;
+  --greenbar: #1C3339;
+  --sheet: #152138;
+  --card: #1A2742;
+  --rule: #2E3D58;
+  --ink: #F2F5F0;
+  --ink-muted: #B0BACB;
+  --ink-faint: #8F9CB3;
+  --ink-off: #5B6880;
+  --on-ink: #14213A;
+  --on-ink-stamp: #5B3CC4;
+  --stamp: #B2A3FF;
+  --stamp-deep: #CBC1FF;
+  --stamp-wash: #2C2658;
+  --stamp-track: #3D3472;
+  --stamp-fill: #6B4FDB;
+  --stamp-fill-deep: #765CE4;
+  --payday: #74D3A0;
+  --payday-wash: #173B33;
+  --payday-fill: #1F8050;
+  --payday-fill-deep: #218655;
+  --danger: #FF9C93;
+  --danger-wash: #43232B;
+  --danger-fill: #C2332A;
+  --danger-fill-deep: #CB3B32;
+  --caution: #F0B95A;
+  --caution-wash: #3B3020;
+  --sun-edge: #B98522;
+  --sun-wash: #3B3118;
+  --slot: #5A6A87;
+  --tick-edge: #5A6A87;
+  --field-edge: #7D8BA5;
+  --card-side: #0A1220;
+  --card-side-stamp: #3D3472;
+  --chad-edge: #5A6A87;
+  --ink-rgb: 242 245 240;
+  --stamp-rgb: 178 163 255;
+  --payday-rgb: 116 211 160;
+  --danger-rgb: 255 156 147;
+  --locked-rgb: 147 160 186;
+  --shade: 0 0 0;
+
+  --pic-line: #DDE3EE;
+  --pic-white: #24334F;
+  --pic-violet: #8F7BF0;
+  --pic-lilac: #5B49AE;
+  --pic-green: #2A9562;
+  --pic-green-light: #2F8F62;
+  --pic-mint: #2F8F62;
+  --pic-green-pale: #1F4D40;
+  --pic-red: #CB3B32;
+  --pic-red-line: #F0685D;
+  --pic-off: #4A5872;
+
+  --violet: #9B87FF;
+  --wordmark: #F2F5F0;
+  --guide-wall: #4A3F90;
+
+  color-scheme: dark;
+}
+
+:root {
+  /* The wall behind the wallet pictures. The pictures on it are on paper, the wall isn't. */
+  --guide-wall: #DCD4F8;
+  /* The same in both: what rings the thing the guide is about, and a camera before it sees. */
+  --spot-rgb: 169 150 255;
+  --lens: #14213A;
 
   /* Spacing */
   --s-xs: 4px; --s-sm: 8px; --s-md: 12px; --s-lg: 16px; --s-xl: 24px; --s-xxl: 32px; --s-xxxl: 48px; --s-huge: 64px;
@@ -59,8 +176,6 @@
 
   --font: 'Archivo', system-ui, sans-serif;
   --mono: 'IBMPlexMono', ui-monospace, monospace;
-
-  color-scheme: light;
 }
 @media (min-width: 640px) { :root { --page-left: 40px; --page-right: 40px; --page-title: 60px; } }
 @media (max-width: 1023px) and (max-height: 700px) { :root { --page-title: clamp(29px, 9vw, 38px); } }

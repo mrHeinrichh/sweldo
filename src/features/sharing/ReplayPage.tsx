@@ -72,7 +72,7 @@ export function ReplayPage({ id }: { id: string }) {
           : 'What they saw and did in Sweldo on Stellar Testnet, replayed. Names they typed into a payroll show as dots.'}
       </p>
       {state === 'loading' && <ActivityProgress title="Loading the recording" steps={['Load the recording']} current={0} detail="From the tester’s folder in Google Drive." />}
-      <div ref={stage} className="replay-stage" />
+      <div ref={stage} className="replay-stage on-paper" />
     </div>
   )
 }

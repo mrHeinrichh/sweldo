@@ -12,6 +12,8 @@ export type MenuItem = {
   href?: string
   /** For what browsers only allow inside the tap itself, like copying. */
   atOnce?: boolean
+  /** A switch instead, and whether it's on. It flips right there, and the menu stays to flip it back. */
+  on?: boolean
 }
 
 /** Long enough to see the hole punch, too short to wait for. */
@@ -57,6 +59,7 @@ export function Menu({ label, className = '', heading, items, children }: {
 
   /** The choice is seen to land, then the menu goes and the thing happens. */
   const choose = (item: MenuItem) => {
+    if (item.on !== undefined) { item.onSelect?.(); return }
     window.clearTimeout(timer.current)
     if (item.atOnce) item.onSelect?.()
     const act = () => { close(); button.current?.focus(); if (!item.atOnce) item.onSelect?.() }
@@ -104,7 +107,7 @@ export function MenuList({ label, items, onChoose }: { label: string; items: Men
   /** Where a press began, until it ends. */
   const pressed = useRef<number | null>(null)
 
-  const bring = (index: number) => list.current?.querySelectorAll<HTMLElement>('[role="menuitem"]')[index]?.focus({ preventScroll: true })
+  const bring = (index: number) => list.current?.querySelectorAll<HTMLElement>('.menu-item')[index]?.focus({ preventScroll: true })
   // After the sheet has taken focus for itself.
   useEffect(() => {
     const timer = window.setTimeout(() => bring(0), 30)
@@ -145,13 +148,14 @@ export function MenuList({ label, items, onChoose }: { label: string; items: Men
       className={`menu-list ${chosen === null ? '' : 'is-chosen'}`}
       role="menu"
       aria-label={label}
-      style={{ ['--front' as string]: front } as CSSProperties}
+      style={{ ['--front' as string]: front, ['--rows' as string]: items.length } as CSSProperties}
       onKeyDown={onKeyDown}
     >
       <span className="menu-strip" aria-hidden><span className="menu-punch" /></span>
       {items.map((item, index) => {
         const row = {
-          role: 'menuitem',
+          role: item.on === undefined ? 'menuitem' : 'menuitemcheckbox',
+          'aria-checked': item.on,
           tabIndex: index === front ? 0 : -1,
           className: `menu-item ${index === front ? 'is-front' : ''}`,
           onFocus: () => { if (chosen === null) setFront(index) },
@@ -162,13 +166,18 @@ export function MenuList({ label, items, onChoose }: { label: string; items: Men
           onClick: () => {
             if (chosen !== null) return
             setFront(index)
-            setChosen(index)
+            if (item.on === undefined) setChosen(index)
             onChoose(item)
           },
         }
         return item.href
           ? <a key={item.label} {...row} href={item.href} target="_blank" rel="noreferrer"><span>{item.label}</span><ArrowUpRight size={20} aria-hidden /></a>
-          : <button key={item.label} {...row} type="button"><span>{item.label}</span></button>
+          : (
+            <button key={item.label} {...row} type="button">
+              <span>{item.label}</span>
+              {item.on !== undefined && <span className={`menu-switch ${item.on ? 'is-on' : ''}`} aria-hidden><i />{item.on ? 'On' : 'Off'}</span>}
+            </button>
+          )
       })}
     </div>
   )

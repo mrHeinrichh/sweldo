@@ -79,7 +79,7 @@ function Code({ uri }: { uri: string | null }) {
       .catch(() => {})
   }, [uri])
   const svg = uri !== null && drawn?.uri === uri ? drawn.svg : ''
-  return <div className="connect-qr" role="img" aria-label="Code for Varial to scan" aria-busy={!svg} dangerouslySetInnerHTML={{ __html: svg }} />
+  return <div className="connect-qr on-paper" role="img" aria-label="Code for Varial to scan" aria-busy={!svg} dangerouslySetInnerHTML={{ __html: svg }} />
 }
 
 /** What went wrong with asking the phone. Whoever reads this sits at another screen than the one with the answer on it. */

@@ -28,7 +28,7 @@ export function Guide({ shots, device = 'phone', label }: { shots: Shot[]; devic
   const shot = shots[at]
   return (
     <div className="guide" role="group" aria-label={label}>
-      <div className={`guide-picture is-${device}`} style={{ ['--y' as string]: `${shot.y ?? 0}px` } as CSSProperties}>
+      <div className={`guide-picture on-paper is-${device}`} style={{ ['--y' as string]: `${shot.y ?? 0}px` } as CSSProperties}>
         <div className="guide-device" aria-hidden><VarialScreen screen={shot.screen} tap={shot.tap} device={device} /></div>
         {!still && (
           <button type="button" className="guide-hold" aria-label={held ? 'Play the pictures' : 'Pause the pictures'} title={held ? 'Play' : 'Pause'} onClick={() => setHeld(!held)}>

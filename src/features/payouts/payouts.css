@@ -13,7 +13,7 @@
 
 /* Every payday, on the paper beside the wheel */
 .sw-paper-rows > .payday-lines { background: none; }
-.payday-line { border: 0; background: #fff; color: var(--ink-muted); text-align: left; transition: background-color 160ms ease-out, color 160ms ease-out; }
+.payday-line { border: 0; background: var(--card); color: var(--ink-muted); text-align: left; transition: background-color 160ms ease-out, color 160ms ease-out; }
 .payday-line:nth-child(odd) { background: var(--greenbar); }
 .payday-line .t-figures { color: inherit; font-size: 15px; }
 .payday-line:hover { color: var(--ink); }

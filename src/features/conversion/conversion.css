@@ -5,7 +5,7 @@
 .sw-sheet-layer.bottom .sw-sheet:has(> .sw-sheet-body > .conversion) { max-height: calc(100dvh - 12px); }
 .conversion-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-md); min-height: 44px; }
 .conversion-close { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-right: -10px; border: 0; border-radius: 50%; background: none; color: var(--ink-muted); cursor: pointer; }
-.conversion-close:hover:not(:disabled) { background: rgba(20, 33, 58, .06); }
+.conversion-close:hover:not(:disabled) { background: rgb(var(--ink-rgb) / .06); }
 .conversion-close:focus-visible { outline: 2px solid var(--stamp); outline-offset: -2px; }
 .conversion-close:disabled { opacity: .38; cursor: default; }
 .conversion-lead { margin: 2px 0 0; font: 500 17px/1.4 var(--font); color: var(--ink); text-wrap: pretty; }
@@ -36,7 +36,7 @@
 .checks-fold { padding: 4px 0 2px; }
 .checks { margin: 0; padding: 0; list-style: none; }
 .checks li { display: flex; align-items: stretch; min-height: 42px; }
-.checks li > .checks-mark { box-sizing: border-box; background: #fff; border: 1px solid var(--rule); border-top: 0; }
+.checks li > .checks-mark { box-sizing: border-box; background: var(--card); border: 1px solid var(--rule); border-top: 0; }
 .checks li:nth-child(even) > .checks-mark { background: var(--greenbar); }
 .checks li:first-child > .checks-mark { border-top: 1px solid var(--rule); border-radius: 8px 8px 0 0; }
 .checks li:last-child > .checks-mark { border-radius: 0 0 8px 8px; }
@@ -56,7 +56,7 @@
 .quote { padding-top: 6px; }
 .quote-answer, .quote dl > div { transition: opacity 200ms ease-out; }
 .quote.is-old .quote-answer, .quote.is-old dl > div:not(.is-over) { opacity: .62; }
-.quote-paper { overflow: hidden; background: #fff; border: 1px solid var(--rule); border-radius: var(--r-panel); font-variant-numeric: tabular-nums; }
+.quote-paper { overflow: hidden; background: var(--card); border: 1px solid var(--rule); border-radius: var(--r-panel); font-variant-numeric: tabular-nums; }
 .quote-answer { margin: 0; padding: 14px var(--s-lg) 12px; font: 500 16px/1.3 var(--font); color: var(--ink); }
 .quote-answer strong { display: block; font: 800 clamp(28px, 9vw, 36px)/1.1 var(--font); letter-spacing: -.04em; color: var(--payday); overflow-wrap: anywhere; }
 .quote-paper dl { margin: 0; font: 500 16px/1.3 var(--font); color: var(--ink); }
@@ -100,6 +100,6 @@
 
 .receipt-card {
   display: flex; flex-direction: column; align-items: flex-start; padding: var(--s-lg);
-  background: var(--payday-wash); border: 1px solid rgba(28, 116, 73, .3); border-radius: var(--r-panel);
+  background: var(--payday-wash); border: 1px solid rgb(var(--payday-rgb) / .3); border-radius: var(--r-panel);
 }
 .receipt-head { display: flex; align-items: center; justify-content: space-between; align-self: stretch; margin-bottom: var(--s-sm); }

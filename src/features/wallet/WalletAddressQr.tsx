@@ -27,7 +27,7 @@ export function WalletAddressQr({ address, open, onClose }: { address: string; o
     <div className="wallet-qr-content">
       <div className="wallet-qr-heading"><h2 className="t-title m0">My wallet QR code</h2><IconButton icon={<X />} label="Close wallet QR code" onClick={onClose} /></div>
       <p className="t-body-sm m0">Show this to your employer. They scan it to add your wallet to payroll.</p>
-      <div className="wallet-address-card">
+      <div className="wallet-address-card on-paper">
         {image
           ? <img className="wallet-address-qr" src={image} alt="QR code of your Stellar public wallet address" />
           : <span className="wallet-address-pending" role="status"><QrCode size={40} strokeWidth={1.4} /><span className="sr-only">Creating your wallet QR code…</span></span>}

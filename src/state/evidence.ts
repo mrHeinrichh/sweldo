@@ -123,7 +123,7 @@ async function screenshot(name: string) {
   const url = await domToJpeg(target, {
     quality: 0.8,
     scale: Math.min(2, window.devicePixelRatio || 1),
-    backgroundColor: '#F2F5F0',
+    backgroundColor: getComputedStyle(document.body).backgroundColor,
     filter: (node) => !(node instanceof HTMLElement && node.classList.contains('sw-toast-host')),
     onCreateForeignObjectSvg: (svg) => {
       const walker = document.createTreeWalker(svg, NodeFilter.SHOW_TEXT)
