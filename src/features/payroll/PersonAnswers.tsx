@@ -3,7 +3,7 @@ import { Check, ChevronRight, CirclePlay, ClipboardPaste, Plus, ScanLine, X } fr
 import { ADDRESS_LENGTH, readPasted } from '../../lib/wallet-address'
 import { useAccount } from '../../state/account'
 import { formatAmount, tryUnits } from '../../state/amount'
-import { payrollAssets } from '../../state/config'
+import { conversionPair, payrollAssets } from '../../state/config'
 import { hasValidAddress, usePayrollForm, type PayrollRecipient } from '../../state/payroll-form'
 import { useToast } from '../../state/toast'
 import { useWallet } from '../../state/wallet'
@@ -17,7 +17,7 @@ import { Trouble } from '../../ui/Trouble'
 import { AddressGuideSheet, type AddressGuidePage } from '../wallet/AddressGuideSheet'
 import { ScanWalletSheet } from '../wallet/ScanWalletSheet'
 import { Note } from './AnswerNote'
-import { usePersonProblems, type Problem } from './person'
+import { firstName, usePersonProblems, type Problem } from './person'
 
 type AnswerProps = {
   person: PayrollRecipient
@@ -151,9 +151,24 @@ export function PayAnswer({ person, attempts }: AnswerProps) {
   const { pay: problem } = usePersonProblems(person)
   const wrong = problem !== null && (attempts > 0 || left)
   const box = useShake<HTMLDivElement>(wrong, attempts)
+  const inXlm = account.assetId === 'native'
+  const name = firstName(person.name)
   return (
     <div className="answer">
-      <Field label="Total pay" boxRef={box} state={wrong ? 'bad' : null} end={<span className="answer-unit">{form.assetLabel}</span>}>
+      <Field
+        label="Total pay" boxRef={box} state={wrong ? 'bad' : null}
+        end={payrollAssets.length > 1
+          ? (
+            <Segmented
+              label="Pay everyone in"
+              options={payrollAssets.map((option) => ({ value: option.id, label: option.asset.getCode() }))}
+              value={account.assetId}
+              disabled={account.funding || account.enabling || account.fundingAsset}
+              onChange={form.selectAsset}
+            />
+          )
+          : <span className="answer-unit">{form.assetLabel}</span>}
+      >
         {(id) => (
           <input
             id={id}
@@ -172,19 +187,9 @@ export function PayAnswer({ person, attempts }: AnswerProps) {
           />
         )}
       </Field>
-      <Note problem={wrong ? problem : null} trigger={attempts}>{account.assetId === 'native' ? 'XLM here is free test money.' : 'This is free test money.'}</Note>
-      {payrollAssets.length > 1 && (
-        <div className="answer-asset">
-          <span className="answer-label" aria-hidden>Pay in</span>
-          <Segmented
-            label="Pay everyone in"
-            options={payrollAssets.map((option) => ({ value: option.id, label: option.asset.getCode() }))}
-            value={account.assetId}
-            disabled={account.funding || account.enabling || account.fundingAsset}
-            onChange={form.selectAsset}
-          />
-        </div>
-      )}
+      <Note problem={wrong ? problem : null} trigger={attempts}>
+        {inXlm ? 'XLM here is free test money.' : conversionPair ? `Free test dollars. ${name || 'They'} can claim them as pesos (PHPT).` : 'This is free test money.'}
+      </Note>
     </div>
   )
 }

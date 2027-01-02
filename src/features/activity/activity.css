@@ -55,6 +55,12 @@ button.log-line-row:focus-visible { outline: 2px solid var(--stamp); outline-off
   .log-view > .question.is-plain .question-body { padding-top: 12px; padding-bottom: 12px; }
   .log-line-row { min-height: 50px; padding-top: 4px; padding-bottom: 4px; }
 }
+/* Shorter still, the page moves as one piece (question.css), and closer lines keep the button in view. */
+@media (max-width: 1023px) and (max-height: 620px) {
+  .log-view > .question.is-plain .question-body { padding-top: 10px; padding-bottom: 4px; }
+  .log-view .question-foot { margin-top: 0; padding-top: 8px; }
+  .log-line-row { min-height: 44px; padding-top: 1px; padding-bottom: 1px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .log-line.is-new .log-line-row > * { animation: none; }

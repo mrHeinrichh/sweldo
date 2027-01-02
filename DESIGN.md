@@ -132,6 +132,9 @@ same page, so nothing moves from one to the next.
   last line sums up the ones that don't fit.
 - Tablets have the same page without the paper, set larger. Phones have the title at the top, the button
   under the thumb, and the wheel gets what's between them.
+- In a window under 620 high, the app's own bars leave no room for a button that stays put: it would lie over the answer.
+  So there the page moves as one piece, and two ways to claim share a row where they fit one.
+- A phone on its side has the button beside the answer, never over it.
 - A paper people open and read down, like past payrolls, makes the page scroll, not the paper. The
   question stays beside it.
 
@@ -188,6 +191,9 @@ example waits inside in gray, and the edge turns green once it can be used and r
   the word "Sample". Typing replaces either at once.
 - A box that can be left empty says "(optional)" after its name. Never an asterisk, which people read as
   "required".
+- What the amount is in stands in the box with it, at its right edge: "XLM" and "USDC", the chosen one in front. The line
+  under the box says what it is, and that USDC can be claimed as pesos (PHPT). Never a row of its own, which pushes
+  Next off a laptop's screen and under a phone's keyboard.
 - A box whose answer is somewhere else has a "Paste" button in it. For a wallet address there is also "Show
   me how", which plays how to get one, and "Scan a code". Whoever presses Next twice with nothing in the box
   is shown how without asking.
@@ -226,8 +232,9 @@ it out loud: "Liza Mendoza gets 120 XLM in 6 paydays of 20 XLM, every month from
   answer that can't be used, a wallet that isn't set up, then whether the wallet covers it.
 - That last line opens into its numbers (`FundingBreakdown`): what it takes, what the wallet can spend, and
   what is short or left over, with the pay and the XLM kept apart. One hole to a need, punched once it's
-  covered. It is open from the start when something is short. Numbers Stellar didn't confirm just now carry
-  their time and never say covered. The amounts are exact here, unlike everywhere else: it is a sum to check.
+  covered. It never opens by itself, not even when something is short: there's no room for it beside the payroll
+  on most screens. Opened, it makes the page longer and lies over nothing. Numbers Stellar didn't confirm just now
+  carry their time and never say covered. The amounts are exact here, unlike everywhere else: it is a sum to check.
 - One button, and it does whatever comes next: connect, switch the network, add the wallet that's missing,
   get free money, lock. Never a disabled button with the reason somewhere else.
 - It fits a laptop or a small phone without scrolling, with the button in view.
@@ -373,8 +380,10 @@ What was the person's own choice, like declining in their wallet, is a plain lin
 by the button under it: the page moves until it can be read. A wallet is called by its name, and when no money moved, the line says so. What a browser or a server says
 is never shown as it is ("Failed to fetch").
 
-**Toasts** are for something that finished and needs nothing. They never cover a button: from the top on
-phones and tablets, and at the foot of the paper's column from `lg`.
+**Toasts** are for something that finished and needs nothing. They never cover a word of the page or any part of a
+button, so they stand where there is neither. Below `lg` that's the bar at the top, which they replace for as long as
+they're there: all of the app's own bar, and between Back and Close on a question. From `lg` it's the room over the paper.
+Whatever somebody presses next puts them away.
 
 **Never an empty screen** (`app/Lost.tsx`, `lib/again.ts`). A new version of Sweldo takes the files of the one
 before away, and slow internet can lose one too.

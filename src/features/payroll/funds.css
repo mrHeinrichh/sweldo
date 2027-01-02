@@ -61,11 +61,6 @@
   .funds-foot { padding-top: 6px; }
   .funds-foot p { font-size: 13px; }
 }
-/* On a low screen the numbers and the button stay in reach, over the end of the sentence. None of it shows through them. */
-.question-foot:has(.funds-line[aria-expanded='true']) { background: linear-gradient(transparent, var(--paper) 10px); }
-@media (min-width: 1024px) {
-  .question-foot:has(.funds-line[aria-expanded='true']) { position: sticky; bottom: 0; background: var(--paper); box-shadow: 0 -8px 8px var(--paper); }
-}
-/* Too low for both the numbers and the payroll: the page scrolls as one piece. */
-@media (max-width: 1023px) and (max-height: 560px) { .question-foot:has(.funds-line[aria-expanded='true']) { position: static; } }
+/* The numbers take their own room: the page gets longer, and they never lie over the payroll they're about. */
+.question-foot:has(.funds-line[aria-expanded='true']) { position: static; background: none; }
 @media (prefers-reduced-motion: reduce) { .funds-line > svg { transition: none; } }

@@ -59,10 +59,11 @@ test('what is missing is always what it takes less what can be spent, to the str
   }
 })
 
-test('both shortages are said at once, and the numbers behind them are open', () => {
+test('both shortages are said at once, and the numbers behind them never open by themselves', () => {
   const html = render(wallet(2.7, 350), USDC)
-  assert.match(html, /Short by 50 USDC and 1\.80003 XLM\./)
-  assert.equal(open(html), true)
+  assert.match(html, /Short by 50 USDC and 1\.80003 XLM\.</)
+  // There's no room for them beside the payroll on most screens: open, they used to lie over it.
+  assert.equal(open(html), false)
   assert.deepEqual(lines(html), ['Payroll: 400 USDC', 'You can spend: 350 USDC', 'Short: 50 USDC', 'Reserves and fees: 3.00003 XLM', 'You can spend: 1.2 XLM', 'Short: 1.80003 XLM'])
   assert.deepEqual(slots(html), ['locked', 'locked'])
 })
@@ -77,9 +78,9 @@ test('a wallet that covers it says so in one line, with the numbers a tap away',
 
 test('numbers Stellar didn’t confirm just now are old: they carry their time, and never say covered', () => {
   const html = render(wallet(10_000, 1000), USDC, { unanswered: true })
-  assert.match(html, /Stellar didn’t answer just now\. These numbers are from \d+:14 [AP]M\./)
+  assert.match(html, /Stellar didn’t answer just now\. Your balance is from \d+:14 [AP]M\./)
   assert.match(html, /Not checked since \d+:14 [AP]M\./)
-  assert.equal(open(html), true)
+  assert.equal(open(html), false)
   assert.doesNotMatch(html, /covers it|is-punched/)
 })
 

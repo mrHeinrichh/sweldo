@@ -14,7 +14,7 @@ It replaces the one-line balance check above the main button. That line reported
 ### On screen
 
 - **One sentence stays in front:** "Your wallet covers it." or "Short by 50 USDC and 1.80003 XLM." It names everything that is short.
-- **Tapping it opens the numbers**, the way a past payroll opens. It starts open when something is short or the numbers are old, and closed when nothing is, so a payroll that is ready still fits one screen.
+- **Tapping it opens the numbers**, the way a past payroll opens. It never opens by itself. Until 2 January 2027 it did when something was short or the numbers were old, and then it lay over the payroll on most screens.
 - **One need at a time**, each with a punch slot: punched once the wallet covers it, empty while it is short. Beside the slot is a subtraction: what it takes, then **You can spend**, then **Short** or **Left over**. Where there is room, two needs stand side by side.
 - **The round refresh button**, "Check the ledger again", is the one already used on My pay and Past payrolls. The time of the last answer stands beside it.
 - **The main button does not change.** It is already the next thing that can work: **Get free money** for a new wallet, or for one that a single helping would cover; **Change the amount** when it would not; then **Lock payroll**.

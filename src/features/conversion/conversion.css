@@ -79,6 +79,11 @@
 }
 /* "Open Varial" is a button more. */
 .conversion:has(.conversion-foot .sw-button + .sw-button) .guide { --film: clamp(120px, 100dvh - 482px, 320px); }
+/* On a phone on its side the button stands beside its line instead of under it. */
+@media (min-width: 640px) and (max-width: 1023px) and (max-height: 480px) {
+  .sw-sheet-layer.bottom .conversion-foot { --edge: calc(14px + env(safe-area-inset-bottom)); display: flex; align-items: center; padding-top: 14px; }
+  .conversion-foot > * { flex: 1 1 0; }
+}
 .conversion .run-strip-detail:empty { display: none; }
 .conversion-rate { display: flex; align-items: center; gap: var(--s-sm); margin: 4px 0 0; font: 500 15px/1.4 var(--font); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .conversion-rate .quote-ring { flex: none; }

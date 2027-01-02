@@ -31,8 +31,10 @@
 
 @media (min-width: 1024px) {
   .hero { display: block; min-height: min(860px, calc(100dvh - 69px)); }
-  .hero-words { display: flex; flex-direction: column; justify-content: center; width: min(58vw, 900px); min-height: inherit; padding-top: 0; padding-bottom: 5vh; box-sizing: border-box; }
-  .hero .headline { font-size: clamp(72px, min(8.4vw, 13.4vh), 128px); line-height: .9; }
+  /* The words end where the wheel's dates begin. Only the left margin counts: it grows with the window, and on both sides
+     it would leave a wide one no room for them. */
+  .hero-words { display: flex; flex-direction: column; justify-content: center; width: max(48vw, 100vw - 600px); min-height: inherit; padding-top: 0; padding-right: 0; padding-bottom: 5vh; box-sizing: border-box; }
+  .hero .headline { max-width: 7.4em; font-size: clamp(72px, min(8.4vw, 13.4vh), 128px); }
   .hero .lede { max-width: 25em; margin-top: 26px; }
   .hero-actions { flex-direction: row; margin-top: 34px; }
   .hero-pulse { justify-content: flex-start; margin-top: 18px; }

@@ -25,7 +25,7 @@ npm install
 npm run dev
 ```
 
-The app uses XLM by default. The currency dropdown inside **Total pay** on **Pay your team** offers XLM and, when configured, USDC (the controlled Test-USDC asset). It selects the asset for the whole payroll and stays synchronized across employee rows. Choose USDC explicitly for the USDC-to-PHPT flow; trustlines alone do not fund a wallet. Use the existing Week 1/2 configuration helpers for the controlled issuer. No real funds are supported. Historical payouts keep their actual ledger asset when the draft selection changes.
+The app uses XLM by default. The switch inside **Total pay** on **Pay your team** offers XLM and, when configured, USDC (the controlled Test-USDC asset). It selects the asset for the whole payroll. Choose USDC explicitly for the USDC-to-PHPT flow: a worker who is paid USDC can claim it as USDC or as PHPT. Use the existing Week 1/2 configuration helpers for the controlled issuer. No real funds are supported. Historical payouts keep their actual ledger asset when the draft selection changes.
 
 ## Soroban contract
 

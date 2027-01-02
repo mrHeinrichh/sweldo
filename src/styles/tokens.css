@@ -75,7 +75,8 @@
 
 /* SwType: the same scale and weights as the Flutter app. */
 .t-headline { font: 800 36px/1.08 var(--font); letter-spacing: -1px; color: var(--ink); }
-.headline { margin: 0; font: 800 clamp(44px, 13.4vw, 56px)/.94 var(--font); letter-spacing: -.05em; color: var(--ink); text-wrap: balance; }
+/* Under .93 the tail of a "y" runs into the "d" on the next line. */
+.headline { margin: 0; font: 800 clamp(44px, 13.4vw, 56px)/.98 var(--font); letter-spacing: -.05em; color: var(--ink); text-wrap: balance; }
 .lede { margin: 16px 0 0; max-width: 30em; font: 400 17px/1.5 var(--font); color: var(--ink-muted); text-wrap: pretty; }
 @media (min-width: 1024px) { .headline { font-size: 88px; } .lede { font-size: 20px; } }
 .t-title { font: 700 21px/1.2 var(--font); letter-spacing: -.3px; color: var(--ink); }

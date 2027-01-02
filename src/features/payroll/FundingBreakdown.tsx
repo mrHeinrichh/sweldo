@@ -1,9 +1,10 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown, RefreshCw } from 'lucide-react'
 import type { PayrollCover, PayrollNeed, PayrollNeeds } from '../../lib/wallet-funds'
 import { formatUnits, roughUnits } from '../../state/amount'
 import { IconButton } from '../../ui/Button'
 import { formatClock } from '../../ui/format'
+import { useReducedMotion } from '../../ui/hooks'
 import { Collapse } from '../../ui/Notice'
 import { PunchSlot } from '../../ui/Paper'
 import './funds.css'
@@ -20,14 +21,25 @@ type Props = {
   onRefresh: () => void
 }
 
+/** How long the numbers take to unfold. */
+const UNFOLD_MS = 280
+
 /**
- * Right above the last button: whether the wallet covers the payroll, in one line. Tapped, it opens into
- * the subtraction behind it, pay and XLM apart: what it takes, what the wallet can spend, what is left or
- * missing. It is open from the start when something is missing, and when the numbers are old.
+ * Right above the last button: whether the wallet covers the payroll, in one line, with what is missing in it. Tapped, it
+ * opens into the subtraction behind it, pay and XLM apart: what it takes, what the wallet can spend, what is left or
+ * missing. It never opens by itself: there's no room for it beside the payroll on most screens.
  */
 export function FundingBreakdown({ funds, cover, asset, checkedAt, checking, unanswered, onRefresh }: Props) {
   const numbers = useId()
-  const [chosen, setChosen] = useState<boolean | null>(null)
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  const still = useReducedMotion()
+  // They push the button down. Once they have, both are brought into view.
+  useEffect(() => {
+    if (!open) return
+    const timer = window.setTimeout(() => box.current?.closest('.question-foot')?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' }), still ? 0 : UNFOLD_MS)
+    return () => window.clearTimeout(timer)
+  }, [open, still])
 
   if (!funds || !cover || checkedAt === null) {
     return unanswered && !checking
@@ -35,16 +47,15 @@ export function FundingBreakdown({ funds, cover, asset, checkedAt, checking, una
       : <>Checking this wallet’s Testnet balance.</>
   }
 
-  const open = chosen ?? (unanswered || !cover.covered)
   const time = formatClock(new Date(checkedAt))
   const code = (need: PayrollNeed) => (need.of === 'xlm' ? 'XLM' : asset)
   const missing = funds.needs.filter((need) => need.shortfall > 0n).map((need) => `${formatUnits(need.shortfall)} ${code(need)}`)
   return (
-    <div className="funds-detail">
-      <button type="button" className={`funds-line ${unanswered || missing.length ? 'is-short' : ''}`} aria-expanded={open} aria-controls={numbers} onClick={() => setChosen(!open)}>
+    <div className="funds-detail" ref={box}>
+      <button type="button" className={`funds-line ${unanswered || missing.length ? 'is-short' : ''}`} aria-expanded={open} aria-controls={numbers} onClick={() => setOpen(!open)}>
         <span>
           {unanswered
-            ? `Stellar didn’t answer just now. These numbers are from ${time}.`
+            ? `Stellar didn’t answer just now. Your balance is from ${time}.`
             : missing.length
               ? `Short by ${missing.join(' and ')}.${cover.freeXlmCovers ? ' More test XLM is free, and has no real value.' : ''}`
               : `Your wallet covers it, with ${roughUnits(cover.spare, 'less')} ${asset} to spare.`}

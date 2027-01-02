@@ -49,17 +49,17 @@ Open the address Vite prints, normally `http://localhost:5173/`.
 2. Click **Next** and enter `20000`, more than the wallet has. Then **Next**, and **Next** again when it asks **Anyone else?**
 3. Turn the wheel to **Every minute**, click **Next** and choose `2`. Then **Next**, **Right away**, and **Next**.
 
-**Result:** **Short by ... XLM.** in amber, with the numbers open below it: **Payroll**, **Reserves and fees**, **Total**, **You can spend** and **Short**. The main button is **Change the amount**. Nothing can be locked.
+**Result:** **Short by ... XLM.** in amber. Click that line and the numbers open below it: **Payroll**, **Reserves and fees**, **Total**, **You can spend** and **Short**. The main button is **Change the amount**. Nothing can be locked.
 
 4. Click **Change the amount**, enter `4` and click **Next**.
 
-**Result:** **Your wallet covers it**, with what is to spare. The numbers fold away. Click the line to open them again: the punch slot is filled, and **Short** has become **Left over**.
+**Result:** **Your wallet covers it**, with what is to spare. Click the line to open the numbers again: the punch slot is filled, and **Short** has become **Left over**.
 
 5. Send the wallet some test XLM from another one. Then click the round button, **Check the ledger again**.
 
 **Result:** **You can spend** goes up, and **Checked at** shows the new time.
 
-An XLM payroll has one need, because everything comes out of the same XLM. To see the pay and the XLM apart, use the test-USDC from Sprint 1: stop the app, run `npm run week4:configure` and `npm run week4:dev`, choose **USDC** under the amount and ask for more than the wallet has.
+An XLM payroll has one need, because everything comes out of the same XLM. To see the pay and the XLM apart, use the test-USDC from Sprint 1: stop the app, run `npm run week4:configure` and `npm run week4:dev`, choose **USDC** in the box with the amount and ask for more than the wallet has.
 
 **Result:** two needs, each with its own slot: **Payroll** in USDC, and **Reserves and fees** in XLM. If both are short, the line names both.
 

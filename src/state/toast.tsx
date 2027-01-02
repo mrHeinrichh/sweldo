@@ -6,6 +6,8 @@ export type Toast = { id: number; text: string; isError?: boolean; action?: { la
 type ToastApi = (text: string, options?: { isError?: boolean; action?: Toast['action'] }) => void
 
 const ToastContext = createContext<ToastApi>(() => {})
+/** The second half of a double tap comes this soon after what the first one brought up. */
+const DOUBLE_TAP_MS = 600
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<Toast | null>(null)
@@ -22,6 +24,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     if (!toast) return
     const hide = window.setTimeout(() => setLeaving(true), toast.isError ? 8000 : 4000)
     return () => window.clearTimeout(hide)
+  }, [toast])
+
+  // Whatever somebody does next, they have read it by then, and it's out of their way.
+  useEffect(() => {
+    if (!toast) return
+    const came = Date.now()
+    const away = (event: PointerEvent) => {
+      if (Date.now() - came > DOUBLE_TAP_MS && !(event.target instanceof Element && event.target.closest('.sw-toast-action'))) setLeaving(true)
+    }
+    window.addEventListener('pointerdown', away)
+    return () => window.removeEventListener('pointerdown', away)
   }, [toast])
 
   useEffect(() => {
