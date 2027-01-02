@@ -64,3 +64,15 @@ test('pending funding stays visible with its transaction link and cannot be repe
   assert.match(html, /Funding confirmation pending/)
   assert.match(html, /View funding transaction/)
 })
+
+test('the live faucet can refill a low balance without offering more to funded wallets', () => {
+  const faucet = { source: 'live' }
+  assert.match(render({ faucet, balances: { ...base.balances, asset: 3 } }), /Get 25 test-USDC/)
+  assert.doesNotMatch(render({ faucet, balances: { ...base.balances, asset: 25 } }), /Get 25 test-USDC/)
+})
+
+test('an existing wallet can add test XLM before enabling USDC', () => {
+  const html = render({ needsTrustline: true, balances: { ...base.balances, xlm: 1.6 } })
+  assert.match(html, /Get test XLM/)
+  assert.doesNotMatch(html, /Enable USDC/)
+})

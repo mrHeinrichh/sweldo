@@ -50,7 +50,8 @@ export function useLockStep(onFix: Fix): { detail: ReactNode; button: ReactNode 
 
   if (problem) return step(<Button data-tour="lock" label={problem.fix} large onClick={problem.go} />, <Trouble trigger={problem.text} text={problem.text} />)
 
-  const setup = setupNeeded(account)
+  const needsTestUsdc = account.balances?.asset === 0 || cover?.short?.of === 'asset'
+  const setup = setupNeeded(account, needsTestUsdc)
   const unsettled = account.error && <Trouble trigger={account.error} text={account.error} />
   // While it's being seen to, the strip stands where the button was: one sign of progress, and nothing to press twice.
   if (account.funding || account.fundingAsset) {
@@ -59,8 +60,12 @@ export function useLockStep(onFix: Fix): { detail: ReactNode; button: ReactNode 
   if (account.enabling) {
     return { button: null, detail: <TransactionActivity phase={account.transactionPhase ?? 'preparing'} title={`Enabling ${asset} in your wallet`} wallet={walletName(session.kind)} /> }
   }
-  const freeMoney = <Button data-tour="lock" label="Get free money" icon={<PiggyBank />} large onClick={() => { form.dismissNotice(); account.fund() }} />
-  if (setup === 'fund') return step(freeMoney, unsettled || 'Your wallet is empty. Test money is free, and has no real value.')
+  const freeMoney = <Button data-tour="lock" label={account.needsFunding ? "Get free money" : "Get test XLM"} icon={<PiggyBank />} large onClick={() => { form.dismissNotice(); void account.fund() }} />
+  if (setup === 'fund') {
+    return step(freeMoney, unsettled || (account.needsFunding
+      ? 'Your wallet is empty. Test money is free, and has no real value.'
+      : `Adding ${asset} takes a little test XLM for reserves and fees.`))
+  }
   if (setup === 'trustline') {
     return step(
       <Button data-tour="lock" label={`Enable ${asset}`} large onClick={account.enableAsset} />,
@@ -71,10 +76,11 @@ export function useLockStep(onFix: Fix): { detail: ReactNode; button: ReactNode 
     const receipt = account.fundingReceipt
     const arriving = receipt?.status === 'pending' && receipt.hash
     return step(
-      <Button data-tour="lock" label="Get 25 test-USDC" large disabled={!!arriving} onClick={account.fundAsset} />,
+      <Button data-tour="lock" label={arriving ? 'Check refill' : 'Get 25 test-USDC'} large
+        loading={!!arriving && account.checking} onClick={arriving ? account.refresh : account.fundAsset} />,
       arriving
-        ? <>Still arriving. <ExternalLink href={explorer.transaction(arriving)} label="Check it before you ask again" /></>
-        : unsettled || `There’s no ${asset} in this wallet. Test ${asset} is free, and has no real value.`,
+        ? <>Still arriving. <ExternalLink href={explorer.transaction(arriving)} label="See it on Stellar" /></>
+        : unsettled || <Coverage />,
     )
   }
 

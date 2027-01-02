@@ -1,11 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Asset } from '@stellar/stellar-sdk'
-import { addTrustline, fundWithFriendbot, getBalances, type WalletBalances } from '../lib/stellar'
+import { addTrustline, fundWithFriendbot, getBalances, server, type WalletBalances } from '../lib/stellar'
 import { readInSight } from '../lib/in-sight'
 import { payrollAssets } from './config'
-import { friendlyError } from './errors'
+import { friendlyError, isNotFound } from './errors'
 import { useWallet } from './wallet'
-import { localTestFaucet, requestTestUsdc, type TestFaucet, type TestFundingReceipt } from '../lib/test-faucet'
+import { requestTestUsdc, testUsdcFaucet, type TestFaucet, type TestFundingReceipt } from '../lib/test-faucet'
 import type { TransactionPhase } from '../lib/transaction-progress'
 
 // Port of AccountSetupCubit: the "Get free money" and "Enable USDC"
@@ -39,9 +39,9 @@ type AccountContextValue = AccountState & {
   selectAsset: (id: string) => boolean
   /** True once the test money can be seen on the ledger. */
   fund: () => Promise<boolean>
-  enableAsset: () => void
+  enableAsset: () => Promise<void>
   refresh: () => void
-  fundAsset: () => void
+  fundAsset: () => Promise<void>
 }
 
 const EMPTY: AccountState = { address: null, balances: null, checkedAt: null, checking: false, unanswered: false, needsTrustline: false, funding: false, enabling: false, error: null, faucet: null, fundingAsset: false, fundingReceipt: null }
@@ -87,6 +87,18 @@ export function AccountProvider({ children, assetOverride }: { children: ReactNo
     try {
       const balances = await readInSight(() => getBalances(address, asset))
       if (current.current !== target) return
+      const receipt = stateRef.current.fundingReceipt
+      if (receipt?.status === 'pending' && receipt.hash) {
+        void server.transactions().transaction(receipt.hash).call().then((record) => {
+          if (stateRef.current.fundingReceipt?.hash !== receipt.hash) return
+          if (record.successful) patch(target, { fundingReceipt: { ...receipt, status: 'funded' } })
+          else patch(target, { fundingReceipt: null, error: 'Stellar declined the test-USDC refill. Try again.' })
+        }).catch((error) => {
+          if (!isNotFound(error)) return
+          if (!receipt.expiresAt || Date.now() < receipt.expiresAt || stateRef.current.fundingReceipt?.hash !== receipt.hash) return
+          patch(target, { fundingReceipt: null, error: 'The refill expired. Try again.' })
+        })
+      }
       setNew(address, balances === null)
       patch(target, { balances, checkedAt: Date.now(), unanswered: false, needsTrustline: balances?.trusted === false })
       settle(false)
@@ -102,7 +114,7 @@ export function AccountProvider({ children, assetOverride }: { children: ReactNo
     if (address) {
       void check(scope)
       const issuer = asset.getIssuer()
-      if (issuer) void localTestFaucet(issuer).then((faucet) => patch(scope, { faucet }))
+      if (issuer && asset.getCode() === 'USDC') void testUsdcFaucet(issuer).then((faucet) => patch(scope, { faucet }))
     }
   }, [address, asset, scope, check, patch])
 
@@ -176,9 +188,11 @@ export function AccountProvider({ children, assetOverride }: { children: ReactNo
     try {
       const receipt = await requestTestUsdc(faucet, target.address)
       patch(target, { fundingReceipt: receipt })
+      if (receipt.status === 'pending') return
       await check(target)
     } catch (error) {
       patch(target, { error: friendlyError(error) })
+      void check(target)
     } finally {
       busy.current = false
       patch(target, { fundingAsset: false })
@@ -193,9 +207,9 @@ export function AccountProvider({ children, assetOverride }: { children: ReactNo
     assetCode: asset.getCode(),
     selectAsset,
     fund,
-    enableAsset: () => { void enableAsset() },
+    enableAsset,
     refresh: () => { void refresh() },
-    fundAsset: () => { void fundAsset() },
+    fundAsset,
   }), [state, isNew, address, asset, selectAsset, fund, enableAsset, refresh, fundAsset])
 
   return <AccountContext.Provider value={value}>{children}</AccountContext.Provider>

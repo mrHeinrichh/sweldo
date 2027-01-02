@@ -34,6 +34,16 @@ The [acceptance suite](sprint-2-acceptance-tests.md) covers the activity log, fu
 
 ## 2. Prepare a Testnet payday
 
+### On getsweldo.com
+
+1. Connect the employer on Stellar Testnet. Open the connected wallet menu and choose **Refill test wallet**. Add test XLM if needed, enable test-USDC with the wallet, then request 25 test-USDC.
+2. In **Pay your team**, choose **Test-USDC** under **Pay in**. Lock a payout to a separate Testnet worker wallet.
+3. Connect the worker and open **My pay** after the payday unlocks. Follow the approval steps below to claim it as PHPT.
+
+The public refill uses a dedicated Testnet account with a finite test-USDC balance. It grants 25 test-USDC to a wallet with less than 25 spendable test-USDC. To renew the refill inventory, send the configured test-USDC to the dispenser's public address.
+
+### With the local Testnet setup
+
 You need the [controlled Testnet asset setup](week-1-testnet-demo.md), a worker account with Testnet XLM, and Varial or xBull. Use a separate Testnet worker for each wallet you want to verify. The worker needs spendable XLM for fees and up to two new trustlines. Each missing trustline currently requires 0.5 XLM in reserve.
 
 ```bash

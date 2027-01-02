@@ -8,3 +8,16 @@
 .account-prompt-text p { text-wrap: balance; }
 .account-prompt-icon { display: inline-flex; color: var(--stamp); flex: none; }
 .account-error { margin-top: var(--s-sm) !important; color: var(--danger); }
+
+.wallet-refill { display: grid; gap: var(--s-md); }
+.wallet-refill-heading { display: flex; justify-content: space-between; align-items: center; gap: var(--s-sm); }
+.wallet-refill-assets { display: grid; gap: var(--s-sm); }
+.wallet-refill-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-sm) var(--s-md);
+  padding: var(--s-md); border: 1px solid var(--rule); border-radius: var(--r-panel); background: var(--paper);
+}
+.wallet-refill-row p { margin-block-start: var(--s-xs); }
+@media (max-width: 520px) {
+  .wallet-refill-row { grid-template-columns: minmax(0, 1fr); }
+  .wallet-refill-row .sw-button { justify-self: start; }
+}

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Wallet } from 'lucide-react'
 import { ACTIVITY_PATH, navigate } from '../../app/router'
+import { useAccount } from '../../state/account'
 import { useActivityLog } from '../../state/activity'
 import { explorer } from '../../state/config'
 import { useToast } from '../../state/toast'
@@ -10,6 +11,7 @@ import { Button } from '../../ui/Button'
 import { shortKey } from '../../ui/format'
 import { useWide } from '../../ui/hooks'
 import { Menu } from '../../ui/Menu'
+import { WalletRefillSheet } from '../account/WalletRefillSheet'
 import { WalletAddressQr } from './WalletAddressQr'
 import './wallet.css'
 
@@ -20,7 +22,10 @@ export function WalletButton() {
   const compact = !useWide()
   const recording = useActivityLog().consentedAt !== null
   const [qrOpen, setQrOpen] = useState(false)
+  const [refillAddress, setRefillAddress] = useState<string | null>(null)
+  const { refresh } = useAccount()
   const session = wallet.session
+  if (refillAddress && (!session?.onTestnet || session.address !== refillAddress)) setRefillAddress(null)
 
   if (!session) {
     return (
@@ -55,6 +60,7 @@ export function WalletButton() {
         items={[
           { label: 'Copy address', onSelect: () => { void copy() }, atOnce: true },
           { label: 'Show my wallet code', onSelect: () => setQrOpen(true) },
+          ...(session.onTestnet ? [{ label: 'Refill test wallet', onSelect: () => setRefillAddress(session.address) }] : []),
           { label: 'See it on Stellar', href: explorer.account(session.address) },
           { label: recording ? 'Activity log is on' : 'Activity log', onSelect: () => navigate(ACTIVITY_PATH) },
           { label: 'Disconnect', onSelect: wallet.disconnect },
@@ -65,6 +71,8 @@ export function WalletButton() {
         <span className="wallet-chip-address">{shortKey(session.address, 4)}</span>
       </Menu>
       <WalletAddressQr address={session.address} open={qrOpen} onClose={() => setQrOpen(false)} />
+      {session.onTestnet && refillAddress === session.address &&
+        <WalletRefillSheet onClose={() => setRefillAddress(null)} onUpdated={refresh} />}
     </div>
   )
 }

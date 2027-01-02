@@ -1,4 +1,5 @@
-import { Coins, Link } from 'lucide-react'
+import { Coins, Link, PiggyBank } from 'lucide-react'
+import type { TestFundingReceipt } from '../../lib/test-faucet'
 import { useAccount } from '../../state/account'
 import { explorer } from '../../state/config'
 import { formatAmount } from '../../state/amount'
@@ -18,14 +19,19 @@ export function AccountSetupPromptsView({ account, trustlineMessage, showTestUsd
 }) {
   const asset = account.assetCode
   const needed = setupNeeded(account, showTestUsdcFunding)
-  const prompt = needed === 'trustline'
+  const prompt = needed === 'fund' && !account.needsFunding ? (
+    <Prompt key="xlm" icon={<PiggyBank size={24} />} title="Get test XLM"
+      body={account.needsFunding ? 'Fund this wallet on Stellar Testnet.' : `Adding ${asset} takes a little test XLM for reserves and fees.`}>
+      <Button label="Get test XLM" tone="secondary" loading={account.funding} onClick={() => { void account.fund() }} />
+    </Prompt>
+  ) : needed === 'trustline'
     ? (
       <Prompt key="trust" icon={<Link size={24} />} title={`Enable ${asset} in this wallet`} body={trustlineMessage}>
         <Button label={`Enable ${asset}`} tone="secondary" loading={account.enabling} onClick={account.enableAsset} />
       </Prompt>
     )
     : needed === 'test-usdc' && account.balances
-      ? <Prompt key="test-usdc" icon={<Coins size={24} />} title={`${formatAmount(account.balances.asset)} test-USDC available`} body="Local Testnet funds. No real monetary value.">
+      ? <Prompt key="test-usdc" icon={<Coins size={24} />} title={`${formatAmount(account.balances.asset)} test-USDC available`} body="Practice funds on Stellar Testnet.">
         <Button label="Get 25 test-USDC" icon={<Coins size={18} />} tone="secondary" loading={account.fundingAsset}
           disabled={account.fundingReceipt?.status === 'pending'} onClick={account.fundAsset} />
       </Prompt>
@@ -37,16 +43,21 @@ export function AccountSetupPromptsView({ account, trustlineMessage, showTestUsd
         <div className="account-prompts">
           {prompt}
           {account.enabling && <TransactionActivity phase={account.transactionPhase ?? 'preparing'} title={`Enabling ${asset} in your wallet`} />}
-          {account.fundingAsset && <AddingFunds />}
+          {(account.funding || account.fundingAsset) && <AddingFunds />}
           {account.error && <p className="t-caption account-error">{account.error}</p>}
-          {account.fundingReceipt?.hash && <p className="t-caption" role="status">
-            {account.fundingReceipt.status === 'pending' ? 'Funding confirmation pending. Check the transaction before retrying. ' : 'Test-USDC received. '}
-            <a href={explorer.transaction(account.fundingReceipt.hash)} target="_blank" rel="noreferrer">View funding transaction</a>
-          </p>}
+          <FundingReceipt receipt={account.fundingReceipt} />
         </div>
       )}
     </Collapse>
   )
+}
+
+export function FundingReceipt({ receipt }: { receipt: TestFundingReceipt | null }) {
+  if (!receipt?.hash) return null
+  return <p className="t-caption" role="status">
+    {receipt.status === 'pending' ? 'Funding confirmation pending. Check the transaction before retrying. ' : 'Test-USDC received. '}
+    <a href={explorer.transaction(receipt.hash)} target="_blank" rel="noreferrer">View funding transaction</a>
+  </p>
 }
 
 function AddingFunds() {

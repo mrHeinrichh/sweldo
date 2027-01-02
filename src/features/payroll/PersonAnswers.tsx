@@ -3,7 +3,7 @@ import { Check, ChevronRight, CirclePlay, ClipboardPaste, Plus, ScanLine, X } fr
 import { ADDRESS_LENGTH, readPasted } from '../../lib/wallet-address'
 import { useAccount } from '../../state/account'
 import { formatAmount, tryUnits } from '../../state/amount'
-import { payrollAssets } from '../../state/config'
+import { conversionPair, payrollAssets } from '../../state/config'
 import { hasValidAddress, usePayrollForm, type PayrollRecipient } from '../../state/payroll-form'
 import { useToast } from '../../state/toast'
 import { useWallet } from '../../state/wallet'
@@ -151,8 +151,10 @@ export function PayAnswer({ person, attempts }: AnswerProps) {
   const { pay: problem } = usePersonProblems(person)
   const wrong = problem !== null && (attempts > 0 || left)
   const box = useShake<HTMLDivElement>(wrong, attempts)
+  const note = account.assetId === 'native' ? 'XLM here is free test money.'
+    : conversionPair ? 'Workers can claim this test-USDC as PHPT.' : 'This is free test money.'
   return (
-    <div className="answer">
+    <div className="answer pay-answer">
       <Field label="Total pay" boxRef={box} state={wrong ? 'bad' : null} end={<span className="answer-unit">{form.assetLabel}</span>}>
         {(id) => (
           <input
@@ -172,13 +174,13 @@ export function PayAnswer({ person, attempts }: AnswerProps) {
           />
         )}
       </Field>
-      <Note problem={wrong ? problem : null} trigger={attempts}>{account.assetId === 'native' ? 'XLM here is free test money.' : 'This is free test money.'}</Note>
+      <Note problem={wrong ? problem : null} trigger={attempts}>{note}</Note>
       {payrollAssets.length > 1 && (
         <div className="answer-asset">
           <span className="answer-label" aria-hidden>Pay in</span>
           <Segmented
             label="Pay everyone in"
-            options={payrollAssets.map((option) => ({ value: option.id, label: option.asset.getCode() }))}
+            options={payrollAssets.map((option) => ({ value: option.id, label: option.id === 'native' ? 'XLM' : option.label }))}
             value={account.assetId}
             disabled={account.funding || account.enabling || account.fundingAsset}
             onChange={form.selectAsset}
