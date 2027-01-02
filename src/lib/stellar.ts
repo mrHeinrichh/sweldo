@@ -15,7 +15,7 @@ import { buildRefill, NothingToGive, refillOffer, type RefillOffer } from './ref
 import { submitSigned } from './submission'
 import { signXdr } from './wallets'
 import type { TransactionProgress } from './transaction-progress'
-import { NotEnoughFunds, payrollCover, payrollTotal, walletBalances, type WalletBalances } from './wallet-funds'
+import { canSpend, claimXlm, NotEnoughFunds, payrollCover, payrollTotal, walletBalances, type WalletBalances } from './wallet-funds'
 
 export type { WalletState } from './wallets'
 export type { WalletBalances } from './wallet-funds'
@@ -304,15 +304,26 @@ export async function createBatchSchedule(input: {
   return { ...await signAndSubmit(transaction, input.employer, input.onProgress, input.signal), balanceIds }
 }
 
-/** Aborting `signal` stops the claim before it is sent. Afterwards it has no effect. */
-export async function claimBalance(address: string, balanceId: string, onProgress?: TransactionProgress, signal?: AbortSignal) {
+/**
+ * Claims one payday. The first time somebody is paid in an asset, the same approval lets their wallet hold it.
+ * Aborting `signal` stops the claim before it is sent. Afterwards it has no effect.
+ */
+export async function claimBalance(address: string, balanceId: string, onProgress?: TransactionProgress, signal?: AbortSignal, paidIn = Asset.native()) {
   onProgress?.('preparing')
   const account = await accountForSigning(address)
   signal?.throwIfAborted()
-  const transaction = new TransactionBuilder(account, {
+  const builder = new TransactionBuilder(account, {
     fee: '100',
     networkPassphrase: NETWORK_PASSPHRASE,
   })
+  if (!paidIn.isNative()) {
+    const balances = walletBalances(account, paidIn)
+    if (!balances.trusted) {
+      if (!canSpend(balances, claimXlm(true))) throw new Error(`Your wallet needs a little more XLM to hold ${paidIn.getCode()}. Get free test money first.`)
+      builder.addOperation(Operation.changeTrust({ asset: paidIn }))
+    }
+  }
+  const transaction = builder
     .addOperation(Operation.claimClaimableBalance({ balanceId }))
     .setTimeout(180)
     .build()

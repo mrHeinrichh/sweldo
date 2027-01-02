@@ -342,6 +342,10 @@ button under it doesn't move while that one catches up.
 claim in pesos the wheel makes way for its receipt, like it does after a lock, until they move on. Rolling
 back to that payday still says what it came to, and links to the receipt.
 
+- Claiming brings along whatever the wallet needs. The first time somebody is paid in USDC, the approval that claims it
+  also lets their wallet hold it. Nothing on the page asks for that first, so the payday keeps its place.
+- A wallet with too little XLM for that is offered free money in place of the claim, like an empty one.
+
 **How it went** (`FeedbackPage`, `useFeedbackDue`) is part of the test, so it can't be skipped. The agreement
 says so before anyone connects.
 

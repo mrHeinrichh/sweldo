@@ -8,7 +8,7 @@ import type { NoticeData } from '../ui/Notice'
 import { activityLog } from './activity'
 import { testSharing } from './sharing'
 import { formatMoney } from './amount'
-import { explorer } from './config'
+import { explorer, payrollAssets } from './config'
 import { lowFundsTip } from '../lib/wallet-funds'
 import { useAccount } from './account'
 import { friendlyError, wasDeclined } from './errors'
@@ -171,7 +171,7 @@ export function PayoutsProvider({ children }: { children: ReactNode }) {
   }, [load])
 
   const walletKind = session?.kind
-  const { balances } = useAccount()
+  const { balances, refresh: lookAtMoney } = useAccount()
   const getReady = useCallback(() => {
     const target = addressRef.current
     if (!target || !walletKind || stateRef.current.claimingId) return
@@ -190,7 +190,8 @@ export function PayoutsProvider({ children }: { children: ReactNode }) {
       const response = await claimBalance(target, payout.balanceId, (transactionPhase) => {
         run.phase = transactionPhase
         if (attempt.current === run && addressRef.current === target) setState((previous) => ({ ...previous, transactionPhase }))
-      }, run.stop.signal)
+      }, run.stop.signal, payrollAssets.find(({ id }) => id === payout.asset)?.asset)
+      void lookAtMoney()
       if (walletKind) {
         void activityLog.transactionSubmitted('worker_claim_confirmed', response.hash, walletKind)
         testSharing.submitted('claim', response.hash, walletKind)
@@ -217,7 +218,7 @@ export function PayoutsProvider({ children }: { children: ReactNode }) {
         : wasDeclined(error) ? `You didn’t approve it, so nothing was claimed.${lowFundsTip(walletKind, balances)}` : friendlyError(error)
       setState((previous) => ({ ...previous, claimingId: null, notice: { tone: 'error', text } }))
     }
-  }, [walletKind, balances])
+  }, [walletKind, balances, lookAtMoney])
 
   const stopClaiming = useCallback(() => {
     const run = attempt.current
@@ -242,7 +243,8 @@ export function PayoutsProvider({ children }: { children: ReactNode }) {
       history: mergeClaimHistory([record], previous.history),
       freshClaimKey: proofKey(record),
     }))
-  }, [])
+    void lookAtMoney()
+  }, [lookAtMoney])
 
   const api = useMemo<PayoutsApi>(() => {
     const openPayouts = state.payouts.filter((payout) => !(payout.balanceId in state.claimedHashes))

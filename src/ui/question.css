@@ -32,7 +32,7 @@
 .question-notice { flex: none; padding: 0 var(--gutter); }
 .question-notice > *:last-child { margin-bottom: 0; }
 .question-notice .run-strip, .question-notice .receipt-card { margin-top: 18px; }
-.question-notice .account-prompts, .question-notice .sw-notice-gap-bottom { padding: 18px 0 0; }
+.question-notice .sw-notice-gap-bottom { padding: 18px 0 0; }
 
 .question-body { flex: 1 1 0; min-height: 216px; display: flex; flex-direction: column; justify-content: center; }
 /* The choices round the wheel are whole words or nothing. Only the paper strip fades as it curves away. */

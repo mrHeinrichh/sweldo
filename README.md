@@ -218,7 +218,7 @@ Where each part lives:
 | `VITE_TEST_FORM_URL` | Google Form that opens with someone's Stellar links filled in |
 | `VITE_WALLETCONNECT_PROJECT_ID` | Turns on **Varial Mobile**: a QR code the first time on a computer, a deep link on phones. Free at [dashboard.reown.com](https://dashboard.reown.com); add your site's domain there. |
 
-`VITE_ASSET_CODE` and `VITE_ASSET_ISSUER` are both required for issued-asset mode. If omitted, Sweldo uses native XLM. Employees must enable the issued asset before claiming.
+`VITE_ASSET_CODE` and `VITE_ASSET_ISSUER` are both required for issued-asset mode. If omitted, Sweldo uses native XLM. The first time a worker claims an issued asset, the same approval adds its trustline to their wallet.
 
 ## Architecture
 

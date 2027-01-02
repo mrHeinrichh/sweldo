@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { PiggyBank } from 'lucide-react'
-import { isRunningLow, spendableXlm } from '../../lib/wallet-funds'
+import { canSpend, isRunningLow, spendableXlm } from '../../lib/wallet-funds'
 import { useAccount } from '../../state/account'
 import { formatAmount } from '../../state/amount'
 import { useToast } from '../../state/toast'
@@ -13,11 +13,13 @@ export const MONEY_FIRST = 'Get free test money first.'
 
 /**
  * Free test money for a wallet that needs it before anything else: the line to say above the button, and the button.
- * A new wallet always does. With `low`, so does one with too little left to lock anything. `null` when there's nothing
- * to offer, or while the connect sheet is offering it in front of the page.
+ * A new wallet always does, and so does one that can't spend what comes next. With `low`, so does one with too little left
+ * to lock anything. `null` when there's nothing to offer, or while the connect sheet is offering it in front of the page.
  */
-export function useFreeMoney({ low = false, why = 'Your wallet is empty. Test money is free, and has no real value.' }: {
+export function useFreeMoney({ low = false, needs = 0n, why = 'Your wallet is empty. Test money is free, and has no real value.' }: {
   low?: boolean
+  /** What the next step takes in XLM, in stroops. */
+  needs?: bigint
   /** What a new wallet is told. */
   why?: string
 } = {}): { detail: ReactNode; button: ReactNode } | null {
@@ -25,8 +27,9 @@ export function useFreeMoney({ low = false, why = 'Your wallet is empty. Test mo
   const { sheetOpen, offersMoney } = useWallet()
   const toast = useToast()
   const left = low && balances !== null && isRunningLow(balances) ? Math.floor(spendableXlm(balances)) : null
-  if ((sheetOpen && offersMoney) || (!needsFunding && left === null)) return null
-  const says = needsFunding ? why : `Your wallet is running low. It has ${formatAmount(left ?? 0)} XLM left to spend. More is free.`
+  const short = balances !== null && !canSpend(balances, needs)
+  if ((sheetOpen && offersMoney) || !(needsFunding || short || left !== null)) return null
+  const says = needsFunding ? why : short ? 'Your wallet needs a little more XLM for this. It’s free.' : `Your wallet is running low. It has ${formatAmount(left ?? 0)} XLM left to spend. More is free.`
   return {
     detail: funding
       ? <span role="status">Adding your test money. It takes about 5 seconds.</span>

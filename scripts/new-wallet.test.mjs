@@ -4,7 +4,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Account, Asset, Keypair, Networks, TransactionBuilder } from '@stellar/stellar-sdk'
 import { createServer } from 'vite'
-import { isRunningLow, mayBeBehind, NotEnoughFunds, payrollCover, spendableXlm, walletBalances } from '../src/lib/wallet-funds.ts'
+import { claimXlm, isRunningLow, mayBeBehind, NotEnoughFunds, payrollCover, spendableXlm, walletBalances } from '../src/lib/wallet-funds.ts'
 import { friendlyError, wasDeclined } from '../src/state/errors.ts'
 
 // A new wallet gets its test money before anything needs it, nobody is asked to
@@ -221,6 +221,9 @@ test('free money is offered to a new or nearly empty wallet, and to nobody else'
   assert.match(show(holding('40.0000000')), /running low\. It has 39 XLM left to spend\..*Get free money/)
   assert.doesNotMatch(show(holding('40.0000000'), {}), /Get free money/, 'a worker with 40 XLM can claim')
   assert.doesNotMatch(show(holding('5000.0000000')), /Get free money/)
+  const needs = claimXlm(true)
+  assert.match(show(holding('1.5000199'), { needs }), /Your wallet needs a little more XLM for this\. It’s free\..*Get free money/, 'one stroop short of holding its pay')
+  assert.doesNotMatch(show(holding('1.5000200'), { needs }), /Get free money/)
   assert.doesNotMatch(show({}), /Get free money/, 'nothing is known yet')
   assert.doesNotMatch(show({ needsFunding: true }, { low: true }, { sheetOpen: true, offersMoney: true }), /Get free money/, 'the connect sheet is already asking')
   assert.match(show({ needsFunding: true, error: 'The free practice money service is busy. Wait a moment and try again.' }), /role="alert".*service is busy/)

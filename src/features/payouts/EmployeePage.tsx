@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ArrowRightLeft, LockKeyhole, QrCode, RefreshCw, SquareArrowOutUpRight, Wallet } from 'lucide-react'
 import { supportsConversion, type ConversionReceipt } from '../../lib/claim-convert'
 import { payoutTotals } from '../../lib/payroll-assets'
+import { claimXlm } from '../../lib/wallet-funds'
 import { openFreighter, varialIsHere, walletName } from '../../lib/wallets'
-import { AccountProvider, useAccount } from '../../state/account'
+import { useAccount } from '../../state/account'
 import { formatMoney } from '../../state/amount'
-import { assetLabel, conversionPair, explorer, payrollAssets } from '../../state/config'
+import { assetLabel, conversionPair, explorer } from '../../state/config'
 import { unlockTimeFor, usePayouts, type Payout } from '../../state/payouts'
 import { useEvidenceShot } from '../../state/evidence'
 import { useWallet } from '../../state/wallet'
@@ -24,7 +25,6 @@ import { Question } from '../../ui/Question'
 import { Segmented } from '../../ui/Segmented'
 import { BlankPaper, Stage } from '../../ui/Stage'
 import { Trouble } from '../../ui/Trouble'
-import { AccountSetupPrompts } from '../account/AccountSetupPrompts'
 import { MONEY_FIRST, useFreeMoney } from '../account/useFreeMoney'
 import { ConversionReceiptCard, ConversionSheet } from '../conversion/ConversionSheet'
 import { savedRole } from '../onboarding/role'
@@ -109,12 +109,6 @@ function PayView({ address }: { address: string }) {
   )
 
   const open = payouts.openPayouts
-  const receiveAsset = payrollAssets.find((option) => option.id !== 'native' && open.some((payout) => payout.asset === option.id))?.asset ?? payrollAssets[0].asset
-  const setup = (
-    <AccountProvider assetOverride={receiveAsset}>
-      <AccountSetupPrompts showTestUsdcFunding={false} trustlineMessage="Add a trustline so this wallet can receive the payroll asset before you claim." />
-    </AccountProvider>
-  )
   const trouble = payouts.notice?.tone === 'error' ? payouts.notice.text : null
   const money = useFreeMoney({ why: MONEY_TO_CLAIM })
 
@@ -146,7 +140,6 @@ function PayView({ address }: { address: string }) {
         picture={money ? 'money' : 'scan'}
         title="No paydays yet."
         help={money ? MONEY_FIRST : 'Show your wallet code to your employer, so they can pay you.'}
-        notice={setup}
         detail={money?.detail ?? (savedRole() === 'employer' && <span>Did you lock a payroll? It’s in <a className="sw-link" href="#/employer"><span>Pay your team</span></a>.</span>)}
         actions={(
           <>
@@ -166,7 +159,6 @@ function PayView({ address }: { address: string }) {
         index={index}
         onPick={pick}
         now={now}
-        notice={setup}
         receipt={payouts.receipt?.hash === payday.hash ? payouts.receipt : null}
         onConvert={setConverting}
         onSeeClaimed={() => setView('claimed')}
@@ -195,8 +187,8 @@ function PayView({ address }: { address: string }) {
 const MONEY_TO_CLAIM = 'Your wallet is empty. It needs a little test money to claim with. It’s free.'
 const totals = (open: Payout[]) => payoutTotals(open).map((total) => `${formatMoney(total.units)} ${total.assetCode}`).join(' and ')
 
-function PaydayQuestion({ payday, paydays, index, onPick, now, notice, receipt, onConvert, onSeeClaimed }: {
-  payday: Payday; paydays: Payday[]; index: number; onPick: (index: number) => void; now: Date; notice: ReactNode
+function PaydayQuestion({ payday, paydays, index, onPick, now, receipt, onConvert, onSeeClaimed }: {
+  payday: Payday; paydays: Payday[]; index: number; onPick: (index: number) => void; now: Date
   /** It was just claimed as PHPT, and this is what became of it. */
   receipt: ConversionReceipt | null
   onConvert: (payout: Payout) => void; onSeeClaimed: () => void
@@ -205,7 +197,10 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, receipt, 
   const due = useFeedbackDue()
   const { payout, at, status } = payday
   // The money comes before the claim, so the main button gets it first, however far off the payday is.
-  const freeMoney = useFreeMoney({ why: MONEY_TO_CLAIM })
+  const { balances } = useAccount()
+  /** The first time somebody is paid in an asset, claiming it takes a little more XLM. */
+  const isNew = payout.asset !== 'native' && balances?.held?.[payout.asset] === undefined
+  const freeMoney = useFreeMoney({ why: MONEY_TO_CLAIM, needs: claimXlm(isNew) })
   const money = due || status === 'claimed' ? null : freeMoney
   const trouble = payouts.notice?.tone === 'error' ? payouts.notice : null
   const amount = `${formatMoney(payout.amount)} ${payout.assetCode}`
@@ -294,7 +289,7 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, receipt, 
   // The wheel makes way for a receipt, like it does after a lock, until they move on.
   if (receipt && !claiming) {
     return (
-      <Question id="receipt" plain title={title} {...ask} notice={notice} actions={due?.button ?? actions}>
+      <Question id="receipt" plain title={title} {...ask} actions={due?.button ?? actions}>
         <ConversionReceiptCard receipt={receipt} />
         <FeedbackFormLink hash={receipt.hash} kind="claim" className="feedback-form-link" />
       </Question>
@@ -307,7 +302,6 @@ function PaydayQuestion({ payday, paydays, index, onPick, now, notice, receipt, 
       title={claiming ? claim.title : title}
       help={claiming ? claim.help : ask.help}
       picture={claiming ? claim.picture : ask.picture}
-      notice={claiming ? undefined : notice}
       plain={claiming && claim.guide !== null}
       steady={(claiming && !claim.guide) || status === 'claimed'}
       detail={claiming ? claim.detail : detail()}

@@ -54,10 +54,10 @@ const LOOK_AGAIN_MS = 5000
 /** After this, no answer is the answer. One that still comes is used. */
 const ANSWER_MS = 15_000
 
-export function AccountProvider({ children, assetOverride }: { children: ReactNode; assetOverride?: Asset }) {
+export function AccountProvider({ children }: { children: ReactNode }) {
   const { session, isNew, setNew } = useWallet()
   const [selected, setSelected] = useState(payrollAssets[0])
-  const asset = assetOverride ?? selected.asset
+  const { asset } = selected
   const address = session?.onTestnet ? session.address : null
   const scope = useMemo<Scope>(() => ({ address, asset }), [address, asset])
   const current = useRef(scope)
@@ -127,10 +127,10 @@ export function AccountProvider({ children, assetOverride }: { children: ReactNo
 
   const selectAsset = useCallback((id: string) => {
     const option = payrollAssets.find((candidate) => candidate.id === id)
-    if (!option || assetOverride || busy.current) return false
+    if (!option || busy.current) return false
     setSelected(option)
     return true
-  }, [assetOverride])
+  }, [])
 
   const refresh = useCallback(() => check(scope), [check, scope])
 
